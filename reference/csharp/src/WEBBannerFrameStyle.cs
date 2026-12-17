@@ -1,0 +1,5 @@
+public enum WEBBannerFrameStyle
+{
+	BANNER_FLAT_2D_IMAGE,
+	BANNER_3D_COLORED_FRAME
+}

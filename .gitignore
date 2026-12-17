@@ -1,0 +1,39 @@
+# ===== NUNCA subir: ROMs, BIOS, bases de CIA, binarios de terceros =====
+*.gba
+*.gb
+*.gbc
+*.nes
+*.unf
+*.fds
+*.sfc
+*.smc
+*.gen
+*.smd
+*.cia
+*.3ds
+*.cxi
+*.cfa
+roms/
+bios/
+**/*bios*.bin
+assets/private/
+# Recursos extraídos del .exe beta 27 (contienen las bases de Nintendo)
+*.resx
+*.resources
+# Binarios
+*.exe
+*.dll
+*.pdb
+# Salidas del oráculo (se suben solo los hashes, ver oracle/expected/)
+oracle/out/
+oracle/runs/
+oracle/cases/local*.txt
+# Compilación
+build/
+bin/
+obj/
+target/
+node_modules/
+dist/
+.vercel/
+.svelte-kit/

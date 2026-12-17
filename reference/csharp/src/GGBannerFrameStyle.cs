@@ -1,0 +1,6 @@
+public enum GGBannerFrameStyle
+{
+	BANNER_3D_GAME_GEAR,
+	BANNER_3D_COLORED_FRAME,
+	BANNER_FLAT_2D_IMAGE
+}

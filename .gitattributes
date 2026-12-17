@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ico binary
+*.png binary
+# La referencia C# se guarda byte por byte (la compilación debe ser reproducible)
+reference/csharp/** -text

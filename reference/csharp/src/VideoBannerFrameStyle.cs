@@ -1,0 +1,6 @@
+public enum VideoBannerFrameStyle
+{
+	BANNER_FILM_ROLL,
+	BANNER_3D_COLORED_FRAME,
+	BANNER_FLAT_2D_IMAGE
+}

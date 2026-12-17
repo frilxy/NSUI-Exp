@@ -1,0 +1,6 @@
+public enum GENBannerFrameStyle
+{
+	BANNER_3D_MEGA_DRIVE,
+	BANNER_3D_COLORED_FRAME,
+	BANNER_FLAT_2D_IMAGE
+}

@@ -1,0 +1,8 @@
+# Plantilla: reemplaza ROMDIR por tu carpeta de ROMs y guarda como cases/local-gba.txt (ignorado por Git)
+hp_vc|ROMDIR\Harry Potter and the Sorcerer's Stone (USA, Europe) (En,Fr,De,Es,It,Nl,Pt,Sv,No,Da).gba|vc|1A001|NSA1
+hm_vc|ROMDIR\Harvest Moon - More Friends of Mineral Town (USA).gba|vc|1A002|NSA2
+kirby_vc|ROMDIR\Kirby & The Amazing Mirror (USA).gba|vc|1A003|NSA3
+nfs_vc|ROMDIR\Need for Speed - Porsche Unleashed (USA).gba|vc|1A004|NSA4
+pmd_vc|ROMDIR\Pokemon Mystery Dungeon - Red Rescue Team (Europe) (En,Fr,De,Es,It).gba|vc|1A005|NSA5
+pmd_mgba|ROMDIR\Pokemon Mystery Dungeon - Red Rescue Team (Europe) (En,Fr,De,Es,It).gba|mgba|1A006|NSA6
+kirby_gpsp|ROMDIR\Kirby & The Amazing Mirror (USA).gba|gpsp|1A007|NSA7

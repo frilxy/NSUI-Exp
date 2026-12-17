@@ -1,0 +1,6 @@
+public enum GBCBannerFrameStyle
+{
+	BANNER_3D_GBC,
+	BANNER_3D_COLORED_FRAME,
+	BANNER_FLAT_2D_IMAGE
+}
