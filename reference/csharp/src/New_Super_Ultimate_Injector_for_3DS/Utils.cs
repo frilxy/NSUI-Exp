@@ -811,6 +811,7 @@ namespace New_Super_Ultimate_Injector_for_3DS
 						Directory.CreateDirectory(text);
 					}
 					ToolLog.LastTempFolder = text;
+					ToolLog.TempFolders.Add(text);
 					return text;
 				}
 				catch

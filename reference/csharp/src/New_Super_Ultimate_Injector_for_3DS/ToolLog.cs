@@ -18,6 +18,8 @@ namespace New_Super_Ultimate_Injector_for_3DS
 
 		public static string LastTempFolder;
 
+		public static readonly System.Collections.Generic.List<string> TempFolders = new System.Collections.Generic.List<string>();
+
 		public static void Note(string message)
 		{
 			lock (Sync)

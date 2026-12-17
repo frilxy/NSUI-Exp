@@ -84,6 +84,7 @@ namespace New_Super_Ultimate_Injector_for_3DS
 			frmGBAInject form = new frmGBAInject();
 			main.PrepareNewProject(form, Platform.PLATFORM_GBA);
 			ToolLog.Begin("oracle case " + name);
+			ToolLog.TempFolders.Clear();
 			int loaded = form.LoadROM(rom);
 			if (loaded != 1)
 			{
@@ -118,12 +119,29 @@ namespace New_Super_Ultimate_Injector_for_3DS
 			{
 				File.Copy(log, Path.Combine(caseDir, "export-log.txt"), true);
 			}
-			if (!string.IsNullOrEmpty(ToolLog.LastTempFolder) && Directory.Exists(ToolLog.LastTempFolder))
+			int n = 0;
+			foreach (string tf in ToolLog.TempFolders)
 			{
-				CopyWork(ToolLog.LastTempFolder, Path.Combine(caseDir, "work"));
+				if (Directory.Exists(tf))
+				{
+					CopyWork(tf, Path.Combine(caseDir, "work", n + "-" + Path.GetFileName(tf)));
+				}
+				n++;
 			}
 			string hash = File.Exists(cia) ? Sha256(cia) : "-";
-			Summary.AppendLine(name + " | " + r + " | " + hash);
+			string norm = File.Exists(cia) ? Sha256Bytes(NormalizeCia(File.ReadAllBytes(cia))) : "-";
+			string bannerHash = "-";
+			foreach (string bcmdl in Directory.GetFiles(Path.Combine(caseDir, "work"), "banner0.bcmdl", SearchOption.AllDirectories))
+			{
+				byte[] b = File.ReadAllBytes(bcmdl);
+				// Textura LA8 del pie (texto dibujado con fuentes de Windows): 109952..142720 en el banner 3D de GBA.
+				if (p.BannerFrameStyle == GBABannerFrameStyle.BANNER_3D_GBA && b.Length >= 142720)
+				{
+					Array.Clear(b, 109952, 142720 - 109952);
+				}
+				bannerHash = Sha256Bytes(b);
+			}
+			Summary.AppendLine(name + " | " + r + " | cia=" + hash + " | cia_normalizado=" + norm + " | banner_sin_pie=" + bannerHash);
 			WriteHashes(caseDir);
 			form.MadeChanges = false;
 		}
@@ -139,7 +157,7 @@ namespace New_Super_Ultimate_Injector_for_3DS
 			{
 				string fn = Path.GetFileName(file).ToLowerInvariant();
 				// No copiar ejecutables ni la base de Nintendo completa (se regenera desde el .exe beta 27).
-				if (fn.EndsWith(".exe") || fn.EndsWith(".dll") || fn == "base.cia")
+				if (fn.EndsWith(".exe") || fn.EndsWith(".dll") || fn == "base.cia" || fn.StartsWith("decrypted"))
 				{
 					continue;
 				}
@@ -161,6 +179,40 @@ namespace New_Super_Ultimate_Injector_for_3DS
 				sb.AppendLine(Sha256(file) + "  " + file.Substring(caseDir.Length + 1).Replace('\\', '/'));
 			}
 			File.WriteAllText(Path.Combine(caseDir, "hashes.txt"), sb.ToString(), Encoding.UTF8);
+		}
+
+		private static int Align64(long x)
+		{
+			return (int)((x + 63) & ~63L);
+		}
+
+		// Pone en cero el ticket del CIA (makerom lo llena con firma, title key y ticket ID aleatorios),
+		// conservando solo el Title ID. El resto del CIA queda igual.
+		internal static byte[] NormalizeCia(byte[] cia)
+		{
+			byte[] c = (byte[])cia.Clone();
+			int hdr = BitConverter.ToInt32(c, 0);
+			int cert = BitConverter.ToInt32(c, 8);
+			int tik = BitConverter.ToInt32(c, 12);
+			int tikOff = Align64(hdr) + Align64(cert);
+			if (tik <= 0 || tikOff + tik > c.Length)
+			{
+				return c;
+			}
+			byte[] titleId = new byte[8];
+			int bodyOff = tikOff + 0x140;
+			Array.Copy(c, bodyOff + 0x9C, titleId, 0, 8);
+			Array.Clear(c, tikOff, tik);
+			Array.Copy(titleId, 0, c, bodyOff + 0x9C, 8);
+			return c;
+		}
+
+		private static string Sha256Bytes(byte[] data)
+		{
+			using (SHA256 sha = SHA256.Create())
+			{
+				return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+			}
 		}
 
 		private static string Sha256(string path)
