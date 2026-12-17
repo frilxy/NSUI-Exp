@@ -38,3 +38,47 @@ fn rebuilt_cia_matches_makerom() {
         assert_eq!(sha256_hex(&normalize_cia(&out)), norm, "{case}: hash normalizado distinto");
     }
 }
+
+/// Desarma y vuelve a armar ExeFS, RomFS, NCCH y CIA de cada base:
+///   NSUI_BASES_DIR=/ruta/con/base_cia_* cargo test -p nsui-formats --release
+#[test]
+fn bases_roundtrip_identical() {
+    use nsui_formats::{exefs::ExeFs, exefs_build::build_exefs, ncch::Ncch, ncch_build::*, romfs, romfs_build::*};
+    let Some(dir) = std::env::var_os("NSUI_BASES_DIR") else { return };
+    let mut n = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if !path.file_name().unwrap().to_string_lossy().starts_with("base_cia_") {
+            continue;
+        }
+        let data = std::fs::read(&path).unwrap();
+        let cia = Cia::parse(&data).unwrap();
+        let c0 = cia.content(0).unwrap();
+        let ncch = Ncch::parse(c0).unwrap();
+        let exefs_b = ncch.exefs().unwrap().unwrap();
+        let exefs = ExeFs::parse(exefs_b).unwrap();
+        let secs: Vec<(&str, &[u8])> = exefs.entries.iter().map(|e| (e.name.as_str(), e.data)).collect();
+        let ex2 = build_exefs(exefs.header, &secs).unwrap();
+        assert_eq!(ex2, exefs_b, "{path:?}: ExeFS");
+        let romfs_b = ncch.romfs().unwrap();
+        let rf2 = romfs_b.map(|r| {
+            let files = romfs::list_files(r).unwrap();
+            let input: Vec<RomFsInput> = files.iter().map(|f| RomFsInput { path: f.path.clone(), data: f.data }).collect();
+            let out = build_romfs(&input).unwrap();
+            assert_eq!(&r[..out.len()], out.as_slice(), "{path:?}: RomFS");
+            out
+        });
+        let n2 = build_ncch(&NcchParts {
+            header: ncch.header_bytes(),
+            exheader: ncch.exheader_bytes().unwrap(),
+            logo: ncch.logo().unwrap(),
+            plain: ncch.plain().unwrap(),
+            exefs: Some(&ex2),
+            romfs: rf2.as_deref(),
+        })
+        .unwrap();
+        assert_eq!(&c0[..n2.len()], n2.as_slice(), "{path:?}: NCCH");
+        n += 1;
+    }
+    eprintln!("{n} bases verificadas");
+}

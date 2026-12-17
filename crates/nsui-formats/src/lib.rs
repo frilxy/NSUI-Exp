@@ -8,9 +8,12 @@ pub mod cia;
 pub mod cia_build;
 pub mod error;
 pub mod exefs;
+pub mod exefs_build;
 pub mod lz;
 pub mod ncch;
+pub mod ncch_build;
 pub mod romfs;
+pub mod romfs_build;
 pub mod rsa;
 pub mod smdh;
 
