@@ -5,11 +5,13 @@
 
 pub mod bytes;
 pub mod cia;
+pub mod cia_build;
 pub mod error;
 pub mod exefs;
 pub mod lz;
 pub mod ncch;
 pub mod romfs;
+pub mod rsa;
 pub mod smdh;
 
 pub use error::{Error, Result};
