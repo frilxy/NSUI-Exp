@@ -1,0 +1,13 @@
+# Huellas esperadas del oráculo GBA (referencia C# exp, 17 de diciembre de 2026)
+# Determinismo verificado: 2 corridas idénticas en cia_normalizado y banner_sin_pie.
+# cia_normalizado = SHA-256 del CIA con el ticket en cero (salvo el Title ID).
+# banner_sin_pie  = SHA-256 de banner0.bcmdl sin la textura LA8 del pie (109952..142720).
+# El texto del pie se dibuja con "Microsoft Sans Serif 18 Bold" (Windows); en Rust se compara visualmente.
+# caso | cia_normalizado | banner_sin_pie
+hp_vc | 1821314639bf6aa823504cdacccbb9c1a6ab1756fbb822fd358105f1b6af2058 | c9f0a4122abdf7ba110b9fa7c2a28a976d245515f4eda9b625c423bd23137f92
+hm_vc | 3b3c76b8f312531498a068b5a2a10b5e977319561f21137f3e557c5c623d1d54 | c9f0a4122abdf7ba110b9fa7c2a28a976d245515f4eda9b625c423bd23137f92
+kirby_vc | 8ce83352f03069979cb554b8c7b89222bda50a0101050bc28901dcee23befaa3 | c9f0a4122abdf7ba110b9fa7c2a28a976d245515f4eda9b625c423bd23137f92
+nfs_vc | 48ab7a2ff4a14e870788ccadc00686336d7ea3f13d64beafbb0abdc82dff9da7 | c9f0a4122abdf7ba110b9fa7c2a28a976d245515f4eda9b625c423bd23137f92
+pmd_vc | 7b3957cd9a5a42bbb3cdc76b3b01287d0a9a048c5a57deb10e1981c455e1df93 | c9f0a4122abdf7ba110b9fa7c2a28a976d245515f4eda9b625c423bd23137f92
+pmd_mgba | c240d771453ee066a6f6c02f9c6146aa984e15df3c013b7d03e5cbfd6a242a38 | c9f0a4122abdf7ba110b9fa7c2a28a976d245515f4eda9b625c423bd23137f92
+kirby_gpsp | b7d8e283acb7b19e8fb096a9a420fd41b950551a6b85eea3e55052697f015a3d | c9f0a4122abdf7ba110b9fa7c2a28a976d245515f4eda9b625c423bd23137f92
