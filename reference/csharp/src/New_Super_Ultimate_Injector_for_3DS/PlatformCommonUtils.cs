@@ -457,15 +457,26 @@ namespace New_Super_Ultimate_Injector_for_3DS
 			HTTPServer.Stop();
 		}
 
+		// NSUI-exp: carpeta exclusiva para los CIAs que se envían al 3DS (antes se compartía todo %TEMP%).
+		private static string PushFolder
+		{
+			get
+			{
+				string text = Path.Combine(Path.GetTempPath(), "nsui-push");
+				Directory.CreateDirectory(text);
+				return text;
+			}
+		}
+
 		private static void DeletePushFiles(int filesCount)
 		{
 			try
 			{
 				for (int i = 1; i <= filesCount; i++)
 				{
-					if (File.Exists(Path.GetTempPath() + "\\push" + i + ".cia"))
+					if (File.Exists(PushFolder + "\\push" + i + ".cia"))
 					{
-						File.Delete(Path.GetTempPath() + "\\push" + i + ".cia");
+						File.Delete(PushFolder + "\\push" + i + ".cia");
 					}
 				}
 			}
@@ -488,14 +499,14 @@ namespace New_Super_Ultimate_Injector_for_3DS
 						{
 							num++;
 							list.Add(text);
-							if (File.Exists(Path.GetTempPath() + "\\push" + num + ".cia"))
+							if (File.Exists(PushFolder + "\\push" + num + ".cia"))
 							{
-								File.Delete(Path.GetTempPath() + "\\push" + num + ".cia");
+								File.Delete(PushFolder + "\\push" + num + ".cia");
 							}
-							File.Copy(text, Path.GetTempPath() + "\\push" + num + ".cia");
+							File.Copy(text, PushFolder + "\\push" + num + ".cia");
 						}
 					}
-					HTTPServer = new MyServer(8080, Path.GetTempPath());
+					HTTPServer = new MyServer(8080, PushFolder);
 					HTTPServer.Start();
 					Thread.Sleep(100);
 					s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
@@ -515,7 +526,7 @@ namespace New_Super_Ultimate_Injector_for_3DS
 					string text2 = "";
 					for (int j = 1; j <= num; j++)
 					{
-						text2 = text2 + Utils.GetLocalIP() + ":8080/push" + j + ".cia\n";
+						text2 = text2 + Utils.GetLocalIPFor(ip3DS) + ":8080/push" + j + ".cia\n";
 					}
 					byte[] bytes = BitConverter.GetBytes((uint)Encoding.ASCII.GetBytes(text2).Length);
 					byte[] bytes2 = Encoding.ASCII.GetBytes(text2);

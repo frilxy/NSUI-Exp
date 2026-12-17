@@ -569,6 +569,24 @@ namespace New_Super_Ultimate_Injector_for_3DS
 			return GetNonTransparentRectangle(bitmap);
 		}
 
+		// NSUI-exp: IP local de la tarjeta de red que realmente llega al 3DS
+		// (evita elegir adaptadores virtuales como Tailscale, WSL, Hyper-V o VirtualBox).
+		public static string GetLocalIPFor(string remoteIp)
+		{
+			try
+			{
+				using (Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+				{
+					socket.Connect(IPAddress.Parse(remoteIp.Trim()), 5000);
+					return ((IPEndPoint)socket.LocalEndPoint).Address.ToString();
+				}
+			}
+			catch
+			{
+				return GetLocalIP();
+			}
+		}
+
 		public static string GetLocalIP()
 		{
 			IPAddress[] addressList = Dns.GetHostEntry(Dns.GetHostName()).AddressList;

@@ -20,6 +20,13 @@ namespace rmortega77.CsHTTPServer
 
 		public override void OnResponse(ref HTTPRequestStruct rq, ref HTTPResponseStruct rp)
 		{
+			// NSUI-exp: solo se sirven /pushN.cia de la carpeta de envío; nada de listados ni rutas con "..".
+			if (!System.Text.RegularExpressions.Regex.IsMatch(rq.URL ?? "", "^/push[0-9]{1,3}\\.cia$"))
+			{
+				rp.status = 404;
+				rp.BodyData = Encoding.ASCII.GetBytes("Not found");
+				return;
+			}
 			string text = Folder + rq.URL.Replace("/", "\\");
 			if (Directory.Exists(text))
 			{
