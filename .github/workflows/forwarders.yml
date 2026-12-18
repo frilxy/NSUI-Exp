@@ -15,6 +15,7 @@ permissions:
 
 env:
   RETROARCH_TAG: v1.22.2
+  CTRULIB: /opt/devkitpro/libctru
 
 jobs:
   nucleo:
@@ -25,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { base: gba_mgba, repo: libretro/mgba, mk: Makefile.libretro, dir: ., extra: "" }
+          - { base: gba_mgba, repo: libretro/mgba, rama: rebase, mk: Makefile.libretro, dir: ., extra: "" }
           - { base: gba_gpsp, repo: libretro/gpsp, mk: Makefile, dir: ., extra: "" }
           - { base: nes_fceumm, repo: libretro/libretro-fceumm, mk: Makefile.libretro, dir: ., extra: "" }
           - { base: nes_nestopia, repo: libretro/nestopia, mk: Makefile, dir: libretro, extra: "" }
@@ -35,8 +36,8 @@ jobs:
           - { base: snes_catsfc_plus, repo: libretro/snes9x2005, mk: Makefile, dir: ., extra: "USE_BLARGG_APU=1" }
           - { base: gb_gambatte, repo: libretro/gambatte-libretro, mk: Makefile, dir: ., extra: "" }
           - { base: gb_tgb_dual, repo: libretro/tgbdual-libretro, mk: Makefile, dir: ., extra: "" }
-          - { base: gen_picodrive, repo: libretro/picodrive, mk: Makefile.libretro, dir: ., extra: "" }
-          - { base: gen_genesis_plus_gx, repo: libretro/Genesis-Plus-GX, mk: Makefile.libretro, dir: ., extra: "" }
+          - { base: gen_picodrive, repo: libretro/picodrive, mk: Makefile.libretro, dir: ., extra: "", permisivo: "1" }
+          - { base: gen_genesis_plus_gx, repo: libretro/Genesis-Plus-GX, mk: Makefile.libretro, dir: ., extra: "", permisivo: "1" }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,13 +46,16 @@ jobs:
       - name: Descargar RetroArch y el núcleo
         run: |
           apt-get update -qq && apt-get install -y -qq python3 git > /dev/null
+          dkp-pacman -Sy --noconfirm --needed 3ds-dev > /dev/null || dkp-pacman -Sy --noconfirm --needed picasso
           git clone -q --depth 1 --branch "$RETROARCH_TAG" https://github.com/libretro/RetroArch.git ra
-          git clone -q --depth 1 --recursive https://github.com/${{ matrix.repo }}.git nucleo
+          RAMA="${{ matrix.rama }}"
+          git clone -q --depth 1 --recursive ${RAMA:+--branch "$RAMA"} https://github.com/${{ matrix.repo }}.git nucleo
           echo "núcleo: $(git -C nucleo rev-parse --short HEAD)" | tee version.txt
       - name: Compilar el núcleo
         run: |
           cd nucleo/${{ matrix.dir }}
-          make -f ${{ matrix.mk }} platform=ctr ${{ matrix.extra }} -j"$(nproc)"
+          if [ -n "${{ matrix.permisivo }}" ]; then set -- CC="$DEVKITARM/bin/arm-none-eabi-gcc -fpermissive"; fi
+          make -f ${{ matrix.mk }} platform=ctr ${{ matrix.extra }} "$@" -j"$(nproc)"
           cp "$(ls *_libretro_ctr.a | head -1)" "$GITHUB_WORKSPACE/ra/libretro_ctr.a"
       - name: Parchar y compilar RetroArch
         run: |
