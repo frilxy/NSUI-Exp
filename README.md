@@ -12,7 +12,7 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
 | `reference/csharp/` | NSUI beta 27 descompilado + arreglos "exp" (C#, .NET 4.8). Es el **oráculo**. | R0 |
 | `oracle/` | Casos de prueba y hashes esperados generados con la referencia | R0 |
 | `crates/nsui-formats` | Formatos de 3DS: CIA, NCCH, ExeFS, RomFS, SMDH, LZ11, texturas, banner | R1 |
-| `crates/nsui-core` | Motor: bases, GBA (VC/mGBA/gpSP), ícono, banner 3D, guardado, RetroArch | R1 |
+| `crates/nsui-core` | Motor: bases, VC de todas las consolas, RetroArch, VirtuaNES, Snes9x, ícono, banners | R1–R5 |
 | `crates/nsui-cli` | `nsui-exp`, línea de comandos | R2 |
 | `crates/nsui-wasm` | Puente WebAssembly para la web | R3 |
 | `web/` | Interfaz Svelte 5 + Vite+, motor en WebAssembly | R3 |
@@ -28,10 +28,14 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Estado
 
-- GBA (Virtual Console, mGBA, gpSP): el motor Rust arma los 7 casos del oráculo **idénticos** a NSUI beta 27
-  (`cargo run --release -p nsui-core --example oracle_gba`). Probado en Old 3DS: VC funciona; los forwarders
-  de RetroArch con ROMs grandes fallan en Old 3DS (pendiente para R5).
-- Sin ctrtool, 3dstool ni makerom: todo se arma en memoria. El ticket es determinista y sin datos de quien lo crea.
+- GBA (Virtual Console, mGBA, gpSP): los 7 casos del oráculo salen **idénticos** a NSUI beta 27
+  (`cargo run --release -p nsui-core --example oracle_gba`). Probado en Old 3DS.
+- GB, GBC, NES, FDS y SNES: Virtual Console (todas sus variantes), VirtuaNES, Snes9x para Old 3DS y
+  forwarders de RetroArch, con las opciones de NSUI (paletas, bordes, botones, opciones del emulador,
+  recorte, pantalla inferior, parches IPS/VC, BIOS). Mega Drive: PicoDrive y Genesis Plus GX.
+  `cargo run --release -p nsui-core --example todas` arma los 30 métodos.
+- Pendiente: Descarga Simple (Download Play) de la VC de NES/FDS, parche de suspensión/reinicio de GBA
+  (sleephack), guardar proyectos, instalar por red (versión de escritorio).
 
 ## Recursos
 
