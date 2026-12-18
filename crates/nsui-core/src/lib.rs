@@ -4,9 +4,13 @@
 //! abre la base, cambia lo necesario y vuelve a armar el CIA en memoria.
 //! No escribe nada en el CIA que identifique a quien lo creó.
 pub mod assets;
+pub mod banner;
 pub mod base;
 pub mod db;
+pub mod footer;
 pub mod gba;
+pub mod gfx;
+pub mod icon;
 pub mod retroarch;
 pub mod text;
 

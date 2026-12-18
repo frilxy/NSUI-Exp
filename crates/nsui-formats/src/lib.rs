@@ -12,10 +12,13 @@ pub mod exefs_build;
 pub mod lz;
 pub mod ncch;
 pub mod ncch_build;
+pub mod banner_build;
+pub mod lz11;
 pub mod romfs;
 pub mod romfs_build;
 pub mod rsa;
 pub mod smdh;
+pub mod texture;
 
 pub use error::{Error, Result};
 

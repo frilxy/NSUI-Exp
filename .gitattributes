@@ -4,3 +4,5 @@
 *.png binary
 # La referencia C# se guarda byte por byte (la compilación debe ser reproducible)
 reference/csharp/** -text
+*.ttf binary
+*.otf binary

@@ -10,6 +10,16 @@ use nsui_core::Assets;
 use nsui_formats::{cia::Cia, cia_build::normalize_cia, exefs::ExeFs, ncch::Ncch, sha256_hex};
 use std::{env, fs, path::PathBuf, time::Instant};
 
+const PUBLISHERS: [(&str, &str); 7] = [
+    ("hp_vc", "Electronic Arts"),
+    ("hm_vc", "Natsume"),
+    ("kirby_vc", "Nintendo"),
+    ("nfs_vc", "DSI Games"),
+    ("pmd_vc", "Nintendo"),
+    ("pmd_mgba", "Nintendo"),
+    ("kirby_gpsp", "Nintendo"),
+];
+
 struct Case {
     name: &'static str,
     rom: &'static str,
@@ -50,8 +60,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         p.short_name = c.short.into();
         p.save_type_index = c.save_index;
         p.legacy_product_code = true;
-        p.icon = oexefs.get("icon").unwrap().data.to_vec();
-        p.banner = oexefs.get("banner").unwrap().data.to_vec();
+        // El ícono ya sale idéntico (ver oracle_art); el banner se toma del oráculo
+        // porque sus mipmaps y el texto del pie vienen de GDI+ (Windows).
+        p.long_name = c.short.into();
+        p.publisher = PUBLISHERS.iter().find(|(n, _)| *n == c.name).map(|(_, v)| v.to_string()).unwrap();
+        p.imported_banner = Some(oexefs.get("banner").unwrap().data.to_vec());
+        let _ = oexefs.get("icon");
         let t = Instant::now();
         let out = export_cia(&p, &assets, &dbs)?;
         let el = t.elapsed();

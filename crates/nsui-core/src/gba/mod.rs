@@ -2,7 +2,10 @@
 //! (mGBA, gpSP). Replica `frmGBAInject.ExportCIA` de NSUI.
 pub mod cart;
 
+use crate::banner::gba::{self as gba_banner, GbaBanner};
 use crate::db::XmlDb;
+use crate::gfx::RgbaImage;
+use crate::icon::{apply_flags, build_smdh, compose_icon, IconFlags, IconFrame};
 use crate::retroarch::{core_options_cfg, retroarch_cfg, Mapping, RetroArchOptions};
 use crate::text::safe_game_name;
 use crate::{Assets, BaseCia, Error, Result};
@@ -53,12 +56,22 @@ pub struct GbaProject {
     pub title_id: String,
     pub product_code: String,
     pub short_name: String,
+    pub long_name: String,
+    pub publisher: String,
     pub minor: u8,
     pub micro: u8,
-    /// `icon` del ExeFS (SMDH ya armado).
-    pub icon: Vec<u8>,
-    /// `banner` del ExeFS (CBMD + BCWAV ya armado).
-    pub banner: Vec<u8>,
+    /// Imagen para el ícono (portada o pantalla de título). `None` = negro.
+    pub icon_image: Option<RgbaImage>,
+    pub icon_frame: IconFrame,
+    pub icon_fit_by_height: bool,
+    /// SMDH importado (reemplaza al ícono generado; se le aplican las banderas).
+    pub imported_icon: Option<Vec<u8>>,
+    pub banner: GbaBanner,
+    /// `banner.bnr` importado (reemplaza al generado).
+    pub imported_banner: Option<Vec<u8>>,
+    /// TTF/OTF para el pie del banner (`None` = Liberation Sans Bold incluida).
+    pub footer_font: Option<Vec<u8>>,
+    pub hide_from_activity_log: bool,
     pub ips_patches: Vec<Vec<u8>>,
     /// Opción de guardado elegida (`GBAVCSaveTypesIndex`), 0 = automática.
     pub save_type_index: i32,
@@ -86,10 +99,18 @@ impl GbaProject {
             title_id: String::new(),
             product_code: String::new(),
             short_name: String::new(),
+            long_name: String::new(),
+            publisher: String::new(),
             minor: 0,
             micro: 0,
-            icon: Vec::new(),
-            banner: Vec::new(),
+            icon_image: None,
+            icon_frame: IconFrame::Nintendo,
+            icon_fit_by_height: false,
+            imported_icon: None,
+            banner: GbaBanner::default(),
+            imported_banner: None,
+            footer_font: None,
+            hide_from_activity_log: false,
             ips_patches: Vec::new(),
             save_type_index: 0,
             ghosting: 0,
@@ -214,9 +235,7 @@ pub struct GbaExport {
 
 pub fn export_cia(p: &GbaProject, assets: &Assets, dbs: &GbaDbs) -> Result<GbaExport> {
     let mut warnings = Vec::new();
-    if p.icon.is_empty() || p.banner.is_empty() {
-        return Err(Error::Invalid("faltan el ícono o el banner".into()));
-    }
+    let (icon, banner) = build_art(p, assets)?;
     let mut base = BaseCia::open(assets.get(p.method.base_asset())?)?;
     let mut rom = p.rom.clone();
     for ips in &p.ips_patches {
@@ -270,8 +289,8 @@ pub fn export_cia(p: &GbaProject, assets: &Assets, dbs: &GbaDbs) -> Result<GbaEx
         let keys: &[&str] = if p.method == Method::MgbaForwarder { &CORE_OPTIONS_MGBA } else { &CORE_OPTIONS_GPSP };
         base.set_romfs_file("retroarch-core-options.cfg", core_options_cfg(&p.core_options, keys).into_bytes());
     }
-    base.set_exefs("icon", p.icon.clone())?;
-    base.set_exefs("banner", p.banner.clone())?;
+    base.set_exefs("icon", icon)?;
+    base.set_exefs("banner", banner)?;
     base.set_title_id(&p.title_id)?;
     if p.method == Method::VirtualConsole && info.save_type == SaveType::SomeFlash1m {
         base.exheader[0x1C1] = 4;
@@ -280,4 +299,36 @@ pub fn export_cia(p: &GbaProject, assets: &Assets, dbs: &GbaDbs) -> Result<GbaEx
     base.set_product_code(&format!("{PRODUCT_CODE_PREFIX}{}", p.product_code), p.legacy_product_code)?;
     let cia = base.build(p.minor, p.micro)?;
     Ok(GbaExport { cia, cart: info, warnings })
+}
+
+/// Banderas del SMDH según el método (como NSUI).
+pub fn icon_flags(p: &GbaProject) -> IconFlags {
+    IconFlags {
+        auto_save_on_exit: p.method.is_forwarder() && p.retroarch.auto_save_and_load,
+        show_on_activity_log: !p.hide_from_activity_log,
+        disable_save_backups: true,
+        new3ds_exclusive: false,
+    }
+}
+
+/// Ícono (SMDH) y banner del proyecto.
+pub fn build_art(p: &GbaProject, assets: &Assets) -> Result<(Vec<u8>, Vec<u8>)> {
+    let icon = match &p.imported_icon {
+        Some(smdh) => {
+            let mut s = crate::icon::import_smdh(assets, smdh)?;
+            apply_flags(&mut s, icon_flags(p));
+            s
+        }
+        None => {
+            let i24 = compose_icon(assets, p.icon_image.as_ref(), p.icon_frame, p.icon_fit_by_height, 24, true)?;
+            let i48 = compose_icon(assets, p.icon_image.as_ref(), p.icon_frame, p.icon_fit_by_height, 48, true)?;
+            let long = if p.long_name.is_empty() { &p.short_name } else { &p.long_name };
+            build_smdh(assets, &p.short_name, long, &p.publisher, &i24, &i48, icon_flags(p))?
+        }
+    };
+    let banner = match &p.imported_banner {
+        Some(b) => b.clone(),
+        None => gba_banner::build(assets, &p.banner, p.footer_font.as_deref())?,
+    };
+    Ok((icon, banner))
 }
