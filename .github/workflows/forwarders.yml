@@ -70,12 +70,18 @@ jobs:
           chmod +x pkg/ctr/tools/makerom-linux pkg/ctr/tools/bannertool-linux || true
           make -f Makefile.ctr -j"$(nproc)" DEVKITTOOLS=/opt/devkitpro/tools USE_CTRULIB_2=1 APP_TITLE="NSUI-Exp" APP_AUTHOR="NSUI-Exp" APP_PRODUCT_CODE="NSUI-EXP" retroarch_3ds.cia
           cp retroarch_3ds.cia "$GITHUB_WORKSPACE/base_cia_${{ matrix.base }}_2026"
+          cp retroarch_3ds.elf "$GITHUB_WORKSPACE/simbolos_${{ matrix.base }}_2026.elf" || true
       - uses: actions/upload-artifact@v4
         with:
           name: base_cia_${{ matrix.base }}_2026
           path: |
             base_cia_${{ matrix.base }}_2026
             version.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simbolos_${{ matrix.base }}_2026
+          path: simbolos_${{ matrix.base }}_2026.elf
+          if-no-files-found: ignore
 
   guardar:
     name: Guardar las bases en recursos/
