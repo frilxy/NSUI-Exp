@@ -1,0 +1,105 @@
+# Compila los forwarders de RetroArch para 3DS (R5): RetroArch actual + el parche de
+# forwarder de NSUI (forwarders/parche_retroarch.py) + un núcleo por base.
+# Al terminar guarda las bases nuevas en recursos/ (base_cia_<consola>_<núcleo>_2026).
+name: Forwarders de RetroArch (3DS)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - forwarders/**
+      - .github/workflows/forwarders.yml
+
+permissions:
+  contents: write
+
+env:
+  RETROARCH_TAG: v1.22.2
+
+jobs:
+  nucleo:
+    name: ${{ matrix.base }}
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { base: gba_mgba, repo: libretro/mgba, mk: Makefile.libretro, dir: ., extra: "" }
+          - { base: gba_gpsp, repo: libretro/gpsp, mk: Makefile, dir: ., extra: "" }
+          - { base: nes_fceumm, repo: libretro/libretro-fceumm, mk: Makefile.libretro, dir: ., extra: "" }
+          - { base: nes_nestopia, repo: libretro/nestopia, mk: Makefile, dir: libretro, extra: "" }
+          - { base: nes_quicknes, repo: libretro/QuickNES_Core, mk: Makefile, dir: ., extra: "" }
+          - { base: snes_pocketsnes, repo: libretro/snes9x2002, mk: Makefile, dir: ., extra: "" }
+          - { base: snes_catsfc, repo: libretro/snes9x2005, mk: Makefile, dir: ., extra: "" }
+          - { base: snes_catsfc_plus, repo: libretro/snes9x2005, mk: Makefile, dir: ., extra: "USE_BLARGG_APU=1" }
+          - { base: gb_gambatte, repo: libretro/gambatte-libretro, mk: Makefile, dir: ., extra: "" }
+          - { base: gb_tgb_dual, repo: libretro/tgbdual-libretro, mk: Makefile, dir: ., extra: "" }
+          - { base: gen_picodrive, repo: libretro/picodrive, mk: Makefile.libretro, dir: ., extra: "" }
+          - { base: gen_genesis_plus_gx, repo: libretro/Genesis-Plus-GX, mk: Makefile.libretro, dir: ., extra: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: nsui
+          sparse-checkout: forwarders
+      - name: Descargar RetroArch y el núcleo
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3 git > /dev/null
+          git clone -q --depth 1 --branch "$RETROARCH_TAG" https://github.com/libretro/RetroArch.git ra
+          git clone -q --depth 1 --recursive https://github.com/${{ matrix.repo }}.git nucleo
+          echo "núcleo: $(git -C nucleo rev-parse --short HEAD)" | tee version.txt
+      - name: Compilar el núcleo
+        run: |
+          cd nucleo/${{ matrix.dir }}
+          make -f ${{ matrix.mk }} platform=ctr ${{ matrix.extra }} -j"$(nproc)"
+          cp "$(ls *_libretro_ctr.a | head -1)" "$GITHUB_WORKSPACE/ra/libretro_ctr.a"
+      - name: Parchar y compilar RetroArch
+        run: |
+          python3 nsui/forwarders/parche_retroarch.py ra
+          cd ra
+          chmod +x pkg/ctr/tools/makerom-linux pkg/ctr/tools/bannertool-linux || true
+          make -f Makefile.ctr -j"$(nproc)" APP_TITLE="NSUI-Exp" APP_AUTHOR="NSUI-Exp" APP_PRODUCT_CODE="NSUI-EXP" retroarch_3ds.cia
+          cp retroarch_3ds.cia "$GITHUB_WORKSPACE/base_cia_${{ matrix.base }}_2026"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base_cia_${{ matrix.base }}_2026
+          path: |
+            base_cia_${{ matrix.base }}_2026
+            version.txt
+
+  guardar:
+    name: Guardar las bases en recursos/
+    needs: nucleo
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: bases
+      - name: Copiar y actualizar manifest.json
+        run: |
+          shopt -s nullglob
+          for d in bases/*/; do
+            n=$(basename "$d")
+            [ -f "$d/$n" ] && cp "$d/$n" recursos/ && echo "$n: $(cat "$d/version.txt")"
+          done
+          python3 - <<'PY'
+          import os, hashlib, json
+          d = 'recursos'
+          files = []
+          for f in sorted(os.listdir(d)):
+              if f in ('manifest.json', 'LEEME.txt'):
+                  continue
+              b = open(os.path.join(d, f), 'rb').read()
+              files.append({'name': f, 'size': len(b), 'sha256': hashlib.sha256(b).hexdigest()})
+          json.dump({'version': 1, 'files': files}, open(os.path.join(d, 'manifest.json'), 'w'), indent=1)
+          PY
+      - name: Subir al repo
+        run: |
+          git config user.name "muguiwara23"
+          git config user.email "76593902+muguiwara23@users.noreply.github.com"
+          git add recursos
+          git diff --cached --quiet && { echo "sin cambios"; exit 0; }
+          git commit -m "Bases de RetroArch ${RETROARCH_TAG} para 3DS (forwarders 2026)"
+          git pull --rebase -q && git push
