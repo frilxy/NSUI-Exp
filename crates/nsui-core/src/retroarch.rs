@@ -1,0 +1,123 @@
+//! `retroarch.cfg` y `retroarch-core-options.cfg` de los forwarders (igual que
+//! `frmBaseProject.GetRetroArchConfig` / `GetCoreOptions` de NSUI).
+
+/// Asignación de botones de la 3DS a funciones de RetroArch
+/// (`"input_player1_a_"`, ... o `"nul"`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mapping {
+    pub b: String,
+    pub y: String,
+    pub select: String,
+    pub start: String,
+    pub dpad_up: String,
+    pub dpad_down: String,
+    pub dpad_left: String,
+    pub dpad_right: String,
+    pub a: String,
+    pub x: String,
+    pub l: String,
+    pub r: String,
+    pub zl: String,
+    pub zr: String,
+    pub circle_up: String,
+    pub circle_down: String,
+    pub circle_left: String,
+    pub circle_right: String,
+    pub cstick_up: String,
+    pub cstick_down: String,
+    pub cstick_left: String,
+    pub cstick_right: String,
+}
+
+const NUL: &str = "nul";
+const SNES9X_FUNCTIONS: [&str; 2] = ["ButtonMappingOpenEmulatorMenu_0", "ButtonMappingDisableFramelimitHold_0"];
+const VIRTUANES_FUNCTIONS: [&str; 4] =
+    ["ButtonMappingOpenEmulatorMenu", "ButtonMappingDisableFramelimitHold", "ButtonMappingInsertCoin1", "ButtonMappingInsertCoin2"];
+
+impl Mapping {
+    pub fn empty() -> Self {
+        let n = || NUL.to_string();
+        Self {
+            b: n(), y: n(), select: n(), start: n(), dpad_up: n(), dpad_down: n(), dpad_left: n(), dpad_right: n(),
+            a: n(), x: n(), l: n(), r: n(), zl: n(), zr: n(), circle_up: n(), circle_down: n(), circle_left: n(),
+            circle_right: n(), cstick_up: n(), cstick_down: n(), cstick_left: n(), cstick_right: n(),
+        }
+    }
+
+    /// Distribución por defecto de NSUI para GBA.
+    pub fn default_gba() -> Self {
+        let f = |s: &str| format!("input_player1_{s}_");
+        Self {
+            a: f("a"), b: f("b"), l: f("l"), r: f("r"), select: f("select"), start: f("start"),
+            dpad_up: f("up"), dpad_down: f("down"), dpad_left: f("left"), dpad_right: f("right"),
+            circle_up: f("up"), circle_down: f("down"), circle_left: f("left"), circle_right: f("right"),
+            ..Self::empty()
+        }
+    }
+
+    /// Botones (sufijo `btn`, valor) y ejes (sufijo `axis`, valor), en el orden de NSUI.
+    fn entries(&self) -> [(&str, &str, &str); 22] {
+        [
+            (&self.b, "btn", "0"), (&self.y, "btn", "1"), (&self.select, "btn", "2"), (&self.start, "btn", "3"),
+            (&self.dpad_up, "btn", "4"), (&self.dpad_down, "btn", "5"), (&self.dpad_left, "btn", "6"),
+            (&self.dpad_right, "btn", "7"), (&self.a, "btn", "8"), (&self.x, "btn", "9"), (&self.l, "btn", "10"),
+            (&self.r, "btn", "11"), (&self.zl, "btn", "12"), (&self.zr, "btn", "13"),
+            (&self.circle_up, "axis", "-1"), (&self.circle_down, "axis", "+1"), (&self.circle_left, "axis", "-0"),
+            (&self.circle_right, "axis", "+0"), (&self.cstick_up, "axis", "-3"), (&self.cstick_down, "axis", "+3"),
+            (&self.cstick_left, "axis", "-2"), (&self.cstick_right, "axis", "+2"),
+        ]
+        .map(|(f, s, v)| (f.as_str(), s, v))
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct RetroArchOptions {
+    pub screen_width: u32,
+    pub screen_height: u32,
+    pub bilinear_filter: bool,
+    pub rewind: bool,
+    pub auto_save_and_load: bool,
+    pub mapping: Mapping,
+}
+
+/// Genera `retroarch.cfg` a partir de la plantilla de NSUI.
+pub fn retroarch_cfg(template: &str, o: &RetroArchOptions, internal_name: &str, pixel_perfect: (u32, u32)) -> String {
+    let mut c = template.to_string();
+    let rep = |c: &mut String, a: &str, b: &str| *c = c.replace(a, b);
+    rep(&mut c, "libretro_info_path = \"sdmc:/retroarch/forwarders/ABCD\"", &format!("libretro_info_path = \"sdmc:/nsui_formwarders_data/{internal_name}\""));
+    rep(&mut c, "savefile_directory = \"sdmc:/retroarch/forwarders/ABCD/savefiles\"", &format!("savefile_directory = \"sdmc:/nsui_formwarders_data/{internal_name}/savefiles\""));
+    rep(&mut c, "savestate_directory = \"sdmc:/retroarch/forwarders/ABCD/savestates\"", &format!("savestate_directory = \"sdmc:/nsui_formwarders_data/{internal_name}/savestates\""));
+    if (o.screen_width, o.screen_height) == pixel_perfect {
+        rep(&mut c, "aspect_ratio_index = \"22\"", "aspect_ratio_index = \"20\"");
+    } else {
+        let (w, h) = (o.screen_width as i64, o.screen_height as i64);
+        rep(&mut c, "custom_viewport_width = \"400\"", &format!("custom_viewport_width = \"{w}\""));
+        rep(&mut c, "custom_viewport_height = \"240\"", &format!("custom_viewport_height = \"{h}\""));
+        rep(&mut c, "custom_viewport_x = \"0\"", &format!("custom_viewport_x = \"{}\"", 200 - w / 2));
+        rep(&mut c, "custom_viewport_y = \"0\"", &format!("custom_viewport_y = \"{}\"", 120 - h / 2));
+    }
+    let tf = |b: bool| if b { "true" } else { "false" };
+    rep(&mut c, "video_smooth = \"true\"", &format!("video_smooth = \"{}\"", tf(o.bilinear_filter)));
+    rep(&mut c, "rewind_enable = \"true\"", &format!("rewind_enable = \"{}\"", tf(o.rewind)));
+    rep(&mut c, "savestate_auto_save = \"false\"", &format!("savestate_auto_save = \"{}\"", tf(o.auto_save_and_load)));
+    rep(&mut c, "savestate_auto_load = \"false\"", &format!("savestate_auto_load = \"{}\"", tf(o.auto_save_and_load)));
+    for (func, suffix, value) in o.mapping.entries() {
+        if func == NUL || SNES9X_FUNCTIONS.contains(&func) || VIRTUANES_FUNCTIONS.contains(&func) {
+            continue;
+        }
+        let key = format!("{func}{suffix}");
+        rep(&mut c, &format!("{key} = \"nul\""), &format!("{key} = \"{value}\""));
+    }
+    c
+}
+
+/// `GetCoreOptions`: solo las opciones del núcleo, en orden, con `\n`.
+pub fn core_options_cfg(options: &[(String, String)], keys: &[&str]) -> String {
+    let mut t = String::new();
+    for (k, v) in options {
+        if keys.contains(&k.as_str()) {
+            t.push_str(&format!("{k} = \"{v}\"\n"));
+        }
+    }
+    format!("{}\n", t.trim())
+}

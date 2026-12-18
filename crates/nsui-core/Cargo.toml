@@ -1,0 +1,13 @@
+[package]
+name = "nsui-core"
+version = "0.1.0"
+edition = "2021"
+description = "Motor de NSUI-Exp: arma CIAs de 3DS a partir de ROMs (sin herramientas externas)"
+license = "MIT"
+publish = false
+
+[dependencies]
+nsui-formats = { path = "../nsui-formats" }
+unicode-normalization = "0.1"
+crc32fast = "1"
+sha1 = "0.10"
