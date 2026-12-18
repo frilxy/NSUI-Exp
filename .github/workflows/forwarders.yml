@@ -70,18 +70,15 @@ jobs:
           chmod +x pkg/ctr/tools/makerom-linux pkg/ctr/tools/bannertool-linux || true
           make -f Makefile.ctr -j"$(nproc)" DEVKITTOOLS=/opt/devkitpro/tools USE_CTRULIB_2=1 APP_TITLE="NSUI-Exp" APP_AUTHOR="NSUI-Exp" APP_PRODUCT_CODE="NSUI-EXP" retroarch_3ds.cia
           cp retroarch_3ds.cia "$GITHUB_WORKSPACE/base_cia_${{ matrix.base }}_2026"
-          cp retroarch_3ds.elf "$GITHUB_WORKSPACE/simbolos_${{ matrix.base }}_2026.elf" || true
+          # Mapa de funciones (dirección → nombre) para leer los volcados de error de Luma.
+          /opt/devkitpro/devkitARM/bin/arm-none-eabi-nm -n -C retroarch_3ds.elf | grep -i " [tw] " | gzip -9 > "$GITHUB_WORKSPACE/simbolos.txt.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: base_cia_${{ matrix.base }}_2026
           path: |
             base_cia_${{ matrix.base }}_2026
             version.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: simbolos_${{ matrix.base }}_2026
-          path: simbolos_${{ matrix.base }}_2026.elf
-          if-no-files-found: ignore
+            simbolos.txt.gz
 
   guardar:
     name: Guardar las bases en recursos/
@@ -99,6 +96,8 @@ jobs:
           for d in bases/*/; do
             n=$(basename "$d")
             [ -f "$d/$n" ] && cp "$d/$n" recursos/ && echo "$n: $(cat "$d/version.txt")"
+            mkdir -p simbolos
+            [ -f "$d/simbolos.txt.gz" ] && cp "$d/simbolos.txt.gz" "simbolos/$n.txt.gz"
           done
           python3 - <<'PY'
           import os, hashlib, json
@@ -115,7 +114,7 @@ jobs:
         run: |
           git config user.name "muguiwara23"
           git config user.email "76593902+muguiwara23@users.noreply.github.com"
-          git add recursos
+          git add recursos simbolos
           git diff --cached --quiet && { echo "sin cambios"; exit 0; }
           git commit -m "Bases de RetroArch ${RETROARCH_TAG} para 3DS (forwarders 2026)"
           git pull --rebase -q && git push
