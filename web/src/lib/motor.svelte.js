@@ -67,10 +67,89 @@ export async function agregarArchivos(files) {
 
 export async function olvidarRecursos() {
   await borrarRecursos();
+  try {
+    localStorage.removeItem(CLAVE_SHA);
+  } catch {
+    // nada
+  }
   motor?.free();
   motor = new Engine();
   estado.recursos = 0;
   estado.cambios++;
+}
+
+// ----------------------------------------------- Descarga automática desde el sitio
+
+const CLAVE_SHA = 'nsui-recursos-sha';
+let manifiesto = null;
+
+async function leerManifiesto() {
+  if (manifiesto === null) {
+    try {
+      const r = await fetch('/recursos/manifest.json', { cache: 'no-cache' });
+      manifiesto = r.ok ? await r.json() : { files: [] };
+    } catch {
+      manifiesto = { files: [] };
+    }
+  }
+  return manifiesto;
+}
+
+function shasGuardados() {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_SHA) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+/** ¿El sitio trae recursos? */
+export async function sitioTraeRecursos() {
+  return (await leerManifiesto()).files.length > 0;
+}
+
+/**
+ * Descarga (si hace falta) los recursos de una consola y los guarda en el navegador.
+ * `avance(hechos, total)` recibe bytes. Devuelve cuántos archivos se descargaron.
+ */
+export async function asegurarRecursos(idConsola, avance = () => {}) {
+  const m = await obtenerMotor();
+  const man = await leerManifiesto();
+  if (!man.files.length) return 0;
+  const shas = shasGuardados();
+  const necesarios = new Set(recursosDe(idConsola).map((r) => r.name));
+  const bajar = man.files.filter((f) => necesarios.has(f.name) && (shas[f.name] !== f.sha256 || !m.has_asset(f.name)));
+  if (!bajar.length) return 0;
+  const total = bajar.reduce((a, f) => a + f.size, 0);
+  let hechos = 0;
+  avance(0, total);
+  const nuevos = [];
+  for (const f of bajar) {
+    const r = await fetch('/recursos/' + encodeURIComponent(f.name));
+    if (!r.ok) throw new Error(`no se pudo descargar ${f.name} (${r.status})`);
+    const partes = [];
+    const lector = r.body.getReader();
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      partes.push(value);
+      hechos += value.length;
+      avance(hechos, total);
+    }
+    const data = new Uint8Array(await new Blob(partes).arrayBuffer());
+    m.add_asset(f.name, data);
+    nuevos.push({ name: f.name, data });
+    shas[f.name] = f.sha256;
+  }
+  await guardarRecursos(nuevos);
+  try {
+    localStorage.setItem(CLAVE_SHA, JSON.stringify(shas));
+  } catch {
+    // sin localStorage: se volverán a comprobar la próxima vez
+  }
+  estado.recursos = (await leerRecursos()).length;
+  estado.cambios++;
+  return nuevos.length;
 }
 
 export { inspect_cia, cia_icon_rgba };

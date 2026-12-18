@@ -6,3 +6,6 @@
 reference/csharp/** -text
 *.ttf binary
 *.otf binary
+
+# Recursos: se guardan byte por byte (bases de datos y plantillas de texto incluidas)
+recursos/** -text

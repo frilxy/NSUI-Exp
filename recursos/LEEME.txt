@@ -1,0 +1,9 @@
+Recursos de NSUI-Exp
+====================
+
+Bases de CIA, bases de datos y plantillas que traía New Super Ultimate Injector
+beta 27. Repositorio privado: uso personal.
+
+- Web: el sitio los descarga solo (por consola) y los guarda en el navegador.
+- Línea de comandos: nsui-exp crear --rom JUEGO --recursos recursos
+- manifest.json: nombre, tamaño y SHA-256 de cada archivo.

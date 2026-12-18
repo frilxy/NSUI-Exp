@@ -1,6 +1,6 @@
 <script>
   import { untrack } from 'svelte';
-  import { estado, obtenerMotor, consola, consolas, consolaPorExtension, faltanDe } from '../lib/motor.svelte.js';
+  import { estado, obtenerMotor, consola, consolas, consolaPorExtension, faltanDe, asegurarRecursos } from '../lib/motor.svelte.js';
   import { buscarMiniatura } from '../lib/miniaturas.js';
   import { tam, sinParentesis, descargar, nombreArchivo } from '../lib/util.js';
 
@@ -25,6 +25,7 @@
   let bannerArchivo = $state(null);
   let buscando = $state(false);
   let version = $state(0);
+  let descarga = $state(null); // { hechos, total }
 
   let o = $state({
     platform: '', method: '', rom_ext: '', title_id: '', product_code: '', short_name: '', long_name: '', publisher: '',
@@ -63,6 +64,14 @@
       return;
     }
     plat = consola(id);
+    try {
+      const n = await asegurarRecursos(id, (hechos, total) => (descarga = { hechos, total }));
+      if (n) aviso = '';
+    } catch (e) {
+      error = 'No se pudieron descargar los recursos: ' + (e?.message ?? e);
+    } finally {
+      descarga = null;
+    }
     rom = new Uint8Array(await file.arrayBuffer());
     romNombre = file.name;
     info = JSON.parse(motor.rom_info(id, rom));
@@ -196,7 +205,14 @@
 
 {#if error}<p class="error">{error}</p>{/if}
 
-{#if plat && faltan.length}
+{#if descarga}
+  <div class="bajando">
+    Descargando los recursos de {plat?.name} (solo la primera vez): {tam(descarga.hechos)} de {tam(descarga.total)}
+    <progress max={descarga.total} value={descarga.hechos}></progress>
+  </div>
+{/if}
+
+{#if plat && faltan.length && !descarga}
   <div class="alerta">
     Faltan {faltan.length} recursos de {plat.name} en este navegador.
     <button onclick={irARecursos}>Cargar la carpeta de recursos</button>
@@ -342,6 +358,8 @@
 {/if}
 
 <style>
+  .bajando { margin-top: 16px; padding: 12px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+  .bajando progress { display: block; width: 100%; margin-top: 8px; }
   .alerta { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; margin-top: 16px;
             border-radius: 10px; background: color-mix(in srgb, var(--bad) 12%, var(--panel)); }
   h2 { margin: 0; font-size: 20px; }

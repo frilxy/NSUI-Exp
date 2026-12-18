@@ -1,4 +1,5 @@
-# ===== NUNCA subir: ROMs, BIOS, bases de CIA, binarios de terceros =====
+# ===== NUNCA subir: ROMs, BIOS, CIAs y binarios de terceros =====
+# (las bases de CIA y bases de datos sí van, en recursos/)
 *.gba
 *.gb
 *.gbc

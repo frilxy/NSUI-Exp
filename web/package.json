@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build",
+    "build": "vp build && node scripts/copiar-recursos.mjs",
     "preview": "vp preview"
   },
   "devDependencies": {

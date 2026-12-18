@@ -1,12 +1,12 @@
 <script>
-  import { estado, obtenerMotor } from './lib/motor.svelte.js';
+  import { estado, obtenerMotor, sitioTraeRecursos } from './lib/motor.svelte.js';
   import Crear from './components/Crear.svelte';
   import Recursos from './components/Recursos.svelte';
   import Inspector from './components/Inspector.svelte';
 
   let pestaña = $state('crear');
-  obtenerMotor().then(() => {
-    if (!estado.recursos) pestaña = 'recursos';
+  obtenerMotor().then(async () => {
+    if (!estado.recursos && !(await sitioTraeRecursos())) pestaña = 'recursos';
   });
 </script>
 

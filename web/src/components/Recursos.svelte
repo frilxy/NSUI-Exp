@@ -1,10 +1,13 @@
 <script>
-  import { estado, obtenerMotor, consolas, recursosDe, agregarArchivos, olvidarRecursos } from '../lib/motor.svelte.js';
+  import { estado, obtenerMotor, consolas, recursosDe, agregarArchivos, olvidarRecursos, asegurarRecursos, sitioTraeRecursos } from '../lib/motor.svelte.js';
+  import { tam } from '../lib/util.js';
 
   let mensaje = $state('');
   let trabajando = $state(false);
   let dragging = $state(false);
   let abierta = $state('');
+  let enSitio = $state(false);
+  let bajando = $state(null);
 
   // Se recalcula cuando cambian los recursos cargados.
   let resumen = $derived(
@@ -20,7 +23,23 @@
 
   $effect(() => {
     obtenerMotor();
+    sitioTraeRecursos().then((v) => (enSitio = v));
   });
+
+  async function bajarTodo() {
+    mensaje = '';
+    try {
+      let n = 0;
+      for (const c of consolas) {
+        n += await asegurarRecursos(c.id, (hechos, total) => (bajando = { consola: c.name, hechos, total }));
+      }
+      mensaje = n ? `Se descargaron ${n} recursos.` : 'Ya tenías todos los recursos al día.';
+    } catch (e) {
+      mensaje = 'No se pudieron descargar: ' + (e?.message ?? e);
+    } finally {
+      bajando = null;
+    }
+  }
 
   async function cargar(files) {
     if (!files?.length) return;
@@ -44,11 +63,23 @@
 
 <section class="card">
   <h2>Recursos</h2>
-  <p class="muted">
-    Las bases de CIA, las bases de datos y las plantillas de NSUI no van en el sitio. Elige tu carpeta
-    <code>C:\NSUI-exp\recursos</code>: se guarda <b>solo en este navegador</b> y no se sube a ningún servidor.
-    Si agregas archivos nuevos a la carpeta, vuelve a elegirla.
-  </p>
+  {#if enSitio}
+    <p class="muted">
+      Los recursos vienen con el sitio: se descargan solos (solo los de la consola que usas) la primera vez y
+      se guardan en este navegador. Si se actualizan en el repo, se vuelven a descargar solos.
+    </p>
+    <button onclick={bajarTodo} disabled={!!bajando}>Descargar ahora los de todas las consolas</button>
+    {#if bajando}
+      <p>{bajando.consola}: {tam(bajando.hechos)} de {tam(bajando.total)}</p>
+      <progress max={bajando.total} value={bajando.hechos}></progress>
+    {/if}
+    <h3>O cárgalos desde una carpeta</h3>
+  {:else}
+    <p class="muted">
+      Elige tu carpeta <code>C:\NSUI-exp\recursos</code>: se guarda <b>solo en este navegador</b>.
+      Si agregas archivos nuevos a la carpeta, vuelve a elegirla.
+    </p>
+  {/if}
 
   <label class="drop" class:dragging
     ondragover={(e) => { e.preventDefault(); dragging = true; }}
@@ -63,10 +94,10 @@
     <tbody>
       {#each resumen as c (c.id)}
         <tr class:ok={!c.faltan} onclick={() => (abierta = abierta === c.id ? '' : c.id)}>
-          <td>{c.faltan ? '⚠' : '✓'}</td>
+          <td>{c.faltan ? (enSitio ? '↓' : '⚠') : '✓'}</td>
           <td><b>{c.name}</b></td>
           <td class="muted">
-            {c.faltan ? `faltan ${c.faltan}` : 'completo'}{c.opcionales ? ` · ${c.opcionales} opcionales sin cargar` : ''}
+            {c.faltan ? (enSitio ? 'se descarga sola al usarla' : `faltan ${c.faltan}`) : 'lista'}{c.opcionales && !enSitio ? ` · ${c.opcionales} opcionales sin cargar` : ''}
           </td>
           <td class="muted">{abierta === c.id ? '▲' : '▼'}</td>
         </tr>
@@ -92,6 +123,8 @@
 </section>
 
 <style>
+  progress { width: 100%; }
+  h3 { margin: 20px 0 8px; font-size: 15px; }
   .consolas { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
   .consolas td { padding: 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
   .consolas tr.ok td:first-child { color: var(--ok); }

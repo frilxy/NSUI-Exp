@@ -22,8 +22,8 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Reglas del repositorio
 
-- **Nunca** se suben ROMs, BIOS, CIAs, bases de CIA, recursos `.resx`/`.resources` ni ejecutables (ver `.gitignore`).
-- Las bases de CIA y las bases de datos se extraen al compilar desde el `.exe` original de la beta 27.
+- **Nunca** se suben ROMs, BIOS, CIAs ni ejecutables (ver `.gitignore`).
+- Las bases de CIA, bases de datos y plantillas de NSUI beta 27 están en `recursos/` (repositorio privado).
 - Ningún dato personal (rutas, nombre de equipo, usuario) entra en binarios ni en CIAs.
 
 ## Estado
@@ -33,18 +33,17 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
   de RetroArch con ROMs grandes fallan en Old 3DS (pendiente para R5).
 - Sin ctrtool, 3dstool ni makerom: todo se arma en memoria. El ticket es determinista y sin datos de quien lo crea.
 
-## Recursos privados
+## Recursos
 
-Las bases de CIA, bases de datos y plantillas salen del `.exe` original y **no van en Git ni en Vercel**.
-Viven en una carpeta local (por ejemplo `C:\NSUI-exp\recursos`):
+Las bases de CIA, bases de datos y plantillas de NSUI están en `recursos/` (con `manifest.json`).
 
-- **Web:** pestaña *Recursos* → elegir la carpeta. Se guarda solo en el navegador (IndexedDB).
-- **Línea de comandos:** `--recursos C:\NSUI-exp\recursos`.
+- **Web:** el sitio descarga solo los recursos de la consola que se usa y los guarda en el navegador.
+- **Línea de comandos:** `--recursos recursos` (o cualquier carpeta con esos archivos).
 
 ## Línea de comandos
 
 ```text
-nsui-exp gba --rom JUEGO.gba --recursos CARPETA [--metodo vc|mgba|gpsp] [--icono img] [--banner img] ...
+nsui-exp crear --rom JUEGO --recursos recursos [--metodo ID] [--icono img] [--banner img] ...
 nsui-exp info ARCHIVO.cia
 nsui-exp vista ARCHIVO.cia CARPETA
 ```
