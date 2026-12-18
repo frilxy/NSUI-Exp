@@ -73,7 +73,21 @@
   const mb = $derived(rom ? rom.length / 1048576 : 0);
   const metodo = $derived(plat?.methods.find((m) => m.id === o.method));
   const estilo = $derived(plat?.banner_styles.find((s) => s.id === o.banner_style));
-  const faltan = $derived((estado.cambios, plat && estado.listo ? faltanDe(plat.id) : []));
+  const faltan = $derived((estado.cambios, plat && estado.listo && o.method ? faltanDe(plat.id, o.method) : []));
+  // Al cambiar de método se descargan solo sus recursos.
+  $effect(() => {
+    const id = o.platform, met = o.method;
+    if (!id || !met || !estado.listo) return;
+    untrack(async () => {
+      try {
+        await asegurarRecursos(id, (hechos, total) => (descarga = { hechos, total }), met);
+      } catch (e) {
+        error = 'No se pudieron descargar los recursos: ' + (e?.message ?? e);
+      } finally {
+        descarga = null;
+      }
+    });
+  });
   const esVC = $derived(metodo?.kind === 'VirtualConsole');
   const extensiones = $derived(estado.listo ? consolas.flatMap((c) => c.extensions.map((e) => '.' + e)).join(',') : '');
 
@@ -92,8 +106,8 @@
     }
     plat = consola(id);
     try {
-      const n = await asegurarRecursos(id, (hechos, total) => (descarga = { hechos, total }));
-      if (n) aviso = '';
+      // Bases de datos y lo común primero (el método se baja al elegirlo).
+      await asegurarRecursos(id, (hechos, total) => (descarga = { hechos, total }), plat.methods[0].id);
     } catch (e) {
       error = 'No se pudieron descargar los recursos: ' + (e?.message ?? e);
     } finally {

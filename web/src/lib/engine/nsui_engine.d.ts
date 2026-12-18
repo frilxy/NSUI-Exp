@@ -32,6 +32,10 @@ export class Engine {
    */
   static method_options(platform_id: string, method_id: string): string;
   /**
+   * Obligatorios que faltan para un método (JSON: lista de nombres).
+   */
+  missing_method(platform_id: string, method_id: string): string;
+  /**
    * [ancho u32][alto u32][textura RGBA][pie 256×64 RGBA].
    */
   preview_banner(options: string): Uint8Array;
@@ -42,6 +46,10 @@ export class Engine {
   set_icon_image(data: Uint8Array): void;
   set_footer_font(data: Uint8Array): void;
   set_banner_image(data: Uint8Array): void;
+  /**
+   * Recursos de un método (JSON: [{name, required, ok}]).
+   */
+  asset_list_method(platform_id: string, method_id: string): string;
   static platform_for_extension(ext: string): string;
   constructor();
   /**
@@ -88,6 +96,7 @@ export interface InitOutput {
   readonly engine_add_asset: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly engine_add_ips: (a: number, b: number, c: number, d: number) => void;
   readonly engine_asset_list: (a: number, b: number, c: number, d: number) => void;
+  readonly engine_asset_list_method: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_clear_ips: (a: number) => void;
   readonly engine_export: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_has_asset: (a: number, b: number, c: number) => number;
@@ -97,6 +106,7 @@ export interface InitOutput {
   readonly engine_last_report: (a: number, b: number) => void;
   readonly engine_method_options: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly engine_missing: (a: number, b: number, c: number, d: number) => void;
+  readonly engine_missing_method: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_new: () => number;
   readonly engine_platform_for_extension: (a: number, b: number, c: number) => void;
   readonly engine_platforms: (a: number) => void;

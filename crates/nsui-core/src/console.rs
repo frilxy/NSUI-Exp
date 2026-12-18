@@ -377,6 +377,18 @@ pub fn bottom_choices(p: Platform, method: &str) -> Vec<(&'static str, &'static 
     }
 }
 
+/// Recursos que necesita un solo método (lo que se descarga al elegirlo).
+pub fn asset_requirements_for(p: Platform, method: &str) -> Vec<(&'static str, bool)> {
+    let all = asset_requirements(p);
+    let Some(m) = p.method(method) else { return all };
+    let other_bases: Vec<&str> = p.methods().iter().filter(|x| x.id != method).map(|x| x.base).collect();
+    let mine: Vec<(&'static str, bool)> = method_assets(p, method);
+    let others: Vec<&str> = p.methods().iter().filter(|x| x.id != method).flat_map(|x| method_assets(p, x.id)).map(|(n, _)| n).collect();
+    all.into_iter()
+        .filter(|(n, _)| *n == m.base || mine.iter().any(|(x, _)| x == n) || (!other_bases.contains(n) && !others.contains(n)))
+        .collect()
+}
+
 /// Recursos de una consola: (nombre, obligatorio).
 pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
     let mut v: Vec<(&'static str, bool)> = Vec::new();

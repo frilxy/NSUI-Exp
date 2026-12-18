@@ -16,8 +16,20 @@ pub fn asset_image(assets: &Assets, name: &str) -> Result<RgbaImage> {
     }
     let raw = assets.get(name)?;
     let sig = b"\x89PNG\r\n\x1a\n";
-    let start = raw.windows(8).position(|w| w == sig).ok_or_else(|| Error::Invalid(format!("«{name}» no contiene un PNG")))?;
-    load_image(&raw[start..])
+    if let Some(start) = raw.windows(8).position(|w| w == sig) {
+        return load_image(&raw[start..]);
+    }
+    // Mapas de bits (pantallas inferiores de NSUI) dentro del recurso.
+    for i in 0..raw.len().saturating_sub(18) {
+        if &raw[i..i + 2] == b"BM" {
+            let size = u32::from_le_bytes(raw[i + 2..i + 6].try_into().unwrap()) as usize;
+            let dib = u32::from_le_bytes(raw[i + 14..i + 18].try_into().unwrap());
+            if matches!(dib, 12 | 40 | 108 | 124) && size > 54 && i + size <= raw.len() {
+                return load_image(&raw[i..i + size]);
+            }
+        }
+    }
+    Err(Error::Invalid(format!("«{name}» no contiene una imagen")))
 }
 
 pub fn solid(w: u32, h: u32, c: [u8; 4]) -> RgbaImage {

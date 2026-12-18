@@ -45,8 +45,9 @@ export function recursosDe(id) {
   return motor ? JSON.parse(motor.asset_list(id)) : [];
 }
 
-export function faltanDe(id) {
-  return motor ? JSON.parse(motor.missing(id)) : [];
+export function faltanDe(id, metodo) {
+  if (!motor) return [];
+  return JSON.parse(metodo ? motor.missing_method(id, metodo) : motor.missing(id));
 }
 
 /** Agrega archivos elegidos por el usuario; devuelve cuántos se reconocieron. */
@@ -112,12 +113,13 @@ export async function sitioTraeRecursos() {
  * Descarga (si hace falta) los recursos de una consola y los guarda en el navegador.
  * `avance(hechos, total)` recibe bytes. Devuelve cuántos archivos se descargaron.
  */
-export async function asegurarRecursos(idConsola, avance = () => {}) {
+export async function asegurarRecursos(idConsola, avance = () => {}, metodo = '') {
   const m = await obtenerMotor();
   const man = await leerManifiesto();
   if (!man.files.length) return 0;
   const shas = shasGuardados();
-  const necesarios = new Set(recursosDe(idConsola).map((r) => r.name));
+  const lista = metodo ? JSON.parse(m.asset_list_method(idConsola, metodo)) : recursosDe(idConsola);
+  const necesarios = new Set(lista.map((r) => r.name));
   const bajar = man.files.filter((f) => necesarios.has(f.name) && (shas[f.name] !== f.sha256 || !m.has_asset(f.name)));
   if (!bajar.length) return 0;
   const total = bajar.reduce((a, f) => a + f.size, 0);

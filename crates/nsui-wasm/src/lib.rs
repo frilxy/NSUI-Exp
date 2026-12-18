@@ -236,6 +236,23 @@ impl Engine {
         Ok(serde_json::to_string(&v).unwrap())
     }
 
+    /// Recursos de un método (JSON: [{name, required, ok}]).
+    pub fn asset_list_method(&self, platform_id: &str, method_id: &str) -> Result<String, JsError> {
+        let p = platform(platform_id)?;
+        let v: Vec<serde_json::Value> = console::asset_requirements_for(p, method_id)
+            .into_iter()
+            .map(|(n, r)| serde_json::json!({ "name": n, "required": r, "ok": self.has_asset(n) }))
+            .collect();
+        Ok(serde_json::to_string(&v).unwrap())
+    }
+
+    /// Obligatorios que faltan para un método (JSON: lista de nombres).
+    pub fn missing_method(&self, platform_id: &str, method_id: &str) -> Result<String, JsError> {
+        let p = platform(platform_id)?;
+        let m: Vec<&str> = console::asset_requirements_for(p, method_id).into_iter().filter(|(n, r)| *r && !self.has_asset(n)).map(|(n, _)| n).collect();
+        Ok(serde_json::to_string(&m).unwrap())
+    }
+
     /// Recursos obligatorios que faltan (JSON: lista de nombres).
     pub fn missing(&self, platform_id: &str) -> Result<String, JsError> {
         let p = platform(platform_id)?;
@@ -578,7 +595,7 @@ impl Engine {
         pr.bottom_image = match o.bottom.as_str() {
             "" | "none" => None,
             "custom" => self.files.get("bottom").map(|b| load_image(b)).transpose().map_err(js)?,
-            n => Some(nsui_core::gfx::asset_image(&self.assets, n).map_err(js)?),
+            n => nsui_core::gfx::asset_image(&self.assets, n).ok(),
         };
         pr.gba_ghosting = o.ghosting;
         if o.use_ips.unwrap_or(true) {
