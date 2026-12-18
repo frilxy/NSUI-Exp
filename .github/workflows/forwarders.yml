@@ -68,7 +68,7 @@ jobs:
           python3 nsui/forwarders/parche_retroarch.py ra
           cd ra
           chmod +x pkg/ctr/tools/makerom-linux pkg/ctr/tools/bannertool-linux || true
-          make -f Makefile.ctr -j"$(nproc)" DEVKITTOOLS=/opt/devkitpro/tools APP_TITLE="NSUI-Exp" APP_AUTHOR="NSUI-Exp" APP_PRODUCT_CODE="NSUI-EXP" retroarch_3ds.cia
+          make -f Makefile.ctr -j"$(nproc)" DEVKITTOOLS=/opt/devkitpro/tools USE_CTRULIB_2=1 APP_TITLE="NSUI-Exp" APP_AUTHOR="NSUI-Exp" APP_PRODUCT_CODE="NSUI-EXP" retroarch_3ds.cia
           cp retroarch_3ds.cia "$GITHUB_WORKSPACE/base_cia_${{ matrix.base }}_2026"
       - uses: actions/upload-artifact@v4
         with:
