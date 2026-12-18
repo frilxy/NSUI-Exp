@@ -174,6 +174,10 @@ struct Options {
     use_icon_bin: bool,
     use_banner_bin: bool,
     download_play: bool,
+    gba_sleep: bool,
+    gba_reset: bool,
+    /// Botones de cada combinación: dormir, despertar, reiniciar (`a`, `b`, `select`, ...).
+    gba_combos: Vec<Vec<String>>,
 }
 
 fn hex_color(s: &str, def: [u8; 3]) -> [u8; 3] {
@@ -401,6 +405,7 @@ impl Engine {
                 "fds_bios": p == Platform::Fds && !vc,
                 "gba_bios": p == Platform::Gba && ra,
                 "gba_vc": p == Platform::Gba && vc,
+                "gba_sleep": p == Platform::Gba,
                 "vc_patch": vc && p != Platform::Gba && p != Platform::Snes,
                 "mapping": !vc,
                 "download_play": vc && m.id == "vc" && matches!(p, Platform::Nes | Platform::Fds),
@@ -601,6 +606,20 @@ impl Engine {
             n => nsui_core::gfx::asset_image(&self.assets, n).ok(),
         };
         pr.gba_ghosting = o.ghosting;
+        pr.gba_sleep = o.gba_sleep;
+        pr.gba_reset = o.gba_reset;
+        for (i, combo) in o.gba_combos.iter().take(3).enumerate() {
+            use nsui_core::gba::sleephack::buttons as b;
+            let m = combo.iter().fold(0u32, |acc, n| {
+                acc | match n.as_str() {
+                    "a" => b::A, "b" => b::B, "select" => b::SELECT, "start" => b::START, "right" => b::RIGHT,
+                    "left" => b::LEFT, "up" => b::UP, "down" => b::DOWN, "r" => b::R, "l" => b::L, _ => 0,
+                }
+            });
+            if m != 0 {
+                pr.gba_combos[i] = m;
+            }
+        }
         if o.use_ips.unwrap_or(true) {
             pr.ips_patches = self.ips.clone();
         }

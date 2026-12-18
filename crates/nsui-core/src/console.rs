@@ -52,6 +52,10 @@ pub struct Project {
     pub fds_bios: Option<Vec<u8>>,
     /// Efecto fantasma de la VC de GBA (0 = como NSUI por defecto).
     pub gba_ghosting: u8,
+    /// Parches de suspensión y reinicio de GBA (sleephack de Asdolo) y sus combinaciones.
+    pub gba_sleep: bool,
+    pub gba_reset: bool,
+    pub gba_combos: [u32; 3],
 }
 
 impl Project {
@@ -97,6 +101,9 @@ impl Project {
             bottom_image: None,
             fds_bios: None,
             gba_ghosting: 0,
+            gba_sleep: false,
+            gba_reset: false,
+            gba_combos: [gba::sleephack::DEFAULT_SLEEP, gba::sleephack::DEFAULT_WAKE_UP, gba::sleephack::DEFAULT_HARD_RESET],
         }
     }
 
@@ -198,6 +205,9 @@ fn export_gba(p: &Project, m: &MethodInfo, assets: &Assets, dbs: Option<&GbaDbs>
     g.core_options = p.core_options.clone();
     g.gba_bios = p.gba_bios.clone();
     g.ghosting = p.gba_ghosting;
+    g.apply_sleep_patch = p.gba_sleep;
+    g.apply_reboot_patch = p.gba_reset;
+    [g.sleep_combo, g.wake_combo, g.reboot_combo] = p.gba_combos;
     g.bottom_screen = p.bottom_bin();
     g.legacy_product_code = p.legacy_product_code;
     let owned;

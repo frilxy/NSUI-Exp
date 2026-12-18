@@ -133,6 +133,29 @@
       {/if}
     </div>
 
+    {#if f.gba_sleep}
+      <h4>Suspensión y reinicio (parche de Asdolo)</h4>
+      <div class="rejilla">
+        <label class="check"><input type="checkbox" bind:checked={o.gba_sleep} /> Suspender el juego con botones</label>
+        <label class="check"><input type="checkbox" bind:checked={o.gba_reset} /> Reiniciar el juego con botones</label>
+      </div>
+      {#if o.gba_sleep || o.gba_reset}
+        <div class="combos">
+          {#each [[0, 'Dormir', o.gba_sleep], [1, 'Despertar', o.gba_sleep], [2, 'Reiniciar', o.gba_reset]] as [i, nombre, activo]}
+            {#if activo}
+              <div><b>{nombre}:</b>
+                {#each ['l', 'r', 'select', 'start', 'a', 'b', 'up', 'down', 'left', 'right'] as bt}
+                  <label><input type="checkbox" checked={o.gba_combos[i].includes(bt)}
+                    onchange={(e) => (o.gba_combos[i] = e.currentTarget.checked ? [...o.gba_combos[i], bt] : o.gba_combos[i].filter((x) => x !== bt))} />
+                    {({ l: 'L', r: 'R', select: 'Select', start: 'Start', a: 'A', b: 'B', up: '↑', down: '↓', left: '←', right: '→' })[bt]}</label>
+                {/each}
+              </div>
+            {/if}
+          {/each}
+        </div>
+      {/if}
+    {/if}
+
     {#if f.palettes}
       <h4>Colores (Game Boy clásico)</h4>
       <div class="rejilla">
@@ -278,6 +301,9 @@
   .fila { display: flex; gap: 6px; align-items: center; }
   input[type='number'] { width: 64px; }
   select, input[type='number'] { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .combos { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 13px; }
+  .combos div { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .combos label { display: flex; gap: 4px; align-items: center; }
   .paletas { display: flex; gap: 24px; flex-wrap: wrap; }
   .paletas div { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
   .paletas label { display: flex; gap: 8px; align-items: center; }

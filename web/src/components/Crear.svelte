@@ -42,6 +42,7 @@
     colorization: 'old', palette_default: [], palette_alternative: [], palette_bg: [], palette_obj0: [], palette_obj1: [],
     snes_volume: 100, clip_up: 8, clip_down: 8, clip_left: 0, clip_right: 0, bottom: '', ghosting: 0,
     use_icon_bin: false, use_banner_bin: false, download_play: false,
+    gba_sleep: false, gba_reset: false, gba_combos: [['l', 'r', 'select'], ['select', 'start'], ['l', 'r', 'select', 'start']],
   });
 
   // Opciones del método (lo que se puede configurar y sus valores de NSUI).

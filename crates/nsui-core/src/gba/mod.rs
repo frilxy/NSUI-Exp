@@ -1,6 +1,7 @@
 //! Inyección de GBA: Virtual Console (AGB_FIRM) y forwarders de RetroArch
 //! (mGBA, gpSP). Replica `frmGBAInject.ExportCIA` de NSUI.
 pub mod cart;
+pub mod sleephack;
 
 use crate::banner::gba::{self as gba_banner, GbaBanner};
 use crate::db::XmlDb;
@@ -80,6 +81,10 @@ pub struct GbaProject {
     pub color: ColorConfig,
     pub apply_sleep_patch: bool,
     pub apply_reboot_patch: bool,
+    /// Combinaciones de botones (máscaras de `sleephack::buttons`).
+    pub sleep_combo: u32,
+    pub wake_combo: u32,
+    pub reboot_combo: u32,
     pub retroarch: RetroArchOptions,
     pub core_options: Vec<(String, String)>,
     /// BIOS de GBA para los forwarders (opcional; mGBA trae uno integrado).
@@ -117,6 +122,9 @@ impl GbaProject {
             color: ColorConfig::Original,
             apply_sleep_patch: false,
             apply_reboot_patch: false,
+            sleep_combo: sleephack::DEFAULT_SLEEP,
+            wake_combo: sleephack::DEFAULT_WAKE_UP,
+            reboot_combo: sleephack::DEFAULT_HARD_RESET,
             retroarch: RetroArchOptions {
                 screen_width: RECOMMENDED.0,
                 screen_height: RECOMMENDED.1,
@@ -248,7 +256,7 @@ pub fn export_cia(p: &GbaProject, assets: &Assets, dbs: &GbaDbs) -> Result<GbaEx
         apply_ips(&mut rom, ips)?;
     }
     if p.apply_sleep_patch || p.apply_reboot_patch {
-        return Err(Error::Invalid("los parches de suspensión/reinicio de GBA todavía no están en NSUI-Exp".into()));
+        rom = sleephack::patch_rom(&rom, p.apply_sleep_patch, p.apply_reboot_patch, p.sleep_combo, p.wake_combo, p.reboot_combo)?;
     }
     let info = cart_info(&rom, dbs.mame.as_ref(), dbs.savetypes.as_ref());
     match p.method {

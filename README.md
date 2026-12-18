@@ -34,8 +34,10 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
   forwarders de RetroArch, con las opciones de NSUI (paletas, bordes, botones, opciones del emulador,
   recorte, pantalla inferior, parches IPS/VC, BIOS). Mega Drive: PicoDrive y Genesis Plus GX.
   `cargo run --release -p nsui-core --example todas` arma los 30 métodos.
-- Pendiente: Descarga Simple (Download Play) de la VC de NES/FDS, parche de suspensión/reinicio de GBA
-  (sleephack), guardar proyectos, instalar por red (versión de escritorio).
+- Descarga Simple (Download Play) de la VC de NES/FDS y vista previa 3D del banner como NSUI.
+- Parches de suspensión/reinicio de GBA: port de [gba-sleephack](https://github.com/asdolo/gba-sleephack)
+  de Asdolo, idéntico byte por byte a su herramienta (15/15 casos).
+- Pendiente: guardar proyectos e instalar por red (versión de escritorio).
 
 ## Recursos
 
