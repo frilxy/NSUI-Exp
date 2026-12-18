@@ -81,6 +81,8 @@ pub struct GbaProject {
     pub color: ColorConfig,
     pub apply_sleep_patch: bool,
     pub apply_reboot_patch: bool,
+    /// Base distinta a la de NSUI (forwarders nuevos de RetroArch 1.22).
+    pub base_override: Option<&'static str>,
     /// Combinaciones de botones (máscaras de `sleephack::buttons`).
     pub sleep_combo: u32,
     pub wake_combo: u32,
@@ -122,6 +124,7 @@ impl GbaProject {
             color: ColorConfig::Original,
             apply_sleep_patch: false,
             apply_reboot_patch: false,
+            base_override: None,
             sleep_combo: sleephack::DEFAULT_SLEEP,
             wake_combo: sleephack::DEFAULT_WAKE_UP,
             reboot_combo: sleephack::DEFAULT_HARD_RESET,
@@ -250,7 +253,7 @@ pub struct GbaExport {
 pub fn export_cia(p: &GbaProject, assets: &Assets, dbs: &GbaDbs) -> Result<GbaExport> {
     let mut warnings = Vec::new();
     let (icon, banner) = build_art(p, assets)?;
-    let mut base = BaseCia::open(assets.get(p.method.base_asset())?)?;
+    let mut base = BaseCia::open(assets.get(p.base_override.unwrap_or(p.method.base_asset()))?)?;
     let mut rom = p.rom.clone();
     for ips in &p.ips_patches {
         apply_ips(&mut rom, ips)?;
@@ -294,6 +297,9 @@ pub fn export_cia(p: &GbaProject, assets: &Assets, dbs: &GbaDbs) -> Result<GbaEx
             base.set_romfs_file("bottom.bin", bottom.clone());
         }
         let mut cfg = retroarch_cfg(assets.text("retroarch_cfg")?, &p.retroarch, &internal, PIXEL_PERFECT);
+        if p.base_override.is_some() {
+            cfg = crate::retroarch::cfg_forwarder_2026(&cfg, &internal);
+        }
         if p.method == Method::GpspForwarder {
             cfg = cfg.replace("video_frame_delay = \"0\"", "video_frame_delay = \"1\"");
         }

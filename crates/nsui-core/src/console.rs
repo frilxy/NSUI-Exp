@@ -179,8 +179,8 @@ pub fn export(p: &Project, assets: &Assets, gba_dbs: Option<&GbaDbs>) -> Result<
 
 fn export_gba(p: &Project, m: &MethodInfo, assets: &Assets, dbs: Option<&GbaDbs>) -> Result<Export> {
     let method = match m.id {
-        "mgba" => GbaMethod::MgbaForwarder,
-        "gpsp" => GbaMethod::GpspForwarder,
+        "mgba" | "mgba_2026" => GbaMethod::MgbaForwarder,
+        "gpsp" | "gpsp_2026" => GbaMethod::GpspForwarder,
         _ => GbaMethod::VirtualConsole,
     };
     let mut g = GbaProject::new(p.rom.clone(), method);
@@ -206,6 +206,9 @@ fn export_gba(p: &Project, m: &MethodInfo, assets: &Assets, dbs: Option<&GbaDbs>
     g.gba_bios = p.gba_bios.clone();
     g.ghosting = p.gba_ghosting;
     g.apply_sleep_patch = p.gba_sleep;
+    if m.id.ends_with("_2026") {
+        g.base_override = Some(m.base);
+    }
     g.apply_reboot_patch = p.gba_reset;
     [g.sleep_combo, g.wake_combo, g.reboot_combo] = p.gba_combos;
     g.bottom_screen = p.bottom_bin();
@@ -294,12 +297,16 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
         (_, MethodKind::RetroArch, _) => {
             base.set_romfs_file(&format!("rom.{ext}"), rom.clone());
             let overscan = if p.platform.checks_overscan() { Some((p.overscan, p.platform.recommended())) } else { None };
-            let cfg = retroarch_cfg_ex(assets.text("retroarch_cfg")?, &p.retroarch, &internal, p.platform.pixel_perfect(), overscan);
+            let mut cfg = retroarch_cfg_ex(assets.text("retroarch_cfg")?, &p.retroarch, &internal, p.platform.pixel_perfect(), overscan);
+            if m.id.ends_with("_2026") {
+                cfg = crate::retroarch::cfg_forwarder_2026(&cfg, &internal);
+            }
             base.set_romfs_file("retroarch.cfg", cfg.into_bytes());
             base.set_romfs_file("internal_name.txt", internal.clone().into_bytes());
             base.set_romfs_file("rom_path.txt", format!("romfs:/rom.{ext}").into_bytes());
-            let mut opts = if m.core_options.is_empty() && m.id == "quicknes" { String::new() } else { core_options_cfg(&p.core_options, m.core_options) };
-            let ov_prefix = match m.id {
+            let core_id = m.id.trim_end_matches("_2026");
+            let mut opts = if m.core_options.is_empty() && core_id == "quicknes" { String::new() } else { core_options_cfg(&p.core_options, m.core_options) };
+            let ov_prefix = match core_id {
                 "fceumm" => Some("fceumm"),
                 "nestopia" => Some("nestopia"),
                 "quicknes" => Some("quicknes"),

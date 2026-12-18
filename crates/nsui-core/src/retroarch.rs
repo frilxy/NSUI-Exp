@@ -221,3 +221,20 @@ pub fn core_options_cfg(options: &[(String, String)], keys: &[&str]) -> String {
     }
     format!("{}\n", t.trim())
 }
+
+/// Forwarders nuevos (RetroArch 1.22): BIOS desde el RomFS y partidas en
+/// `sdmc:/nsui_forwarders_data/<juego>/`, la carpeta que crea el forwarder.
+pub fn cfg_forwarder_2026(cfg: &str, internal: &str) -> String {
+    let mut out = String::with_capacity(cfg.len());
+    for line in cfg.split_inclusive('\n') {
+        let key = line.split('=').next().unwrap_or("").trim();
+        let nl = if line.ends_with("\r\n") { "\r\n" } else { "\n" };
+        match key {
+            "system_directory" => out.push_str(&format!("system_directory = \"romfs:\"{nl}")),
+            "savefile_directory" => out.push_str(&format!("savefile_directory = \"sdmc:/nsui_forwarders_data/{internal}/savefiles\"{nl}")),
+            "savestate_directory" => out.push_str(&format!("savestate_directory = \"sdmc:/nsui_forwarders_data/{internal}/savestates\"{nl}")),
+            _ => out.push_str(line),
+        }
+    }
+    out
+}

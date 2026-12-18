@@ -75,44 +75,59 @@ const GB_METHODS: &[MethodInfo] = &[
     m("vc_linking", "Virtual Console (cable link)", "base_cia_gb_vc_linking", VirtualConsole, &[], "Juego en red local entre dos consolas."),
     m("vc_alternative", "Virtual Console (alternativa)", "base_cia_gb_vc_alternative", VirtualConsole, &[], "Otra base de la VC por si la normal falla."),
     m("gambatte", "Gambatte (RetroArch)", "base_cia_gb_gambatte", RetroArch, GAMBATTE, ""),
+    m("gambatte_2026", "Gambatte (RetroArch 1.22)", "base_cia_gb_gambatte_2026", RetroArch, GAMBATTE, "Nuevo (2026), en prueba."),
     m("tgbdual", "TGB Dual (RetroArch)", "base_cia_gb_tgb_dual", RetroArch, TGBDUAL, ""),
+    m("tgbdual_2026", "TGB Dual (RetroArch 1.22)", "base_cia_gb_tgb_dual_2026", RetroArch, TGBDUAL, "Nuevo (2026), en prueba."),
 ];
 const GBC_METHODS: &[MethodInfo] = &[
     m("vc", "Virtual Console", "base_cia_gb_vc", VirtualConsole, &[], "Funciona en Old y New 3DS."),
     m("vc_linking", "Virtual Console (cable link)", "base_cia_gbc_vc_new", VirtualConsole, &[], "Juego en red local entre dos consolas."),
     m("vc_alternative", "Virtual Console (alternativa)", "base_cia_gb_vc_alternative", VirtualConsole, &[], "Otra base de la VC por si la normal falla."),
     m("gambatte", "Gambatte (RetroArch)", "base_cia_gb_gambatte", RetroArch, GAMBATTE, ""),
+    m("gambatte_2026", "Gambatte (RetroArch 1.22)", "base_cia_gb_gambatte_2026", RetroArch, GAMBATTE, "Nuevo (2026), en prueba."),
     m("tgbdual", "TGB Dual (RetroArch)", "base_cia_gb_tgb_dual", RetroArch, TGBDUAL, ""),
+    m("tgbdual_2026", "TGB Dual (RetroArch 1.22)", "base_cia_gb_tgb_dual_2026", RetroArch, TGBDUAL, "Nuevo (2026), en prueba."),
 ];
 const NES_METHODS: &[MethodInfo] = &[
     m("vc", "Virtual Console", "base_cia_nes_vc", VirtualConsole, &[], "Funciona en Old y New 3DS."),
     m("vc_alternative", "Virtual Console (alternativa)", "base_cia_gb_vc", VirtualConsole, &[], ""),
     m("virtuanes", "VirtuaNES para 3DS", "base_cia_nes_virtuanes_for_3ds", Homebrew, VIRTUANES, "Emulador homebrew, rápido en Old 3DS."),
     m("fceumm", "FCEUmm (RetroArch)", "base_cia_nes_fceumm", RetroArch, FCEUMM, ""),
+    m("fceumm_2026", "FCEUmm (RetroArch 1.22)", "base_cia_nes_fceumm_2026", RetroArch, FCEUMM, "Nuevo (2026), en prueba."),
     m("quicknes", "QuickNES (RetroArch)", "base_cia_nes_quicknes", RetroArch, &[], ""),
+    m("quicknes_2026", "QuickNES (RetroArch 1.22)", "base_cia_nes_quicknes_2026", RetroArch, &[], "Nuevo (2026), en prueba."),
     m("nestopia", "Nestopia (RetroArch)", "base_cia_nes_nestopia", RetroArch, NESTOPIA, ""),
+    m("nestopia_2026", "Nestopia (RetroArch 1.22)", "base_cia_nes_nestopia_2026", RetroArch, NESTOPIA, "Nuevo (2026), en prueba."),
 ];
 const FDS_METHODS: &[MethodInfo] = &[
     m("vc", "Virtual Console", "base_cia_nes_vc", VirtualConsole, &[], "Funciona en Old y New 3DS."),
     m("virtuanes", "VirtuaNES para 3DS", "base_cia_nes_virtuanes_for_3ds", Homebrew, VIRTUANES, ""),
     m("fceumm", "FCEUmm (RetroArch)", "base_cia_nes_fceumm", RetroArch, FCEUMM, ""),
+    m("fceumm_2026", "FCEUmm (RetroArch 1.22)", "base_cia_nes_fceumm_2026", RetroArch, FCEUMM, "Nuevo (2026), en prueba."),
     m("nestopia", "Nestopia (RetroArch)", "base_cia_nes_nestopia", RetroArch, NESTOPIA, ""),
+    m("nestopia_2026", "Nestopia (RetroArch 1.22)", "base_cia_nes_nestopia_2026", RetroArch, NESTOPIA, "Nuevo (2026), en prueba."),
 ];
 const SNES_METHODS: &[MethodInfo] = &[
     m("vc", "Virtual Console", "base_cia_snes_vc", VirtualConsole, &[], "Solo New 3DS (la VC de SNES no corre en Old 3DS)."),
     m("pocketsnes", "PocketSNES (RetroArch)", "base_cia_snes_pocketsnes", RetroArch, &[], ""),
+    m("pocketsnes_2026", "PocketSNES (RetroArch 1.22)", "base_cia_snes_pocketsnes_2026", RetroArch, &[], "Nuevo (2026), en prueba."),
     m("catsfc", "CATSFC (RetroArch)", "base_cia_snes_catsfc", RetroArch, CATSFC, ""),
+    m("catsfc_2026", "CATSFC (RetroArch 1.22)", "base_cia_snes_catsfc_2026", RetroArch, CATSFC, "Nuevo (2026), en prueba."),
     m("catsfc_plus", "CATSFC Plus (RetroArch)", "base_cia_snes_catsfc_plus", RetroArch, CATSFC, ""),
+    m("catsfc_plus_2026", "CATSFC Plus (RetroArch 1.22)", "base_cia_snes_catsfc_plus_2026", RetroArch, CATSFC, "Nuevo (2026), en prueba."),
     m("snes9x_3ds", "Snes9x para Old 3DS", "base_cia_snes_snes9x_for_old_3ds", Homebrew, SNES9X3DS, "Recomendado en Old 3DS."),
 ];
 const GBA_METHODS: &[MethodInfo] = &[
     m("vc", "Virtual Console", "base_cia_gba_vc", VirtualConsole, &[], "Recomendado. Funciona en Old y New 3DS. Hasta 32 MB."),
     m("mgba", "mGBA (RetroArch)", "base_cia_gba_mgba", RetroArch, MGBA, "Mejor en New 3DS."),
+    m("mgba_2026", "mGBA (RetroArch 1.22)", "base_cia_gba_mgba_2026", RetroArch, MGBA, "Nuevo (2026), en prueba."),
     m("gpsp", "gpSP (RetroArch)", "base_cia_gba_gpsp", RetroArch, GPSP, "Experimental: puede reiniciar una Old 3DS."),
+    m("gpsp_2026", "gpSP (RetroArch 1.22)", "base_cia_gba_gpsp_2026", RetroArch, GPSP, "Nuevo (2026): prueba si ya no reinicia la Old 3DS."),
 ];
 const GEN_METHODS: &[MethodInfo] = &[
     m("picodrive", "PicoDrive (RetroArch)", "base_cia_gen_picodrive", RetroArch, PICODRIVE, "Más rápido; recomendado en Old 3DS."),
     m("genesis_plus_gx", "Genesis Plus GX (RetroArch)", "base_cia_gen_genesis_plus_gx", RetroArch, GENESIS_PLUS_GX, "Más preciso; mejor en New 3DS."),
+    m("genesis_plus_gx_2026", "Genesis Plus GX (RetroArch 1.22)", "base_cia_gen_genesis_plus_gx_2026", RetroArch, GENESIS_PLUS_GX, "Nuevo (2026), en prueba."),
 ];
 
 pub const ALL: [Platform; 7] = [Platform::Gb, Platform::Gbc, Platform::Gba, Platform::Nes, Platform::Fds, Platform::Snes, Platform::Gen];
