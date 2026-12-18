@@ -38,6 +38,7 @@ OPCIONES DE gba
   --bios ARCHIVO             BIOS de GBA para los forwarders
   --ips PARCHE.ips           (se puede repetir)
   --version 0.0              versión menor.micro
+  --nucleo clave=valor       opción del núcleo de RetroArch (p. ej. gpsp_drc=disabled)
 ";
 
 fn main() {
@@ -77,6 +78,8 @@ fn parse(args: &[String]) -> R<(HashMap<String, String>, Vec<String>)> {
         let v = args.get(i + 1).ok_or_else(|| format!("falta el valor de {k}"))?.clone();
         if k == "--ips" {
             ips.push(v);
+        } else if k == "--nucleo" {
+            ips.push(format!("\u{1}{v}"));
         } else {
             m.insert(k.clone(), v);
         }
@@ -142,7 +145,15 @@ fn cmd_gba(args: &[String]) -> R<()> {
         p.gba_bios = Some(std::fs::read(b)?);
     }
     for f in &ips {
-        p.ips_patches.push(std::fs::read(f)?);
+        if let Some(kv) = f.strip_prefix('\u{1}') {
+            let (k, v) = kv.split_once('=').ok_or("--nucleo necesita clave=valor")?;
+            match p.core_options.iter_mut().find(|(ck, _)| ck == k) {
+                Some(o) => o.1 = v.to_string(),
+                None => p.core_options.push((k.to_string(), v.to_string())),
+            }
+        } else {
+            p.ips_patches.push(std::fs::read(f)?);
+        }
     }
     if let Some(v) = o.get("--version") {
         let (a, b) = v.split_once('.').unwrap_or((v, "0"));
