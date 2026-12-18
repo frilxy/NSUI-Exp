@@ -213,6 +213,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nsui-cli"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "nsui-core",
+ "nsui-formats",
+]
+
+[[package]]
 name = "nsui-core"
 version = "0.1.0"
 dependencies = [

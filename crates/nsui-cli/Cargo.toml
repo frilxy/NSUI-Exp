@@ -1,0 +1,16 @@
+[package]
+name = "nsui-cli"
+version = "0.1.0"
+edition = "2021"
+description = "NSUI-Exp en línea de comandos"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "nsui-exp"
+path = "src/main.rs"
+
+[dependencies]
+nsui-core = { path = "../nsui-core" }
+nsui-formats = { path = "../nsui-formats" }
+crc32fast = "1"
