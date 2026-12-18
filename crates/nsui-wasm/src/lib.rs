@@ -89,33 +89,28 @@ pub fn cia_icon_rgba(data: &[u8]) -> Vec<u8> {
     .unwrap_or_default()
 }
 
-// ------------------------------------------------------------------ Motor GBA
+// ------------------------------------------------------------- Motor completo
 
-use nsui_core::banner::gba::{self as gba_banner, GbaBanner, DEFAULT_FRAME_COLOR};
-use nsui_core::footer::{render_footer, FooterText};
-use nsui_core::gba::cart::{cart_info, game_meta, save_options};
-use nsui_core::gba::{build_art, export_cia, ColorConfig, GbaDbs, GbaProject, Method, PIXEL_PERFECT, RECOMMENDED};
+use nsui_core::banner::styles::{self, BannerStyle};
+use nsui_core::console::{self, asset_requirements, method_ready, Project};
+use nsui_core::db::XmlDb;
+use nsui_core::footer::FooterText;
+use nsui_core::gba::cart::{cart_info, game_meta as gba_meta, save_options};
+use nsui_core::gba::{ColorConfig, GbaDbs};
 use nsui_core::gfx::{load_image, RgbaImage};
 use nsui_core::icon::{compose_icon, IconFrame};
+use nsui_core::platform::{Platform, ALL};
+use nsui_core::retroarch::Overscan;
 use nsui_core::Assets;
 use serde::Deserialize;
-
-/// Recursos que necesita GBA (los opcionales están marcados con `?`).
-const GBA_ASSETS: [&str; 22] = [
-    "base_cia_gba_vc", "base_cia_gba_mgba", "base_cia_gba_gpsp", "code_bin_footer_gba",
-    "code_bin_gba_color_patch_original", "code_bin_gba_color_patch_dark1", "code_bin_gba_color_patch_dark2",
-    "db_mame_gba", "db_savetype_gba", "retroarch_cfg", "icon_bin_template",
-    "icon_24_frame_nintendo", "icon_48_frame_nintendo", "?icon_24_frame_sega", "?icon_48_frame_sega",
-    "banner_cgfx_gba", "banner_cbmd_gba", "banner_bcwav_gba",
-    "banner_cgfx_frame_color_gba_mask", "banner_cgfx_frame_color_gba_original",
-    "banner_cgfx_inner_png_gba_original", "footer_banner_preview",
-];
-const GBA_ASSETS_EXTRA: [&str; 1] = ["banner_cgfx_inner_png_gba_mask"];
+use std::collections::HashMap;
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct GbaOptions {
+struct Options {
+    platform: String,
     method: String,
+    rom_ext: String,
     title_id: String,
     product_code: String,
     short_name: String,
@@ -123,36 +118,47 @@ struct GbaOptions {
     publisher: String,
     icon_frame: String,
     icon_fit_height: bool,
+    banner_style: String,
     banner_fit_height: bool,
     banner_offset_x: i32,
     banner_offset_y: i32,
     frame_color: String,
+    cart_color: String,
     footer1: String,
     footer2: String,
     footer_brightness: Option<u8>,
     save_index: Option<i32>,
-    ghosting: u8,
     color: String,
-    pixel_perfect: bool,
+    pixel_perfect: Option<bool>,
     bilinear: Option<bool>,
     rewind: bool,
     autosave: Option<bool>,
+    overscan: bool,
+    overscan_h: bool,
+    overscan_v: bool,
+    overscan_stretch: bool,
     hide_activity: bool,
     version_minor: u8,
     version_micro: u8,
     fix_product_code: Option<bool>,
 }
 
+fn hex_color(s: &str, def: [u8; 3]) -> [u8; 3] {
+    if s.is_empty() {
+        return def;
+    }
+    u32::from_str_radix(s.trim_start_matches('#'), 16).map(|v| [(v >> 16) as u8, (v >> 8) as u8, v as u8]).unwrap_or(def)
+}
 
-
-fn hex_color(s: &str) -> [u8; 3] {
-    u32::from_str_radix(s.trim_start_matches('#'), 16).map(|v| [(v >> 16) as u8, (v >> 8) as u8, v as u8]).unwrap_or(DEFAULT_FRAME_COLOR)
+fn platform(id: &str) -> Result<Platform, JsError> {
+    Platform::from_id(id).ok_or_else(|| JsError::new(&format!("consola desconocida: {id}")))
 }
 
 #[wasm_bindgen]
 pub struct Engine {
     assets: Assets,
-    dbs: Option<GbaDbs>,
+    gba_dbs: Option<GbaDbs>,
+    dbs: HashMap<String, Option<XmlDb>>,
     icon_image: Option<RgbaImage>,
     banner_image: Option<RgbaImage>,
     font: Option<Vec<u8>>,
@@ -162,51 +168,77 @@ pub struct Engine {
 impl Engine {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Engine {
-        Engine { assets: Assets::new(), dbs: None, icon_image: None, banner_image: None, font: None }
+        Engine { assets: Assets::new(), gba_dbs: None, dbs: HashMap::new(), icon_image: None, banner_image: None, font: None }
     }
 
-    /// Agrega un recurso (nombre de archivo tal cual, p. ej. `base_cia_gba_vc` o `icon_48_frame_nintendo.png`).
+    /// Agrega un recurso (nombre de archivo tal cual; `.png` opcional).
     pub fn add_asset(&mut self, name: String, data: Vec<u8>) {
         if name.starts_with("db_") {
-            self.dbs = None;
+            self.gba_dbs = None;
+            self.dbs.clear();
         }
         self.assets.insert(name, data);
     }
 
     /// ¿Este nombre de archivo es un recurso que usa NSUI-Exp?
     pub fn is_known_asset(name: &str) -> bool {
-        // Se aceptan los recursos tal como los guarda NSUI o ya convertidos a .png.
         let base = name.strip_suffix(".png").unwrap_or(name);
-        GBA_ASSETS.iter().chain(GBA_ASSETS_EXTRA.iter()).any(|a| a.trim_start_matches('?') == base)
-    }
-
-    /// Todos los recursos de GBA (JSON: [{nombre, opcional}]).
-    pub fn gba_asset_list() -> String {
-        let v: Vec<serde_json::Value> = GBA_ASSETS
-            .iter()
-            .map(|a| serde_json::json!({ "name": a.trim_start_matches('?'), "optional": a.starts_with('?') }))
-            .collect();
-        serde_json::to_string(&v).unwrap()
+        ALL.iter().any(|p| asset_requirements(*p).iter().any(|(n, _)| *n == base)) || base == "tool_bannertool"
     }
 
     pub fn has_asset(&self, name: &str) -> bool {
         self.assets.contains(name) || self.assets.contains(&format!("{name}.png"))
+            || (name == styles::FLAT_TEMPLATE && self.assets.contains("tool_bannertool"))
     }
 
-    /// Recursos obligatorios de GBA que faltan (JSON: lista de nombres).
-    pub fn missing_gba(&self) -> String {
-        let m: Vec<&str> = GBA_ASSETS.iter().filter(|a| !a.starts_with('?') && !self.has_asset(a)).copied().collect();
-        serde_json::to_string(&m).unwrap()
+    /// Recursos de una consola (JSON: [{name, required, ok}]).
+    pub fn asset_list(&self, platform_id: &str) -> Result<String, JsError> {
+        let p = platform(platform_id)?;
+        let v: Vec<serde_json::Value> = asset_requirements(p)
+            .into_iter()
+            .map(|(n, r)| serde_json::json!({ "name": n, "required": r, "ok": self.has_asset(n) }))
+            .collect();
+        Ok(serde_json::to_string(&v).unwrap())
     }
 
-    fn dbs(&mut self) -> &GbaDbs {
-        if self.dbs.is_none() {
-            self.dbs = Some(GbaDbs::load(&self.assets));
-        }
-        self.dbs.as_ref().unwrap()
+    /// Recursos obligatorios que faltan (JSON: lista de nombres).
+    pub fn missing(&self, platform_id: &str) -> Result<String, JsError> {
+        let p = platform(platform_id)?;
+        let m: Vec<&str> = asset_requirements(p).into_iter().filter(|(n, r)| *r && !self.has_asset(n)).map(|(n, _)| n).collect();
+        Ok(serde_json::to_string(&m).unwrap())
     }
 
-    /// Imagen del ícono (PNG/JPEG). Vacío = quitarla.
+    /// Consolas, métodos y estilos (JSON).
+    pub fn platforms() -> String {
+        let v: Vec<serde_json::Value> = ALL
+            .iter()
+            .map(|p| {
+                let methods: Vec<serde_json::Value> = p
+                    .methods()
+                    .iter()
+                    .map(|m| serde_json::json!({ "id": m.id, "name": m.name, "kind": format!("{:?}", m.kind), "note": m.note, "ready": method_ready(*p, m) }))
+                    .collect();
+                let styles: Vec<serde_json::Value> = p
+                    .banner_styles()
+                    .iter()
+                    .map(|s| serde_json::json!({ "id": s.id(), "name": s.name(), "frame_color": s.uses_frame_color(), "cart_color": s.uses_cart_color() }))
+                    .collect();
+                let c = |c: [u8; 3]| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
+                serde_json::json!({
+                    "id": p.id(), "name": p.name(), "extensions": p.extensions(), "methods": methods, "banner_styles": styles,
+                    "frame_color": c(p.default_frame_color()), "cart_color": c(p.default_cart_color()),
+                    "pixel_perfect": p.pixel_perfect(), "recommended": p.recommended(), "libretro": p.libretro_system(),
+                    "overscan": p.checks_overscan(), "product_prefix": p.product_prefix(),
+                })
+            })
+            .collect();
+        serde_json::to_string(&v).unwrap()
+    }
+
+    pub fn platform_for_extension(ext: &str) -> String {
+        Platform::from_extension(ext).map(|p| p.id().to_string()).unwrap_or_default()
+    }
+
     pub fn set_icon_image(&mut self, data: &[u8]) -> Result<(), JsError> {
         self.icon_image = if data.is_empty() { None } else { Some(load_image(data).map_err(js)?) };
         Ok(())
@@ -217,127 +249,140 @@ impl Engine {
         Ok(())
     }
 
-    /// Fuente TTF/OTF para el pie. Vacío = la incluida.
     pub fn set_footer_font(&mut self, data: &[u8]) {
         self.font = if data.is_empty() { None } else { Some(data.to_vec()) };
     }
 
-    /// Lo que se sabe de la ROM (JSON).
-    pub fn gba_rom_info(&mut self, rom: &[u8]) -> String {
-        let dbs = self.dbs();
-        let info = cart_info(rom, dbs.mame.as_ref(), dbs.savetypes.as_ref());
-        let meta = dbs.mame.as_ref().and_then(|m| game_meta(rom, m)).unwrap_or_default();
-        let (opts, def) = save_options(info.save_type, info.has_rtc);
-        let title: String = rom.get(0xA0..0xAC).unwrap_or(&[]).iter().take_while(|&&b| b != 0).map(|&b| if (0x20..0x7F).contains(&b) { b as char } else { '?' }).collect();
-        let serial: String = rom.get(0xAC..0xB0).unwrap_or(&[]).iter().map(|&b| if b.is_ascii_alphanumeric() { b as char } else { 'X' }).collect();
-        serde_json::json!({
-            "size": rom.len(),
-            "crc32": format!("{:08X}", crc32fast_hash(rom)),
-            "internal_title": title.trim(),
-            "serial": serial.to_uppercase(),
-            "save_type": format!("{:?}", info.save_type),
-            "has_rtc": info.has_rtc,
-            "found_in_db": info.found_in_db,
-            "save_options": opts,
-            "save_default": def,
-            "db_name": meta.description,
-            "db_year": meta.year,
-            "db_publisher": meta.publisher,
-        })
-        .to_string()
+    fn gba_dbs(&mut self) -> &GbaDbs {
+        if self.gba_dbs.is_none() {
+            self.gba_dbs = Some(GbaDbs::load(&self.assets));
+        }
+        self.gba_dbs.as_ref().unwrap()
     }
 
-    fn project(&self, rom: Vec<u8>, o: &GbaOptions) -> GbaProject {
-        let method = match o.method.as_str() {
-            "mgba" => Method::MgbaForwarder,
-            "gpsp" => Method::GpspForwarder,
-            _ => Method::VirtualConsole,
-        };
-        let mut p = GbaProject::new(rom, method);
-        p.title_id = o.title_id.clone();
-        p.product_code = o.product_code.clone();
-        p.short_name = o.short_name.clone();
-        p.long_name = o.long_name.clone();
-        p.publisher = o.publisher.clone();
-        p.minor = o.version_minor;
-        p.micro = o.version_micro;
-        p.icon_image = self.icon_image.clone();
-        p.icon_frame = match o.icon_frame.as_str() {
+    /// Lo que se sabe de la ROM (JSON).
+    pub fn rom_info(&mut self, platform_id: &str, rom: &[u8]) -> Result<String, JsError> {
+        let p = platform(platform_id)?;
+        let crc = format!("{:08X}", crc32fast_hash(rom));
+        if p == Platform::Gba {
+            let dbs = self.gba_dbs();
+            let info = cart_info(rom, dbs.mame.as_ref(), dbs.savetypes.as_ref());
+            let meta = dbs.mame.as_ref().and_then(|m| gba_meta(rom, m)).unwrap_or_default();
+            let (opts, def) = save_options(info.save_type, info.has_rtc);
+            let serial: String = rom.get(0xAC..0xB0).unwrap_or(&[]).iter().map(|&b| if b.is_ascii_alphanumeric() { b as char } else { 'X' }).collect();
+            return Ok(serde_json::json!({
+                "size": rom.len(), "crc32": crc, "serial": serial.to_uppercase(),
+                "save_type": format!("{:?}", info.save_type), "found_in_db": info.found_in_db,
+                "save_options": opts, "save_default": def,
+                "db_name": meta.description, "db_year": meta.year, "db_publisher": meta.publisher,
+            })
+            .to_string());
+        }
+        let key = format!("db_mame_{}", p.id());
+        if !self.dbs.contains_key(&key) {
+            let db = self.assets.text(&key).ok().map(XmlDb::parse);
+            self.dbs.insert(key.clone(), db);
+        }
+        let meta = self.dbs[&key].as_ref().and_then(|db| console::game_meta(p, rom, db)).unwrap_or_default();
+        Ok(serde_json::json!({
+            "size": rom.len(), "crc32": crc, "serial": "",
+            "found_in_db": !meta.description.is_empty(),
+            "db_name": meta.description, "db_year": meta.year, "db_publisher": meta.publisher,
+        })
+        .to_string())
+    }
+
+    fn project(&self, rom: Vec<u8>, o: &Options) -> Result<Project, JsError> {
+        let p = platform(&o.platform)?;
+        let mut pr = Project::new(p, rom);
+        if !o.method.is_empty() {
+            pr.method = o.method.clone();
+        }
+        if !o.rom_ext.is_empty() {
+            pr.rom_ext = o.rom_ext.to_lowercase();
+        }
+        pr.title_id = o.title_id.clone();
+        pr.product_code = o.product_code.clone();
+        pr.short_name = o.short_name.clone();
+        pr.long_name = o.long_name.clone();
+        pr.publisher = o.publisher.clone();
+        pr.minor = o.version_minor;
+        pr.micro = o.version_micro;
+        pr.icon_image = self.icon_image.clone();
+        pr.icon_frame = match o.icon_frame.as_str() {
             "sega" => IconFrame::Sega,
             "none" => IconFrame::None,
             _ => IconFrame::Nintendo,
         };
-        p.icon_fit_by_height = o.icon_fit_height;
-        p.banner = self.banner_spec(o);
-        p.footer_font = self.font.clone();
-        p.hide_from_activity_log = o.hide_activity;
+        pr.icon_fit_by_height = o.icon_fit_height;
+        pr.banner.style = BannerStyle::from_id(&o.banner_style).filter(|s| p.banner_styles().contains(s)).unwrap_or(p.banner_styles()[0]);
+        pr.banner.inner = self.banner_image.clone();
+        pr.banner.fit_by_height = o.banner_fit_height;
+        pr.banner.offset_x = o.banner_offset_x.clamp(-100, 100);
+        pr.banner.offset_y = o.banner_offset_y.clamp(-100, 100);
+        pr.banner.frame_color = hex_color(&o.frame_color, p.default_frame_color());
+        pr.banner.cart_color = hex_color(&o.cart_color, p.default_cart_color());
+        pr.banner.footer = FooterText {
+            line1: if o.footer1.trim().is_empty() { o.short_name.clone() } else { o.footer1.clone() },
+            line2: o.footer2.clone(),
+            brightness: o.footer_brightness.unwrap_or(32),
+            ..FooterText::default()
+        };
+        pr.footer_font = self.font.clone();
+        pr.hide_from_activity_log = o.hide_activity;
         if let Some(i) = o.save_index {
-            p.save_type_index = i;
+            pr.gba_save_index = i;
         }
-        p.ghosting = o.ghosting;
-        p.color = match o.color.as_str() {
+        pr.gba_color = match o.color.as_str() {
             "dark1" => ColorConfig::Darker1,
             "dark2" => ColorConfig::Darker2,
             _ => ColorConfig::Original,
         };
-        let (w, h) = if o.pixel_perfect { PIXEL_PERFECT } else { RECOMMENDED };
-        p.retroarch.screen_width = w;
-        p.retroarch.screen_height = h;
-        p.retroarch.bilinear_filter = o.bilinear.unwrap_or(true);
-        p.retroarch.rewind = o.rewind;
-        p.retroarch.auto_save_and_load = o.autosave.unwrap_or(true);
-        p.legacy_product_code = !o.fix_product_code.unwrap_or(true);
-        p
-    }
-
-    fn banner_spec(&self, o: &GbaOptions) -> GbaBanner {
-        GbaBanner {
-            inner: self.banner_image.clone(),
-            fit_by_height: o.banner_fit_height,
-            offset_x: o.banner_offset_x.clamp(-100, 100),
-            offset_y: o.banner_offset_y.clamp(-100, 100),
-            frame_color: if o.frame_color.is_empty() { DEFAULT_FRAME_COLOR } else { hex_color(&o.frame_color) },
-            footer: FooterText {
-                line1: if o.footer1.trim().is_empty() { o.short_name.clone() } else { o.footer1.clone() },
-                line2: o.footer2.clone(),
-                brightness: o.footer_brightness.unwrap_or(32),
-                ..FooterText::default()
-            },
-            footer_image: None,
+        if let Some(pp) = o.pixel_perfect {
+            let (w, h) = if pp { p.pixel_perfect() } else { p.recommended() };
+            pr.retroarch.screen_width = w;
+            pr.retroarch.screen_height = h;
         }
+        pr.retroarch.bilinear_filter = o.bilinear.unwrap_or(true);
+        pr.retroarch.rewind = o.rewind;
+        pr.retroarch.auto_save_and_load = o.autosave.unwrap_or(true);
+        pr.overscan = Overscan { enable: o.overscan, horizontal: o.overscan_h, vertical: o.overscan_v, stretch_to_fill: o.overscan_stretch };
+        pr.legacy_product_code = !o.fix_product_code.unwrap_or(true);
+        Ok(pr)
     }
 
     /// Ícono de 48×48 en RGBA.
     pub fn preview_icon(&self, options: &str) -> Result<Vec<u8>, JsError> {
-        let o: GbaOptions = serde_json::from_str(options).map_err(js)?;
-        let p = self.project(Vec::new(), &o);
-        Ok(compose_icon(&self.assets, p.icon_image.as_ref(), p.icon_frame, p.icon_fit_by_height, 48, true).map_err(js)?.into_raw())
+        let o: Options = serde_json::from_str(options).map_err(js)?;
+        let p = self.project(Vec::new(), &o)?;
+        Ok(compose_icon(&self.assets, p.icon_image.as_ref(), p.icon_frame, p.icon_fit_by_height, 48, p.platform.wide_icon()).map_err(js)?.into_raw())
     }
 
-    /// Cara del cartucho (128×128) seguida del pie (256×64), en RGBA.
+    /// [ancho u32][alto u32][textura RGBA][pie 256×64 RGBA].
     pub fn preview_banner(&self, options: &str) -> Result<Vec<u8>, JsError> {
-        let o: GbaOptions = serde_json::from_str(options).map_err(js)?;
-        let b = self.banner_spec(&o);
-        let mut out = gba_banner::front_texture(&self.assets, &b).map_err(js)?.into_raw();
-        out.extend(render_footer(&self.assets, &b.footer, self.font.as_deref()).map_err(js)?.into_raw());
+        let o: Options = serde_json::from_str(options).map_err(js)?;
+        let p = self.project(Vec::new(), &o)?;
+        let front = styles::front(&self.assets, &p.banner).map_err(js)?;
+        let footer = styles::footer_image(&self.assets, &p.banner, self.font.as_deref()).map_err(js)?;
+        let mut out = Vec::with_capacity(8 + front.as_raw().len() + footer.as_raw().len());
+        out.extend_from_slice(&front.width().to_le_bytes());
+        out.extend_from_slice(&front.height().to_le_bytes());
+        out.extend_from_slice(front.as_raw());
+        out.extend_from_slice(footer.as_raw());
         Ok(out)
     }
 
-    /// Arma el CIA. Devuelve el archivo; los avisos quedan en `last_report()`.
-    pub fn export_gba(&mut self, rom: Vec<u8>, options: &str) -> Result<Vec<u8>, JsError> {
-        let o: GbaOptions = serde_json::from_str(options).map_err(js)?;
-        let p = self.project(rom, &o);
-        self.dbs();
-        let out = export_cia(&p, &self.assets, self.dbs.as_ref().unwrap()).map_err(js)?;
+    /// Arma el CIA; los avisos quedan en `last_report()`.
+    pub fn export(&mut self, rom: Vec<u8>, options: &str) -> Result<Vec<u8>, JsError> {
+        let o: Options = serde_json::from_str(options).map_err(js)?;
+        let p = self.project(rom, &o)?;
+        if p.platform == Platform::Gba {
+            self.gba_dbs();
+        }
+        let out = console::export(&p, &self.assets, self.gba_dbs.as_ref()).map_err(js)?;
         LAST_REPORT.with(|r| {
-            *r.borrow_mut() = serde_json::json!({
-                "warnings": out.warnings,
-                "save_type": format!("{:?}", out.cart.save_type),
-                "size": out.cia.len(),
-            })
-            .to_string()
+            *r.borrow_mut() = serde_json::json!({ "warnings": out.warnings, "save_type": out.save_type, "size": out.cia.len() }).to_string()
         });
-        let _ = build_art;
         Ok(out.cia)
     }
 
@@ -357,7 +402,6 @@ thread_local! {
 }
 
 fn crc32fast_hash(d: &[u8]) -> u32 {
-    // CRC32 estándar (el mismo que usa la base de datos).
     let mut c = 0xFFFF_FFFFu32;
     for &b in d {
         c ^= b as u32;

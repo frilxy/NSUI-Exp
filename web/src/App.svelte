@@ -1,12 +1,12 @@
 <script>
   import { estado, obtenerMotor } from './lib/motor.svelte.js';
-  import CrearGba from './components/CrearGba.svelte';
+  import Crear from './components/Crear.svelte';
   import Recursos from './components/Recursos.svelte';
   import Inspector from './components/Inspector.svelte';
 
-  let pestaña = $state('gba');
+  let pestaña = $state('crear');
   obtenerMotor().then(() => {
-    if (estado.faltan.length) pestaña = 'recursos';
+    if (!estado.recursos) pestaña = 'recursos';
   });
 </script>
 
@@ -17,9 +17,9 @@
   </header>
 
   <nav>
-    <button class:activa={pestaña === 'gba'} onclick={() => (pestaña = 'gba')}>Crear CIA (GBA)</button>
+    <button class:activa={pestaña === 'crear'} onclick={() => (pestaña = 'crear')}>Crear CIA</button>
     <button class:activa={pestaña === 'recursos'} onclick={() => (pestaña = 'recursos')}>
-      Recursos {estado.listo ? (estado.faltan.length ? '⚠' : '✓') : ''}
+      Recursos {estado.listo ? (estado.recursos ? '✓' : '⚠') : ''}
     </button>
     <button class:activa={pestaña === 'inspector'} onclick={() => (pestaña = 'inspector')}>Inspeccionar CIA</button>
   </nav>
@@ -30,7 +30,7 @@
     <p class="muted">Cargando el motor…</p>
   {/if}
 
-  <div hidden={pestaña !== 'gba'}><CrearGba irARecursos={() => (pestaña = 'recursos')} /></div>
+  <div hidden={pestaña !== 'crear'}><Crear irARecursos={() => (pestaña = 'recursos')} /></div>
   <div hidden={pestaña !== 'recursos'}><Recursos /></div>
   <div hidden={pestaña !== 'inspector'}><Inspector /></div>
 

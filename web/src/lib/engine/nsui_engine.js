@@ -213,31 +213,34 @@ export class Engine {
         wasm.__wbg_engine_free(ptr, 0);
     }
     /**
-     * Arma el CIA. Devuelve el archivo; los avisos quedan en `last_report()`.
-     * @param {Uint8Array} rom
-     * @param {string} options
-     * @returns {Uint8Array}
+     * Recursos de una consola (JSON: [{name, required, ok}]).
+     * @param {string} platform_id
+     * @returns {string}
      */
-    export_gba(rom, options) {
+    asset_list(platform_id) {
+        let deferred3_0;
+        let deferred3_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(rom, wasm.__wbindgen_export_1);
+            const ptr0 = passStringToWasm0(platform_id, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
             const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(options, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.engine_export_gba(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            wasm.engine_asset_list(retptr, this.__wbg_ptr, ptr0, len0);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr2 = r0;
+            var len2 = r1;
             if (r3) {
+                ptr2 = 0; len2 = 0;
                 throw takeObject(r2);
             }
-            var v3 = getArrayU8FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export_0(r0, r1 * 1, 1);
-            return v3;
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export_0(deferred3_0, deferred3_1, 1);
         }
     }
     /**
@@ -257,49 +260,6 @@ export class Engine {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export_0(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * Recursos obligatorios de GBA que faltan (JSON: lista de nombres).
-     * @returns {string}
-     */
-    missing_gba() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.engine_missing_gba(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export_0(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * Lo que se sabe de la ROM (JSON).
-     * @param {Uint8Array} rom
-     * @returns {string}
-     */
-    gba_rom_info(rom) {
-        let deferred2_0;
-        let deferred2_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(rom, wasm.__wbindgen_export_1);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.engine_gba_rom_info(retptr, this.__wbg_ptr, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred2_0 = r0;
-            deferred2_1 = r1;
-            return getStringFromWasm0(r0, r1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export_0(deferred2_0, deferred2_1, 1);
         }
     }
     /**
@@ -328,26 +288,6 @@ export class Engine {
         }
     }
     /**
-     * Todos los recursos de GBA (JSON: [{nombre, opcional}]).
-     * @returns {string}
-     */
-    static gba_asset_list() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.engine_gba_asset_list(retptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export_0(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
      * ¿Este nombre de archivo es un recurso que usa NSUI-Exp?
      * @param {string} name
      * @returns {boolean}
@@ -359,7 +299,7 @@ export class Engine {
         return ret !== 0;
     }
     /**
-     * Cara del cartucho (128×128) seguida del pie (256×64), en RGBA.
+     * [ancho u32][alto u32][textura RGBA][pie 256×64 RGBA].
      * @param {string} options
      * @returns {Uint8Array}
      */
@@ -384,7 +324,6 @@ export class Engine {
         }
     }
     /**
-     * Imagen del ícono (PNG/JPEG). Vacío = quitarla.
      * @param {Uint8Array} data
      */
     set_icon_image(data) {
@@ -403,7 +342,6 @@ export class Engine {
         }
     }
     /**
-     * Fuente TTF/OTF para el pie. Vacío = la incluida.
      * @param {Uint8Array} data
      */
     set_footer_font(data) {
@@ -429,6 +367,28 @@ export class Engine {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
+    /**
+     * @param {string} ext
+     * @returns {string}
+     */
+    static platform_for_extension(ext) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(ext, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.engine_platform_for_extension(retptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred2_0 = r0;
+            deferred2_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export_0(deferred2_0, deferred2_1, 1);
+        }
+    }
     constructor() {
         const ret = wasm.engine_new();
         this.__wbg_ptr = ret >>> 0;
@@ -436,7 +396,100 @@ export class Engine {
         return this;
     }
     /**
-     * Agrega un recurso (nombre de archivo tal cual, p. ej. `base_cia_gba_vc` o `icon_48_frame_nintendo.png`).
+     * Arma el CIA; los avisos quedan en `last_report()`.
+     * @param {Uint8Array} rom
+     * @param {string} options
+     * @returns {Uint8Array}
+     */
+    export(rom, options) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(rom, wasm.__wbindgen_export_1);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(options, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.engine_export(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v3 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export_0(r0, r1 * 1, 1);
+            return v3;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Recursos obligatorios que faltan (JSON: lista de nombres).
+     * @param {string} platform_id
+     * @returns {string}
+     */
+    missing(platform_id) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(platform_id, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.engine_missing(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr2 = r0;
+            var len2 = r1;
+            if (r3) {
+                ptr2 = 0; len2 = 0;
+                throw takeObject(r2);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export_0(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * Lo que se sabe de la ROM (JSON).
+     * @param {string} platform_id
+     * @param {Uint8Array} rom
+     * @returns {string}
+     */
+    rom_info(platform_id, rom) {
+        let deferred4_0;
+        let deferred4_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(platform_id, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArray8ToWasm0(rom, wasm.__wbindgen_export_1);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.engine_rom_info(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr3 = r0;
+            var len3 = r1;
+            if (r3) {
+                ptr3 = 0; len3 = 0;
+                throw takeObject(r2);
+            }
+            deferred4_0 = ptr3;
+            deferred4_1 = len3;
+            return getStringFromWasm0(ptr3, len3);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export_0(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
+     * Agrega un recurso (nombre de archivo tal cual; `.png` opcional).
      * @param {string} name
      * @param {Uint8Array} data
      */
@@ -456,6 +509,26 @@ export class Engine {
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.engine_has_asset(this.__wbg_ptr, ptr0, len0);
         return ret !== 0;
+    }
+    /**
+     * Consolas, métodos y estilos (JSON).
+     * @returns {string}
+     */
+    static platforms() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.engine_platforms(retptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export_0(deferred1_0, deferred1_1, 1);
+        }
     }
 }
 

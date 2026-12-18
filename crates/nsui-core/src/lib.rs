@@ -6,11 +6,13 @@
 pub mod assets;
 pub mod banner;
 pub mod base;
+pub mod console;
 pub mod db;
 pub mod footer;
 pub mod gba;
 pub mod gfx;
 pub mod icon;
+pub mod platform;
 pub mod retroarch;
 pub mod text;
 

@@ -1,47 +1,53 @@
 <script>
   import { untrack } from 'svelte';
-  import { estado, obtenerMotor } from '../lib/motor.svelte.js';
+  import { estado, obtenerMotor, consola, consolas, consolaPorExtension, faltanDe } from '../lib/motor.svelte.js';
   import { buscarMiniatura } from '../lib/miniaturas.js';
   import { tam, sinParentesis, descargar, nombreArchivo } from '../lib/util.js';
 
   let { irARecursos } = $props();
 
   let motor = $state.raw(null);
-  let rom = $state(null); // Uint8Array
+  let rom = $state(null);
   let romNombre = $state('');
   let info = $state(null);
+  let plat = $state(null); // datos de la consola
   let dragging = $state(false);
   let error = $state('');
   let aviso = $state('');
   let creando = $state(false);
   let resultado = $state(null);
 
-  // Imágenes
-  let iconoFuente = $state('portada'); // portada | archivo | ninguna
-  let bannerFuente = $state('titulo'); // titulo | archivo | ninguna
+  let iconoFuente = $state('portada');
+  let bannerFuente = $state('titulo');
   let portada = $state(null);
   let titulo = $state(null);
   let iconoArchivo = $state(null);
   let bannerArchivo = $state(null);
   let buscando = $state(false);
-  let version = $state(0); // cambia cuando cambian las imágenes cargadas en el motor
+  let version = $state(0);
 
   let o = $state({
-    method: 'vc', title_id: '', product_code: '', short_name: '', long_name: '', publisher: '',
+    platform: '', method: '', rom_ext: '', title_id: '', product_code: '', short_name: '', long_name: '', publisher: '',
     icon_frame: 'nintendo', icon_fit_height: false,
-    banner_fit_height: false, banner_offset_x: 0, banner_offset_y: 0, frame_color: '#8050ba',
+    banner_style: '', banner_fit_height: false, banner_offset_x: 0, banner_offset_y: 0, frame_color: '', cart_color: '',
     footer1: '', footer2: '', footer_brightness: 32,
     save_index: 0, color: 'original',
     pixel_perfect: false, bilinear: true, rewind: false, autosave: true,
+    overscan: false, overscan_h: true, overscan_v: true, overscan_stretch: false,
     hide_activity: false, version_minor: 0, version_micro: 0,
   });
 
   let cIcono = $state(), cCara = $state(), cPie = $state();
+  let anchoCara = $state(128), altoCara = $state(128);
 
   const titleIdValido = $derived(/^[0-9A-Fa-f]{5}$/.test(o.title_id));
   const codigoValido = $derived(/^[0-9A-Za-z]{1,10}$/.test(o.product_code));
   const mb = $derived(rom ? rom.length / 1048576 : 0);
-  const listo = $derived(estado.listo && !estado.faltan.length);
+  const metodo = $derived(plat?.methods.find((m) => m.id === o.method));
+  const estilo = $derived(plat?.banner_styles.find((s) => s.id === o.banner_style));
+  const faltan = $derived((estado.cambios, plat && estado.listo ? faltanDe(plat.id) : []));
+  const esVC = $derived(metodo?.kind === 'VirtualConsole');
+  const extensiones = $derived(estado.listo ? consolas.flatMap((c) => c.extensions.map((e) => '.' + e)).join(',') : '');
 
   $effect(() => {
     obtenerMotor().then((m) => (motor = m));
@@ -50,40 +56,47 @@
   async function abrirRom(file) {
     if (!file) return;
     error = ''; aviso = ''; resultado = null;
-    if (!/\.(gba|agb|bin)$/i.test(file.name)) {
-      error = 'Elige una ROM de Game Boy Advance (.gba).';
-      return;
-    }
     motor = await obtenerMotor();
-    if (estado.faltan.length) {
-      error = 'Primero carga la carpeta de recursos.';
+    const id = consolaPorExtension(file.name);
+    if (!id) {
+      error = 'No reconozco la extensión de ese archivo. Consolas: ' + consolas.map((c) => `${c.name} (${c.extensions.join(', ')})`).join(' · ');
       return;
     }
+    plat = consola(id);
     rom = new Uint8Array(await file.arrayBuffer());
     romNombre = file.name;
-    info = JSON.parse(motor.gba_rom_info(rom));
+    info = JSON.parse(motor.rom_info(id, rom));
     const base = file.name.replace(/\.[^.]+$/, '');
-    // La base MAME junta regiones con " ~ ": se elige la que coincide con el archivo.
     const variantes = (info.db_name || '').split(' ~ ').map(sinParentesis).filter(Boolean);
     const plano = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const nombre = variantes.find((v) => plano(base).includes(plano(v))) || variantes[0] || sinParentesis(base) || info.internal_title;
+    const nombre = variantes.find((v) => plano(base).includes(plano(v))) || variantes[0] || sinParentesis(base);
     const crc = parseInt(info.crc32, 16);
+    const listo = plat.methods.find((m) => m.ready && !(id === 'gba' && m.id === 'vc' && mb > 32));
     Object.assign(o, {
+      platform: id,
+      method: listo?.id ?? plat.methods[0].id,
+      rom_ext: (file.name.match(/\.([^.]+)$/)?.[1] || plat.extensions[0]).toLowerCase(),
       short_name: nombre,
       long_name: '',
       publisher: info.db_publisher || '',
       title_id: Math.max(crc & 0xfffff, 0x10000).toString(16).toUpperCase().padStart(5, '0'),
       product_code: info.serial || 'NSUI',
-      save_index: info.save_default,
+      save_index: info.save_default ?? 0,
+      banner_style: plat.banner_styles[0].id,
+      frame_color: plat.frame_color,
+      cart_color: plat.cart_color,
       footer1: dosLineas(nombre),
       footer2: info.db_year ? `Año: ${info.db_year}` : '',
-      method: mb > 32 ? 'mgba' : 'vc',
+      pixel_perfect: id !== 'gba',
     });
     portada = titulo = null;
     iconoFuente = 'portada'; bannerFuente = 'titulo';
     buscando = true;
-    const nombres = [base, info.db_name];
-    const [p, t] = await Promise.all([buscarMiniatura('Named_Boxarts', nombres), buscarMiniatura('Named_Titles', nombres)]);
+    const nombres = [base, info.db_name, nombre];
+    const [p, t] = await Promise.all([
+      buscarMiniatura(plat.libretro, 'Named_Boxarts', nombres),
+      buscarMiniatura(plat.libretro, 'Named_Titles', nombres),
+    ]);
     portada = p?.datos ?? null;
     titulo = t?.datos ?? null;
     buscando = false;
@@ -91,7 +104,6 @@
     if (!titulo) bannerFuente = 'ninguna';
   }
 
-  // Pasa al motor las imágenes elegidas.
   $effect(() => {
     if (!motor) return;
     const ic = iconoFuente === 'portada' ? portada : iconoFuente === 'archivo' ? iconoArchivo : null;
@@ -106,32 +118,34 @@
     untrack(() => version++);
   });
 
-  function pintar(canvas, rgba, w, h, offset = 0) {
+  function pintar(canvas, datos, w, h, offset) {
     if (!canvas) return;
-    const datos = new Uint8ClampedArray(rgba.buffer, rgba.byteOffset + offset, w * h * 4);
-    canvas.getContext('2d').putImageData(new ImageData(datos, w, h), 0, 0);
+    canvas.width = w; canvas.height = h;
+    const px = new Uint8ClampedArray(datos.buffer, datos.byteOffset + offset, w * h * 4);
+    canvas.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
   }
 
-  // Vistas previas (con una pequeña espera para no recalcular en cada tecla).
   let espera;
   $effect(() => {
     const json = JSON.stringify(o);
     const _ = version;
-    if (!motor || !info) return;
+    if (!motor || !info || faltan.length) return;
     clearTimeout(espera);
     espera = setTimeout(() => {
       try {
-        pintar(cIcono, motor.preview_icon(json), 48, 48);
+        pintar(cIcono, motor.preview_icon(json), 48, 48, 0);
         const b = motor.preview_banner(json);
-        pintar(cCara, b, 128, 128);
-        pintar(cPie, b, 256, 64, 128 * 128 * 4);
+        const dv = new DataView(b.buffer, b.byteOffset, 8);
+        const w = dv.getUint32(0, true), h = dv.getUint32(4, true);
+        anchoCara = w; altoCara = h;
+        pintar(cCara, b, w, h, 8);
+        pintar(cPie, b, 256, 64, 8 + w * h * 4);
       } catch (e) {
         aviso = String(e?.message ?? e);
       }
     }, 120);
   });
 
-  /** Parte un nombre largo en dos líneas parejas para el pie del banner. */
   function dosLineas(t) {
     if (t.length <= 20 || !t.includes(' ')) return t;
     let mejor = -1;
@@ -151,12 +165,12 @@
   async function crear() {
     if (!rom || !titleIdValido || !codigoValido) return;
     creando = true; error = ''; resultado = null;
-    await new Promise((r) => setTimeout(r, 30)); // deja que se pinte "Creando…"
+    await new Promise((r) => setTimeout(r, 30));
     try {
       const t = performance.now();
-      const cia = motor.export_gba(rom, JSON.stringify(o));
+      const cia = motor.export(rom, JSON.stringify(o));
       const rep = JSON.parse(motor.last_report());
-      const nombre = `${nombreArchivo(o.short_name)} (${o.method === 'vc' ? 'VC' : o.method === 'mgba' ? 'mGBA' : 'gpSP'}).cia`;
+      const nombre = `${nombreArchivo(o.short_name)} (${metodo?.name.replace(/[()]/g, '') ?? o.method}).cia`;
       descargar(cia, nombre);
       resultado = { nombre, tam: cia.length, ms: Math.round(performance.now() - t), avisos: rep.warnings || [] };
     } catch (e) {
@@ -167,50 +181,45 @@
   }
 </script>
 
-{#if estado.listo && estado.faltan.length}
-  <div class="alerta">
-    Faltan los recursos de NSUI en este navegador.
-    <button onclick={irARecursos}>Cargar la carpeta de recursos</button>
-  </div>
-{/if}
-
-<label class="drop" class:dragging class:apagado={!listo}
+<label class="drop" class:dragging
   ondragover={(e) => { e.preventDefault(); dragging = true; }}
   ondragleave={() => (dragging = false)}
   ondrop={(e) => { e.preventDefault(); dragging = false; abrirRom(e.dataTransfer?.files?.[0]); }}>
-  <input type="file" accept=".gba,.agb,.bin" hidden onchange={(e) => abrirRom(e.currentTarget.files?.[0])} />
+  <input type="file" accept={extensiones} hidden onchange={(e) => abrirRom(e.currentTarget.files?.[0])} />
   {#if rom}
-    <strong>{romNombre}</strong> · {tam(rom.length)} — haz clic o arrastra otra ROM para cambiarla
+    <strong>{romNombre}</strong> · {plat?.name} · {tam(rom.length)} — haz clic o arrastra otra ROM para cambiarla
   {:else}
-    <strong>Arrastra una ROM de GBA aquí</strong> o haz clic para elegirla
+    <strong>Arrastra una ROM aquí</strong> o haz clic para elegirla<br />
+    <span class="muted">Game Boy, Game Boy Color, Game Boy Advance, NES, Famicom Disk System, SNES y Mega Drive</span>
   {/if}
 </label>
 
 {#if error}<p class="error">{error}</p>{/if}
 
-{#if info}
+{#if plat && faltan.length}
+  <div class="alerta">
+    Faltan {faltan.length} recursos de {plat.name} en este navegador.
+    <button onclick={irARecursos}>Cargar la carpeta de recursos</button>
+  </div>
+{/if}
+
+{#if info && plat && !faltan.length}
   <section class="card">
     <h2>{o.short_name || 'Juego'}</h2>
     <p class="muted">
-      {info.found_in_db ? `En la base de datos: ${info.db_name}` : 'No está en la base de datos'} ·
-      serie {info.serial} · CRC32 {info.crc32}{info.db_year ? ` · ${info.db_year}` : ''}
+      {plat.name} · {info.found_in_db ? `en la base de datos: ${info.db_name}` : 'no está en la base de datos'} ·
+      CRC32 {info.crc32}{info.db_year ? ` · ${info.db_year}` : ''}
     </p>
 
     <h3>Método</h3>
     <div class="metodos">
-      <label class:sel={o.method === 'vc'}>
-        <input type="radio" bind:group={o.method} value="vc" disabled={mb > 32} />
-        <b>Virtual Console</b><span>Recomendado. Funciona en Old y New 3DS. Hasta 32 MB.</span>
-      </label>
-      <label class:sel={o.method === 'mgba'}>
-        <input type="radio" bind:group={o.method} value="mgba" />
-        <b>mGBA (RetroArch)</b>
-        <span>{mb > 16 ? `⚠ Con ${mb.toFixed(0)} MB no arranca en Old 3DS.` : 'Mejor en New 3DS.'}</span>
-      </label>
-      <label class:sel={o.method === 'gpsp'}>
-        <input type="radio" bind:group={o.method} value="gpsp" />
-        <b>gpSP (RetroArch)</b><span>⚠ Experimental: puede reiniciar una Old 3DS. Se actualiza en R5.</span>
-      </label>
+      {#each plat.methods as m (m.id)}
+        <label class:sel={o.method === m.id} class:apagado={!m.ready}>
+          <input type="radio" bind:group={o.method} value={m.id} disabled={!m.ready || (plat.id === 'gba' && m.id === 'vc' && mb > 32)} />
+          <b>{m.name}</b>
+          <span>{m.ready ? m.note || ' ' : 'Pendiente: llega en la siguiente actualización.'}</span>
+        </label>
+      {/each}
     </div>
 
     <div class="rejilla">
@@ -219,9 +228,9 @@
       <label>Editor<input bind:value={o.publisher} maxlength="64" /></label>
       <label>Title ID <small>0004000 0<b>{o.title_id || '·····'}</b> 00</small>
         <input bind:value={o.title_id} maxlength="5" class:mal={!titleIdValido} /></label>
-      <label>Código de producto <small>AGB-P-</small>
+      <label>Código de producto <small>{plat.product_prefix}</small>
         <input bind:value={o.product_code} maxlength="10" class:mal={!codigoValido} /></label>
-      {#if o.method === 'vc'}
+      {#if plat.id === 'gba' && esVC}
         <label>Tipo de guardado <small>{info.found_in_db ? 'detectado con la base de datos' : 'detectado en la ROM'}</small>
           <select bind:value={o.save_index}>
             {#each info.save_options as op, i}<option value={i}>{op}</option>{/each}
@@ -232,15 +241,22 @@
             <option value="dark1">Más oscuros 1</option>
             <option value="dark2">Más oscuros 2</option>
           </select></label>
-      {:else}
+      {:else if metodo?.kind === 'RetroArch'}
         <label>Pantalla
           <select bind:value={o.pixel_perfect}>
-            <option value={false}>Recomendada (360×240)</option>
-            <option value={true}>Píxel perfecto (240×160)</option>
+            <option value={true}>Píxel perfecto ({plat.pixel_perfect.join('×')})</option>
+            <option value={false}>Recomendada ({plat.recommended.join('×')})</option>
           </select></label>
         <label class="check"><input type="checkbox" bind:checked={o.bilinear} /> Filtro bilineal</label>
         <label class="check"><input type="checkbox" bind:checked={o.autosave} /> Guardado y carga automáticos</label>
         <label class="check"><input type="checkbox" bind:checked={o.rewind} /> Rebobinar (usa más memoria)</label>
+        {#if plat.overscan}
+          <label class="check"><input type="checkbox" bind:checked={o.overscan} /> Recortar el overscan</label>
+          {#if o.overscan}
+            <label class="check"><input type="checkbox" bind:checked={o.overscan_h} /> Horizontal</label>
+            <label class="check"><input type="checkbox" bind:checked={o.overscan_v} /> Vertical</label>
+          {/if}
+        {/if}
       {/if}
     </div>
   </section>
@@ -268,9 +284,13 @@
         <label class="check"><input type="checkbox" bind:checked={o.icon_fit_height} /> Ajustar por alto</label>
       </div>
       <div class="col ancha">
-        <canvas bind:this={cCara} width="128" height="128" class="cara" aria-label="Vista previa del cartucho"></canvas>
-        <canvas bind:this={cPie} width="256" height="64" class="pie" aria-label="Vista previa del pie del banner"></canvas>
+        <canvas bind:this={cCara} class="cara" class:plana={anchoCara > altoCara} aria-label="Vista previa del banner"></canvas>
+        <canvas bind:this={cPie} class="pie" aria-label="Vista previa del pie del banner"></canvas>
         <div class="rejilla">
+          <label>Estilo del banner
+            <select bind:value={o.banner_style}>
+              {#each plat.banner_styles as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+            </select></label>
           <label>Imagen del banner
             <select bind:value={bannerFuente}>
               <option value="titulo" disabled={!titulo}>Pantalla de título {titulo ? '' : '(no encontrada)'}</option>
@@ -278,7 +298,8 @@
               <option value="ninguna">Ninguna</option>
             </select></label>
           <label class="archivo">Subir imagen…<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'banner')} /></label>
-          <label>Color del cartucho <input type="color" bind:value={o.frame_color} /></label>
+          {#if estilo?.frame_color}<label>Color del marco <input type="color" bind:value={o.frame_color} /></label>{/if}
+          {#if estilo?.cart_color}<label>Color del cartucho <input type="color" bind:value={o.cart_color} /></label>{/if}
           <label class="check"><input type="checkbox" bind:checked={o.banner_fit_height} /> Ajustar por alto</label>
           {#if o.banner_fit_height}
             <label>Mover horizontal <input type="range" min="-100" max="100" bind:value={o.banner_offset_x} /></label>
@@ -305,7 +326,7 @@
   </section>
 
   <div class="acciones">
-    <button class="principal" onclick={crear} disabled={creando || !titleIdValido || !codigoValido || !listo}>
+    <button class="principal" onclick={crear} disabled={creando || !titleIdValido || !codigoValido || !metodo?.ready}>
       {creando ? 'Creando…' : 'Crear CIA'}
     </button>
     {#if !titleIdValido}<span class="error">El Title ID son 5 dígitos hexadecimales.</span>{/if}
@@ -321,16 +342,16 @@
 {/if}
 
 <style>
-  .alerta { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px;
-            border-radius: 10px; background: color-mix(in srgb, var(--bad) 12%, var(--panel)); margin-bottom: 16px; }
-  .apagado { opacity: 0.6; }
+  .alerta { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; margin-top: 16px;
+            border-radius: 10px; background: color-mix(in srgb, var(--bad) 12%, var(--panel)); }
   h2 { margin: 0; font-size: 20px; }
   h3 { margin: 20px 0 10px; font-size: 15px; }
   .card h3:first-child { margin-top: 0; }
-  .metodos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .metodos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   .metodos label { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 10px 12px; border: 1px solid var(--line);
                    border-radius: 10px; cursor: pointer; font-size: 14px; }
   .metodos label.sel { border-color: var(--accent); }
+  .metodos label.apagado { opacity: 0.55; cursor: default; }
   .metodos input { grid-row: span 2; margin-top: 3px; }
   .metodos span { color: var(--muted); font-size: 12.5px; }
   .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; margin-top: 16px; }
@@ -350,6 +371,7 @@
            background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
   .icono { width: 96px; height: 96px; }
   .cara { width: 256px; height: 256px; image-rendering: auto; }
+  .cara.plana { width: 512px; max-width: 100%; height: auto; }
   .pie { width: 512px; max-width: 100%; height: auto; aspect-ratio: 4; image-rendering: auto; }
   .archivo { align-self: flex-start; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--ink) !important; }
   .acciones { display: flex; gap: 16px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
@@ -357,5 +379,4 @@
   .hecho { margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: color-mix(in srgb, var(--ok) 12%, var(--panel)); }
   .aviso { margin: 6px 0 0; color: var(--bad); }
   details summary { cursor: pointer; font-weight: 600; }
-  @media (max-width: 700px) { .metodos { grid-template-columns: 1fr; } }
 </style>

@@ -203,13 +203,19 @@ pub fn apply_ips(rom: &mut Vec<u8>, ips: &[u8]) -> Result<()> {
     }
 }
 
+/// Tamaño de la ROM en `code.bin` (potencia de 2 en MB). NSUI daba 0 con ROMs
+/// de menos de 1 MB; aquí se usa 1 MB como mínimo.
+pub fn vc_body_size(rom_size: u32) -> u32 {
+    ((next_pow2(rom_size) >> 20) << 20).max(1 << 20)
+}
+
 /// Pie de 864 bytes que la VC de GBA espera al final de `code.bin`.
 pub fn vc_footer(assets: &Assets, info: &CartInfo, ghosting: u8, color: ColorConfig, save_flag: u8) -> Result<Vec<u8>> {
     let mut f = assets.get("code_bin_footer_gba")?.to_vec();
     if f.len() != VC_FOOTER_SIZE {
         return Err(Error::Invalid("code_bin_footer_gba con tamaño inesperado".into()));
     }
-    let size = ((next_pow2(info.rom_size) >> 20) << 20).to_le_bytes();
+    let size = vc_body_size(info.rom_size).to_le_bytes();
     f[4..8].copy_from_slice(&size);
     f[8] = save_flag;
     f[32] = 254u8.wrapping_sub(ghosting);
@@ -249,7 +255,7 @@ pub fn export_cia(p: &GbaProject, assets: &Assets, dbs: &GbaDbs) -> Result<GbaEx
         Method::VirtualConsole => {
             let flag = vc_save_flag(p.save_type_index, info.save_type, info.has_rtc);
             let footer = vc_footer(assets, &info, p.ghosting, p.color, flag)?;
-            let body = ((next_pow2(info.rom_size) >> 20) << 20) as usize;
+            let body = vc_body_size(info.rom_size) as usize;
             if rom.len() > body {
                 return Err(Error::Invalid("la ROM es demasiado chica o mide algo raro para la VC".into()));
             }

@@ -80,8 +80,28 @@ pub struct RetroArchOptions {
     pub mapping: Mapping,
 }
 
+/// Recorte del overscan (NES/FDS).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Overscan {
+    pub enable: bool,
+    pub horizontal: bool,
+    pub vertical: bool,
+    pub stretch_to_fill: bool,
+}
+
 /// Genera `retroarch.cfg` a partir de la plantilla de NSUI.
 pub fn retroarch_cfg(template: &str, o: &RetroArchOptions, internal_name: &str, pixel_perfect: (u32, u32)) -> String {
+    retroarch_cfg_ex(template, o, internal_name, pixel_perfect, None)
+}
+
+/// Igual, con la corrección de overscan de NES/FDS (`checkOverscan`).
+pub fn retroarch_cfg_ex(
+    template: &str,
+    o: &RetroArchOptions,
+    internal_name: &str,
+    pixel_perfect: (u32, u32),
+    overscan: Option<(Overscan, (u32, u32))>,
+) -> String {
     let mut c = template.to_string();
     let rep = |c: &mut String, a: &str, b: &str| *c = c.replace(a, b);
     rep(&mut c, "libretro_info_path = \"sdmc:/retroarch/forwarders/ABCD\"", &format!("libretro_info_path = \"sdmc:/nsui_formwarders_data/{internal_name}\""));
@@ -90,7 +110,19 @@ pub fn retroarch_cfg(template: &str, o: &RetroArchOptions, internal_name: &str, 
     if (o.screen_width, o.screen_height) == pixel_perfect {
         rep(&mut c, "aspect_ratio_index = \"22\"", "aspect_ratio_index = \"20\"");
     } else {
-        let (w, h) = (o.screen_width as i64, o.screen_height as i64);
+        let (mut w, mut h) = (o.screen_width as i64, o.screen_height as i64);
+        if let Some((ov, recommended)) = overscan {
+            let size = (o.screen_width, o.screen_height);
+            let flag = size != pixel_perfect && (size == recommended || size == (400, 240));
+            if !(flag && ov.stretch_to_fill) {
+                if ov.enable && ov.horizontal {
+                    w -= (16f32 * (o.screen_width as f32 / pixel_perfect.0 as f32)) as i64;
+                }
+                if ov.enable && ov.vertical {
+                    h -= (16f32 * (o.screen_height as f32 / pixel_perfect.1 as f32)) as i64;
+                }
+            }
+        }
         rep(&mut c, "custom_viewport_width = \"400\"", &format!("custom_viewport_width = \"{w}\""));
         rep(&mut c, "custom_viewport_height = \"240\"", &format!("custom_viewport_height = \"{h}\""));
         rep(&mut c, "custom_viewport_x = \"0\"", &format!("custom_viewport_x = \"{}\"", 200 - w / 2));

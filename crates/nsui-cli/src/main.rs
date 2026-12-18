@@ -1,8 +1,9 @@
 //! nsui-exp: crea CIAs de 3DS desde la terminal con el motor de NSUI-Exp.
-use nsui_core::banner::gba::GbaBanner;
+use nsui_core::banner::styles::BannerStyle;
+use nsui_core::console::{export, Project};
 use nsui_core::footer::FooterText;
-use nsui_core::gba::{export_cia, GbaDbs, GbaProject, Method};
 use nsui_core::gfx::load_image;
+use nsui_core::platform::Platform;
 use nsui_core::icon::IconFrame;
 use nsui_core::text::strip_brackets;
 use nsui_core::Assets;
@@ -14,13 +15,19 @@ const AYUDA: &str = "\
 nsui-exp — crea CIAs de 3DS (motor NSUI-Exp)
 
 USO
-  nsui-exp gba  --rom JUEGO.gba --recursos CARPETA [opciones]
+  nsui-exp crear --rom JUEGO --recursos CARPETA [opciones]   (la consola sale de la extensión)
+  nsui-exp gba   --rom JUEGO.gba --recursos CARPETA [opciones]
   nsui-exp info ARCHIVO.cia
   nsui-exp vista ARCHIVO.cia CARPETA   (guarda el ícono y el banner como PNG)
 
 OPCIONES DE gba
   --salida ARCHIVO.cia       (por defecto: junto a la ROM)
-  --metodo vc|mgba|gpsp      Virtual Console (por defecto), forwarder mGBA o gpSP
+  --consola gb|gbc|gba|nes|fds|snes|gen   (por defecto: según la extensión)
+  --metodo ID                vc, mgba, gpsp, gambatte, tgbdual, fceumm, quicknes, nestopia,
+                             pocketsnes, catsfc, catsfc_plus, picodrive, genesis_plus_gx…
+  --estilo-banner ID         gba3d, colored_frame, gb3d, gbc3d, nes3d, famicom3d, fds3d,
+                             snes3d, sfc3d, md3d, flat2d
+  --color-cartucho RRGGBB    color del cartucho (GB 3D y Famicom 3D)
   --titleid 1A001            5 dígitos hex (por defecto: sale de la ROM)
   --codigo NSA1              código de producto (por defecto: el de la ROM)
   --nombre \"Texto\"           nombre corto (por defecto: el del archivo)
@@ -44,7 +51,7 @@ OPCIONES DE gba
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let r = match args.first().map(|s| s.as_str()) {
-        Some("gba") => cmd_gba(&args[1..]),
+        Some("gba") | Some("crear") => cmd_crear(&args[1..]),
         Some("info") if args.len() > 1 => cmd_info(&args[1]),
         Some("vista") if args.len() > 2 => cmd_vista(&args[1], &args[2]),
         _ => {
@@ -88,7 +95,12 @@ fn parse(args: &[String]) -> R<(HashMap<String, String>, Vec<String>)> {
     Ok((m, ips))
 }
 
-fn cmd_gba(args: &[String]) -> R<()> {
+fn color(c: &str) -> R<[u8; 3]> {
+    let v = u32::from_str_radix(c.trim_start_matches('#'), 16).map_err(|_| "color no válido (usa RRGGBB)")?;
+    Ok([(v >> 16) as u8, (v >> 8) as u8, v as u8])
+}
+
+fn cmd_crear(args: &[String]) -> R<()> {
     let (o, ips) = parse(args)?;
     if o.contains_key("--ayuda") {
         print!("{AYUDA}");
@@ -98,20 +110,27 @@ fn cmd_gba(args: &[String]) -> R<()> {
     let assets_dir = o.get("--recursos").ok_or("falta --recursos (carpeta con las bases y bases de datos)")?;
     let t = Instant::now();
     let assets = Assets::from_dir(assets_dir)?;
-    let dbs = GbaDbs::load(&assets);
     let rom = std::fs::read(&rom_path)?;
-    let method = match o.get("--metodo").map(|s| s.as_str()).unwrap_or("vc") {
-        "vc" => Method::VirtualConsole,
-        "mgba" => Method::MgbaForwarder,
-        "gpsp" => Method::GpspForwarder,
-        x => return Err(format!("método desconocido: {x}").into()),
+    let ext = rom_path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let plat = match o.get("--consola") {
+        Some(c) => Platform::from_id(c).ok_or_else(|| format!("consola desconocida: {c}"))?,
+        None => Platform::from_extension(&ext).ok_or_else(|| format!("no reconozco la extensión .{ext}; usa --consola"))?,
     };
     let stem = rom_path.file_stem().unwrap().to_string_lossy().to_string();
-    let mut p = GbaProject::new(rom.clone(), method);
-    p.rom_ext = rom_path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or("gba".into());
+    let mut p = Project::new(plat, rom.clone());
+    if let Some(m) = o.get("--metodo") {
+        p.method = m.clone();
+    }
+    if !ext.is_empty() {
+        p.rom_ext = ext;
+    }
     let crc = crc32fast::hash(&rom);
     p.title_id = o.get("--titleid").cloned().unwrap_or_else(|| format!("{:05X}", (crc & 0xFFFFF).max(0x10000)));
-    let serial: String = rom.get(0xAC..0xB0).unwrap_or(b"NSUI").iter().map(|&b| if b.is_ascii_alphanumeric() { b as char } else { 'X' }).collect();
+    let serial: String = if plat == Platform::Gba {
+        rom.get(0xAC..0xB0).unwrap_or(b"NSUI").iter().map(|&b| if b.is_ascii_alphanumeric() { b as char } else { 'X' }).collect()
+    } else {
+        "NSUI".into()
+    };
     p.product_code = o.get("--codigo").cloned().unwrap_or(serial.to_uppercase());
     p.short_name = o.get("--nombre").cloned().unwrap_or_else(|| strip_brackets(&stem));
     p.long_name = o.get("--nombre-largo").cloned().unwrap_or_default();
@@ -123,23 +142,26 @@ fn cmd_gba(args: &[String]) -> R<()> {
     if o.contains_key("--sin-marco") {
         p.icon_frame = IconFrame::None;
     }
-    let mut banner = GbaBanner::default();
+    if let Some(s) = o.get("--estilo-banner") {
+        p.banner.style = BannerStyle::from_id(s).filter(|x| plat.banner_styles().contains(x)).ok_or_else(|| format!("estilo de banner no válido para {}: {s}", plat.name()))?;
+    }
     if let Some(b) = o.get("--banner") {
-        banner.inner = Some(load_image(&std::fs::read(b)?)?);
+        p.banner.inner = Some(load_image(&std::fs::read(b)?)?);
     }
-    banner.fit_by_height = o.contains_key("--banner-alto");
+    p.banner.fit_by_height = o.contains_key("--banner-alto");
     if let Some(c) = o.get("--color-marco") {
-        let v = u32::from_str_radix(c.trim_start_matches('#'), 16).map_err(|_| "color no válido (usa RRGGBB)")?;
-        banner.frame_color = [(v >> 16) as u8, (v >> 8) as u8, v as u8];
+        p.banner.frame_color = color(c)?;
     }
-    banner.footer = FooterText {
+    if let Some(c) = o.get("--color-cartucho") {
+        p.banner.cart_color = color(c)?;
+    }
+    p.banner.footer = FooterText {
         line1: o.get("--pie1").cloned().unwrap_or_else(|| p.short_name.clone()),
         line2: o.get("--pie2").cloned().unwrap_or_default(),
         ..FooterText::default()
     };
-    p.banner = banner;
     if let Some(g) = o.get("--guardado") {
-        p.save_type_index = g.parse()?;
+        p.gba_save_index = g.parse()?;
     }
     if let Some(b) = o.get("--bios") {
         p.gba_bios = Some(std::fs::read(b)?);
@@ -148,7 +170,7 @@ fn cmd_gba(args: &[String]) -> R<()> {
         if let Some(kv) = f.strip_prefix('\u{1}') {
             let (k, v) = kv.split_once('=').ok_or("--nucleo necesita clave=valor")?;
             match p.core_options.iter_mut().find(|(ck, _)| ck == k) {
-                Some(o) => o.1 = v.to_string(),
+                Some(x) => x.1 = v.to_string(),
                 None => p.core_options.push((k.to_string(), v.to_string())),
             }
         } else {
@@ -160,12 +182,14 @@ fn cmd_gba(args: &[String]) -> R<()> {
         p.minor = a.parse()?;
         p.micro = b.parse()?;
     }
-    let out = export_cia(&p, &assets, &dbs)?;
+    let out = export(&p, &assets, None)?;
     let salida = o.get("--salida").map(PathBuf::from).unwrap_or_else(|| rom_path.with_extension("cia"));
     std::fs::write(&salida, &out.cia)?;
     println!("CIA creado: {}", salida.display());
-    println!("  nombre: {}  |  Title ID: 000400000{}00  |  código: AGB-P-{}", p.short_name, p.title_id, p.product_code);
-    println!("  método: {:?}  |  guardado detectado: {:?}{}", p.method, out.cart.save_type, if out.cart.found_in_db { " (base de datos)" } else { " (firma en la ROM)" });
+    println!("  {} · método: {} · Title ID: 000400000{}00 · código: {}{}", plat.name(), p.method, p.title_id, plat.product_prefix(), p.product_code);
+    if let Some(st) = out.save_type {
+        println!("  guardado detectado: {st}");
+    }
     println!("  tamaño: {:.1} MB  |  tiempo: {:.2?}", out.cia.len() as f64 / 1048576.0, t.elapsed());
     for w in out.warnings {
         println!("  aviso: {w}");
