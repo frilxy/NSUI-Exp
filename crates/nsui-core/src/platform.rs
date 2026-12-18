@@ -263,7 +263,7 @@ impl Platform {
             ],
             Platform::Snes => &[
                 ("catsfc_VideoMode", "auto"), ("snes9x_font", "Tempesta"), ("snes9x_frameskips", "max 1 consecutive skipped frame"),
-                ("snes9x_framerate", "Default based on ROM region"), ("snes9x_vol", "200%"), ("snes9x_sram_interval", "60 seconds"), ("snes9x_force_sram_write", "Enabled"),
+                ("snes9x_framerate", "Default based on ROM region"), ("snes9x_vol", "200%"), ("snes9x_palFix", "Disabled Style 2 - Faster than \"Enabled\""), ("snes9x_sram_interval", "60 seconds"), ("snes9x_force_sram_write", "Enabled"),
             ],
             Platform::Gb | Platform::Gbc => &[
                 ("gambatte_gb_colorization", "disabled"), ("gambatte_gb_internal_palette", "GBC - Blue"), ("gambatte_gbc_color_correction", "enabled"),

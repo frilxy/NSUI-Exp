@@ -272,6 +272,16 @@
    "sha256": "40ae61c12838755ccd2425666485801d10bb19b7f2e01ded5280c24f4f0ecd87"
   },
   {
+   "name": "base_cia_nes_vc_dlp_child",
+   "size": 6910912,
+   "sha256": "3307b44979a991b65f975c6a2902fc5a79a201c57ee6a363a131dc7ee9b36c5b"
+  },
+  {
+   "name": "base_cia_nes_vc_dlp_parent",
+   "size": 14074944,
+   "sha256": "6243f4e7bd36774f445371a628e30825ff8a310d49c187741ca82d184b65aec7"
+  },
+  {
    "name": "base_cia_nes_virtuanes_for_3ds",
    "size": 1156032,
    "sha256": "0e227b523961521640fb087bf3275467503aeabcd5c64dc06f3caba5def9da47"
@@ -302,6 +312,171 @@
    "sha256": "0a6f1ca72ea8013a1daaec88b208d4c6d758edac9cf7cf15b89692e9b93a6865"
   },
   {
+   "name": "base_cia_snes_vc_cx4",
+   "size": 5804992,
+   "sha256": "4df90e1df50db09df006a79a8cc5a4879cc3c659e5356947c3b604773a986442"
+  },
+  {
+   "name": "base_cia_snes_vc_sdd1",
+   "size": 14738368,
+   "sha256": "953e251a0ed8d5ee5c5bdfd3c38cb856f0ba0994ebdf6b9030f50382e92a8810"
+  },
+  {
+   "name": "bootstrap1_gb",
+   "size": 68,
+   "sha256": "c925ab70662e3a0a9aaf998967c50717a75a4b140ac4513d3894df15f92a0440"
+  },
+  {
+   "name": "bootstrap2_gb",
+   "size": 68,
+   "sha256": "701bc4ce8425aff5b30e5e551746ca3c2a24ea88dd9bbd0e64738ee6cb82ea0e"
+  },
+  {
+   "name": "border_color_gbc",
+   "size": 15528,
+   "sha256": "805f162a4da88da1718a4a98e93b6ded554def96b6f91b8ea597b8e44d107020"
+  },
+  {
+   "name": "border_color_gbc_mask",
+   "size": 26734,
+   "sha256": "a5a20e4fb1ec7d2e11445129f3dd2e9332587921d31df7eab2672bcfa9f088d5"
+  },
+  {
+   "name": "border_gb",
+   "size": 48720,
+   "sha256": "11cf41f5ad6e35a133f9b6a4dfa8f1becb74c67dc8d86acd5d10d0e84840069a"
+  },
+  {
+   "name": "border_gbc",
+   "size": 32671,
+   "sha256": "bc3757264648a3d2c79564dac1971e25536ec02b7dc3607a4bb44826b38c9974"
+  },
+  {
+   "name": "border_kirby",
+   "size": 13709,
+   "sha256": "b5a0daed3fb04ae79c1ecdc95011ac78cd759e355e9644aefac8bea947f6a006"
+  },
+  {
+   "name": "border_nes_mario",
+   "size": 12358,
+   "sha256": "c988e75322236764a09cd39cb89dc96cc4090ba1813fd547890e499d2961e261"
+  },
+  {
+   "name": "border_nes_mario_blocks",
+   "size": 3515,
+   "sha256": "41b5d53a4f828f52a6939444de289db1afe4c607eae5a87fa5deae463a34f782"
+  },
+  {
+   "name": "border_nes_mario_bricks",
+   "size": 3483,
+   "sha256": "5ba635fd482136970c105f0e8e58393521ee642015bf2afb749d7d36c6a5f170"
+  },
+  {
+   "name": "border_nes_metroid",
+   "size": 19905,
+   "sha256": "7064188cd32c869d380087be6fdfb6e1a9398ca920dc1caf24421be386db520d"
+  },
+  {
+   "name": "border_nes_zelda",
+   "size": 35351,
+   "sha256": "ed20d27a432efea18a0bb3177be16720cb911f0697bfc56b3182defb0a94f8a1"
+  },
+  {
+   "name": "border_none",
+   "size": 4459,
+   "sha256": "3be6306157374454e9f986fc64b43e7f18f4722982aa1d5d6398f7ddd876c56b"
+  },
+  {
+   "name": "border_poke_blue",
+   "size": 9598,
+   "sha256": "9520d8eea50800df1501ae7fc8a7ce7a72145675369268528e769216ad2708b7"
+  },
+  {
+   "name": "border_poke_gold",
+   "size": 11406,
+   "sha256": "37fee1ecda6a748ac44cf87b8dcc1a56e539f2745d1e894df13f3ceee81b9a37"
+  },
+  {
+   "name": "border_poke_red",
+   "size": 14907,
+   "sha256": "8a215283995c9146ceb6344568c14bf5fb0c8c0054eb16d4de346f6a8c3e0fe5"
+  },
+  {
+   "name": "border_poke_silver",
+   "size": 11426,
+   "sha256": "c13ee5e8fbdbfd4dfd51693128cef21bce97d0fd7bbdb55926ef1ea4ab1aabfb"
+  },
+  {
+   "name": "border_poke_tcg",
+   "size": 38782,
+   "sha256": "416c0a827521ee0a7720b98470d8d03810fb882158250d39002015f5afebbfe6"
+  },
+  {
+   "name": "border_snes_gray",
+   "size": 13169,
+   "sha256": "95b118f0da3d31594aea9a02cadf8f28232d2d5cc3eb09b715c07c2450eceba2"
+  },
+  {
+   "name": "border_snes_old_tv",
+   "size": 11470,
+   "sha256": "9b26338739efacc6922ac52a9135e7e8f2af2a838583b986bb8d1d23d69d5332"
+  },
+  {
+   "name": "border_snes_sfc_flat",
+   "size": 33485,
+   "sha256": "2ffb647e3984760ec8a40f1b45dbde1e7f645bfb890986b6fcecbfd28f341e5e"
+  },
+  {
+   "name": "border_transparent_gbc",
+   "size": 46694,
+   "sha256": "424e6368e196de3b7399cd281b5c559dff51bcf791a090a1eda6bd6f45aed4d6"
+  },
+  {
+   "name": "bottom_de",
+   "size": 230616,
+   "sha256": "30cefaffecff819e420100a8b436f711b3881a96cf2b67684676e8a539c02653"
+  },
+  {
+   "name": "bottom_en",
+   "size": 230616,
+   "sha256": "dea64fcec2d941a21c554466661866953201e1b80a3df5284815d9097531cac7"
+  },
+  {
+   "name": "bottom_es",
+   "size": 230616,
+   "sha256": "25f5ee7bdf03481703645d066f6dfdb80e09bf1e60d64b19b22e3035cbd62a8a"
+  },
+  {
+   "name": "bottom_fr",
+   "size": 230616,
+   "sha256": "80713fc732b1720bea4137211f6d3abff9ba6219c0d9fa23b2d67623d5dcff7c"
+  },
+  {
+   "name": "bottom_it",
+   "size": 230616,
+   "sha256": "4cf202a1d1d9366b37cceeeed89b2f48e431860628379130aabc384b636ffea7"
+  },
+  {
+   "name": "bottom_ja",
+   "size": 230616,
+   "sha256": "8804b13e1609d96d41944f4a97d5d82d7c5487f7c7b4899679a050be30d43e50"
+  },
+  {
+   "name": "bottom_nl",
+   "size": 230616,
+   "sha256": "3936e86928aa9b8b0791c9a52b0d44740411e538e2cfdec7f2216dada17f2efd"
+  },
+  {
+   "name": "bottom_pt",
+   "size": 230616,
+   "sha256": "df0e470ee0b8c0576918dfb846306603acf9244302d94c8cca16c6a334424d78"
+  },
+  {
+   "name": "bottom_ru",
+   "size": 230616,
+   "sha256": "15022a51da79ff90132e4af0eb8e00c667fec33b08d8e78013cf28f893af3ced"
+  },
+  {
    "name": "code_bin_footer_gba",
    "size": 864,
    "sha256": "4d8fed89b75e36873b168b43fd48f21ff1fe8f432704cf4e996403f37c00cd26"
@@ -320,6 +495,51 @@
    "name": "code_bin_gba_color_patch_original",
    "size": 768,
    "sha256": "17c95bb06ba0a4b8ce184d0646b8d8eefa4779b343cf535a34ff3adf3307f6e1"
+  },
+  {
+   "name": "config_ini_gb_vc",
+   "size": 2786,
+   "sha256": "a6fb7e24c2908d6e059fb5a459636c6246dac8cd8f2a6e5b09a94ce0e7a1f680"
+  },
+  {
+   "name": "config_ini_nes_vc_new",
+   "size": 2750,
+   "sha256": "21d5a552c211803dc685a9ffa7c751e65cfee45a8553e3e593451a9e201cb788"
+  },
+  {
+   "name": "config_ini_nes_vc_old",
+   "size": 2776,
+   "sha256": "d6f98f6bf90c92e65fc121e8347ab58fa9e1a9ce41cedc638b6ad5a0d3e48820"
+  },
+  {
+   "name": "data_bin_footer_snes_sdd1",
+   "size": 6781552,
+   "sha256": "a6afca9dee2e937e8178cfe3429322ef321dfcc1c58d5c80149e681c75af2541"
+  },
+  {
+   "name": "data_bin_header_snes",
+   "size": 96,
+   "sha256": "bd965765693c9dc82fb850defceb6c0827ab0ea0b54aa07afb24b2f085b18926"
+  },
+  {
+   "name": "data_bin_header_snes_cx4",
+   "size": 96,
+   "sha256": "d34166b34707b3b552288a0fb7b136b2b0974fda66643fb80e171eb1671846a7"
+  },
+  {
+   "name": "data_bin_header_snes_sdd1",
+   "size": 96,
+   "sha256": "d6a52e6af73754e68128d562cf81c25958be68cacb9d22f06d00defa0db1e691"
+  },
+  {
+   "name": "db_cart_nes",
+   "size": 1972085,
+   "sha256": "60f6b96c435149decaff93e0d04cfb7a8c34bea08b837a99d78c30932065168c"
+  },
+  {
+   "name": "db_cart_snes",
+   "size": 2677284,
+   "sha256": "537e78bf427b268b93c47c8db9c15d0814931572c58fd3cb98aeefba539bf77f"
   },
   {
    "name": "db_mame_fds",
@@ -362,6 +582,16 @@
    "sha256": "4415a5c6f19e9ce09370e84b229193807784d42341a9b26e266748330d5feb05"
   },
   {
+   "name": "face_cgb_gb",
+   "size": 526912,
+   "sha256": "b961f83c3dd37748525030c10de95e10646c621faad0c2874f2dbcabc3b32d1a"
+  },
+  {
+   "name": "face_cgb_gbc",
+   "size": 528448,
+   "sha256": "da132ba1dd7faf16ba225cefd146ede6e467aeb5bbdc0b36183d5298e9dade9c"
+  },
+  {
    "name": "footer_banner_preview",
    "size": 6663,
    "sha256": "aa42a63cd45e46b447e0834874a293b4c2cd7515806ef6ff6e8c9d0ddbb81a90"
@@ -395,6 +625,126 @@
    "name": "retroarch_cfg",
    "size": 50098,
    "sha256": "4a76755f44e82fe1d3d72c8c61ae470e7671a7e2974cfc639bfb7c1940c0d128"
+  },
+  {
+   "name": "rom_bin_fds_qd",
+   "size": 8208,
+   "sha256": "cd60190497e90079798bec518eec699ef79430b0c0545c425407956b3bff0fbd"
+  },
+  {
+   "name": "sleep_reboot_patch_gba",
+   "size": 548,
+   "sha256": "78b62dcf8a94e55acac1de22d5ee094c2557ba59a30309a73fa441cbaef45e0d"
+  },
+  {
+   "name": "snes9x_bottom_de",
+   "size": 230616,
+   "sha256": "ced8ccd771d2e5a6549a513dadc845ff6e0a713ebaf23e36b1adbfd4f6621b44"
+  },
+  {
+   "name": "snes9x_bottom_en",
+   "size": 230616,
+   "sha256": "e29f8f976fd85a9f04cba7a6c76d3c8caf109cc4f69947e4419c42669060e921"
+  },
+  {
+   "name": "snes9x_bottom_es",
+   "size": 230616,
+   "sha256": "0516c59e1fb81cebe75eace9c22a38a7bf47833dfd5118cb1ef973d522fff904"
+  },
+  {
+   "name": "snes9x_bottom_fr",
+   "size": 230616,
+   "sha256": "5cce0e134d411eb9faacbca3f2a5b21cedad517b40ef048c1495f32cf4f3cb79"
+  },
+  {
+   "name": "snes9x_bottom_it",
+   "size": 230616,
+   "sha256": "3e68dedc6d739203c72da3ea4f9ab0ce06664e51e5457bb97808752c1df323df"
+  },
+  {
+   "name": "snes9x_bottom_ja",
+   "size": 230616,
+   "sha256": "15a05f10996e6201961ec655ff6e78318343e7bdf83fe2a525fad3a16046c2f6"
+  },
+  {
+   "name": "snes9x_bottom_nl",
+   "size": 230616,
+   "sha256": "29bea783b6c39138cbd12bf6aa10fc2512dbc504934ceb86c472f17669ed16a6"
+  },
+  {
+   "name": "snes9x_bottom_pt",
+   "size": 230616,
+   "sha256": "590ba2d76ef8956b88d53670d0baa82633421b6963469046dc4381635b67d61f"
+  },
+  {
+   "name": "snes9x_bottom_ru",
+   "size": 230616,
+   "sha256": "2f13e5bab858d104359ab541d8b00eedde3317929c929c305319a98994b7aafe"
+  },
+  {
+   "name": "template_snes9x_3ds_cfg",
+   "size": 942,
+   "sha256": "10b9a6869559f3fc12de37e93e730bae71f634948004b5a6a5e8f7969a010f8b"
+  },
+  {
+   "name": "template_snes9x_3ds_rom_cfg",
+   "size": 810,
+   "sha256": "7a7f1db18ff6b89aad84d5c314f79002eebc1dc1e00e32132ce1a1ada8e9c0ab"
+  },
+  {
+   "name": "template_virtuanes_3ds_cfg",
+   "size": 911,
+   "sha256": "f99399c1933b40f022bbcca88d660c40f32f375751b5e3dd2428467baac7a3b6"
+  },
+  {
+   "name": "template_virtuanes_rom_cfg",
+   "size": 771,
+   "sha256": "976d23caec2d6d74b59e172f486d2372896ba25f4d874b85c2886abfe421dbdb"
+  },
+  {
+   "name": "virtuanes_bottom_de",
+   "size": 230616,
+   "sha256": "eda19a807dc3ef3fd61ddd5cc2c540ea4eea876b82c4bb652c2b79ec2bb10177"
+  },
+  {
+   "name": "virtuanes_bottom_en",
+   "size": 230616,
+   "sha256": "55a8a7a2808da14405a606a46c26e8e1adcebd70743f737498b6e4dc524e1591"
+  },
+  {
+   "name": "virtuanes_bottom_es",
+   "size": 230616,
+   "sha256": "51fbf7bd35358b69a56535fc3018520fb8abe85cbbc414e7b9d83554f884b685"
+  },
+  {
+   "name": "virtuanes_bottom_fr",
+   "size": 230616,
+   "sha256": "6217a996f806f6a4d401b59f6a23f9c2d00bcd95eb32654817c66a4d964a3ec5"
+  },
+  {
+   "name": "virtuanes_bottom_it",
+   "size": 230616,
+   "sha256": "0a262f340e0a5d3444677c5b74654013c78246cbc8f42ca605dadb63d2b794c3"
+  },
+  {
+   "name": "virtuanes_bottom_ja",
+   "size": 230616,
+   "sha256": "eb6ff1c65826b1ac8517370eb8ad45f95852163aa4cb34906a13a0f86841f805"
+  },
+  {
+   "name": "virtuanes_bottom_nl",
+   "size": 230616,
+   "sha256": "538f715294199699d5aa7fde78bc2930eb7533276314ae8756c4a6f0f5cfc080"
+  },
+  {
+   "name": "virtuanes_bottom_pt",
+   "size": 230616,
+   "sha256": "c2f2345fe3698880399dca18bdef447810ec35ff1e58f24cdba567c46a8c0199"
+  },
+  {
+   "name": "virtuanes_bottom_ru",
+   "size": 230616,
+   "sha256": "0d07b446a77a73b17f8eadd866b83a40f3d6b598a07bacde6ff768e2cb01d7f4"
   }
  ]
 }

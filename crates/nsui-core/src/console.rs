@@ -44,6 +44,14 @@ pub struct Project {
     pub gba_save_index: i32,
     pub gba_color: ColorConfig,
     pub gba_bios: Option<Vec<u8>>,
+    /// Opciones de la VC y de VirtuaNES/Snes9x (bordes, paletas, filtro...).
+    pub vc: crate::vc::VcOptions,
+    /// Imagen de la pantalla inferior (320×240) para los forwarders.
+    pub bottom_image: Option<RgbaImage>,
+    /// BIOS del Famicom Disk System (`disksys.rom`) para RetroArch y VirtuaNES.
+    pub fds_bios: Option<Vec<u8>>,
+    /// Efecto fantasma de la VC de GBA (0 = como NSUI por defecto).
+    pub gba_ghosting: u8,
 }
 
 impl Project {
@@ -85,7 +93,22 @@ impl Project {
             gba_save_index: 0,
             gba_color: ColorConfig::Original,
             gba_bios: None,
+            vc: crate::vc::VcOptions { border: crate::vc::default_border(platform, platform.methods()[0].id), ..Default::default() },
+            bottom_image: None,
+            fds_bios: None,
+            gba_ghosting: 0,
         }
+    }
+
+    /// Cambia el método y pone el borde por defecto de NSUI para ese método.
+    pub fn set_method(&mut self, method: &str) {
+        self.method = method.to_string();
+        self.vc.border = crate::vc::default_border(self.platform, method);
+    }
+
+    /// `bottom.bin` ya convertido (imagen o binario importado).
+    pub fn bottom_bin(&self) -> Option<Vec<u8>> {
+        self.bottom_screen.clone().or_else(|| self.bottom_image.as_ref().map(crate::vc::bottom_bin))
     }
 
     pub fn method_info(&self) -> Result<&'static MethodInfo> {
@@ -144,14 +167,7 @@ pub fn export(p: &Project, assets: &Assets, gba_dbs: Option<&GbaDbs>) -> Result<
     if p.platform == Platform::Gba {
         return export_gba(p, m, assets, gba_dbs);
     }
-    match m.kind {
-        MethodKind::RetroArch => export_retroarch(p, m, assets),
-        MethodKind::VirtualConsole => Err(Error::Invalid(format!(
-            "{} con Virtual Console todavía no está en NSUI-Exp (llega en la siguiente pasada). Usa un forwarder de RetroArch.",
-            p.platform.name()
-        ))),
-        MethodKind::Homebrew => Err(Error::Invalid(format!("{} todavía no está en NSUI-Exp (llega en la siguiente pasada).", m.name))),
-    }
+    export_generic(p, m, assets)
 }
 
 fn export_gba(p: &Project, m: &MethodInfo, assets: &Assets, dbs: Option<&GbaDbs>) -> Result<Export> {
@@ -181,7 +197,8 @@ fn export_gba(p: &Project, m: &MethodInfo, assets: &Assets, dbs: Option<&GbaDbs>
     g.retroarch = p.retroarch.clone();
     g.core_options = p.core_options.clone();
     g.gba_bios = p.gba_bios.clone();
-    g.bottom_screen = p.bottom_screen.clone();
+    g.ghosting = p.gba_ghosting;
+    g.bottom_screen = p.bottom_bin();
     g.legacy_product_code = p.legacy_product_code;
     let owned;
     let dbs = match dbs {
@@ -195,11 +212,11 @@ fn export_gba(p: &Project, m: &MethodInfo, assets: &Assets, dbs: Option<&GbaDbs>
     Ok(Export { cia: out.cia, warnings: out.warnings, save_type: Some(format!("{:?}", out.cart.save_type)) })
 }
 
-fn export_retroarch(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export> {
+fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export> {
+    use crate::vc;
     let mut warnings = Vec::new();
     let icon = build_icon(p, assets)?;
     let banner = build_banner(p, assets)?;
-    let mut base = BaseCia::open(assets.get(m.base)?)?;
     let mut rom = p.rom.clone();
     for ips in &p.ips_patches {
         gba::apply_ips(&mut rom, ips)?;
@@ -208,32 +225,89 @@ fn export_retroarch(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Expo
         // NSUI fuerza el modo Game Boy clásico (bandera CGB del encabezado).
         rom[323] = 0;
     }
-    if rom.len() > 16 * 1024 * 1024 {
+    let vc_snes = p.platform == Platform::Snes && m.kind == MethodKind::VirtualConsole;
+    if vc_snes && rom.len() % 1024 == 512 {
+        rom.drain(..512);
+        warnings.push("Se quitó la cabecera de copiadora (512 bytes) de la ROM: la Virtual Console no la acepta.".into());
+    }
+    let base_name = if vc_snes { vc::snes::vc_base_name(&rom) } else { m.base };
+    let mut base = BaseCia::open(assets.get(base_name)?)?;
+    if rom.len() > 16 * 1024 * 1024 && m.kind != MethodKind::VirtualConsole {
         warnings.push(format!("ROM de {} MB: en una Old 3DS puede no caber en memoria.", rom.len() / (1024 * 1024)));
     }
     let ext = p.rom_ext.to_lowercase();
-    base.set_romfs_file(&format!("rom.{ext}"), rom);
-    if let Some(b) = &p.bottom_screen {
-        base.set_romfs_file("bottom.bin", b.clone());
-    }
+    let screen = (p.retroarch.screen_width, p.retroarch.screen_height);
     let internal = format!("{}_{}_{}", p.platform.id(), p.title_id.to_lowercase(), safe_game_name(&p.short_name));
-    let overscan = if p.platform.checks_overscan() { Some((p.overscan, p.platform.recommended())) } else { None };
-    let cfg = retroarch_cfg_ex(assets.text("retroarch_cfg")?, &p.retroarch, &internal, p.platform.pixel_perfect(), overscan);
-    base.set_romfs_file("retroarch.cfg", cfg.into_bytes());
-    base.set_romfs_file("internal_name.txt", internal.clone().into_bytes());
-    base.set_romfs_file("rom_path.txt", format!("romfs:/rom.{ext}").into_bytes());
-    let mut opts = if m.core_options.is_empty() && m.id == "quicknes" { String::new() } else { core_options_cfg(&p.core_options, m.core_options) };
-    let ov_prefix = match m.id {
-        "fceumm" => Some("fceumm"),
-        "nestopia" => Some("nestopia"),
-        "quicknes" => Some("quicknes"),
-        _ => None,
-    };
-    if let (Some(pre), true) = (ov_prefix, p.platform.checks_overscan()) {
-        let st = |b: bool| if p.overscan.enable && b { "enabled" } else { "disabled" };
-        opts.push_str(&format!("{pre}_overscan_h = \"{}\"\n{pre}_overscan_v = \"{}\"\n", st(p.overscan.horizontal), st(p.overscan.vertical)));
+    let bottom = p.bottom_bin();
+    match (p.platform, m.kind, m.id) {
+        (Platform::Gb | Platform::Gbc, MethodKind::VirtualConsole, _) => {
+            vc::gb::apply(&mut base, p.platform, m.id, &rom, &p.vc, screen, assets)?;
+        }
+        (Platform::Nes, MethodKind::VirtualConsole, _) => {
+            let (mame, cart) = (load_db(assets, "db_mame_nes"), load_db(assets, "db_cart_nes"));
+            vc::nes::apply_vc(&mut base, m.id, &rom, &p.vc, &p.overscan, screen, assets, (mame.as_ref(), cart.as_ref()))?;
+            let famicom = matches!(p.banner.style, crate::banner::styles::BannerStyle::Famicom3d | crate::banner::styles::BannerStyle::FamicomDisk3d);
+            if m.id == "vc" && famicom && p.imported_banner.is_none() {
+                vc::nes::patch_code_bclim(&mut base, false)?;
+            }
+        }
+        (Platform::Fds, MethodKind::VirtualConsole, _) => {
+            let mut data = assets.get("rom_bin_fds_qd")?.to_vec();
+            data.extend_from_slice(&vc::fds::fds_to_qd(&rom)?);
+            base.set_romfs_file("rom/rom.bin", data);
+            if let Some(pt) = &p.vc.vc_patch {
+                base.set_romfs_file("rom.bin.patch", pt.clone());
+            }
+            let cfg = vc::nes::config_ini(assets.text("config_ini_nes_vc_new")?, p.vc.dark_filter, &p.overscan, screen.0, screen.1);
+            base.set_romfs_file("config.ini", cfg.into_bytes());
+            vc::nes::patch_ctrl_layout(&mut base, screen.0)?;
+            vc::nes::patch_code_bclim(&mut base, false)?;
+        }
+        (Platform::Snes, MethodKind::VirtualConsole, _) => {
+            vc::snes::apply_vc(&mut base, &rom, &p.vc, assets)?;
+        }
+        (Platform::Nes | Platform::Fds, MethodKind::Homebrew, "virtuanes") => {
+            vc::nes::apply_virtuanes(
+                &mut base, &rom, &ext, &internal, &p.core_options, &p.retroarch.mapping, p.retroarch.auto_save_and_load, screen, &p.overscan, &p.vc, assets,
+            )?;
+        }
+        (Platform::Snes, MethodKind::Homebrew, "snes9x_3ds") => {
+            vc::snes::apply_snes9x(&mut base, &rom, &ext, &internal, &p.core_options, &p.retroarch.mapping, p.retroarch.auto_save_and_load, screen, &p.vc, assets)?;
+        }
+        (_, MethodKind::RetroArch, _) => {
+            base.set_romfs_file(&format!("rom.{ext}"), rom.clone());
+            let overscan = if p.platform.checks_overscan() { Some((p.overscan, p.platform.recommended())) } else { None };
+            let cfg = retroarch_cfg_ex(assets.text("retroarch_cfg")?, &p.retroarch, &internal, p.platform.pixel_perfect(), overscan);
+            base.set_romfs_file("retroarch.cfg", cfg.into_bytes());
+            base.set_romfs_file("internal_name.txt", internal.clone().into_bytes());
+            base.set_romfs_file("rom_path.txt", format!("romfs:/rom.{ext}").into_bytes());
+            let mut opts = if m.core_options.is_empty() && m.id == "quicknes" { String::new() } else { core_options_cfg(&p.core_options, m.core_options) };
+            let ov_prefix = match m.id {
+                "fceumm" => Some("fceumm"),
+                "nestopia" => Some("nestopia"),
+                "quicknes" => Some("quicknes"),
+                _ => None,
+            };
+            if let (Some(pre), true) = (ov_prefix, p.platform.checks_overscan()) {
+                let st = |b: bool| if p.overscan.enable && b { "enabled" } else { "disabled" };
+                opts.push_str(&format!("{pre}_overscan_h = \"{}\"\n{pre}_overscan_v = \"{}\"\n", st(p.overscan.horizontal), st(p.overscan.vertical)));
+            }
+            base.set_romfs_file("retroarch-core-options.cfg", opts.into_bytes());
+        }
+        _ => return Err(Error::Invalid(format!("Método «{}» no disponible para {}.", m.name, p.platform.name()))),
     }
-    base.set_romfs_file("retroarch-core-options.cfg", opts.into_bytes());
+    // Pantalla inferior: forwarders de RetroArch, VirtuaNES y Snes9x.
+    if m.kind != MethodKind::VirtualConsole {
+        if let Some(b) = bottom {
+            base.set_romfs_file("bottom.bin", b);
+        }
+    }
+    if p.platform == Platform::Fds && m.kind != MethodKind::VirtualConsole {
+        match &p.fds_bios {
+            Some(b) => base.set_romfs_file("disksys.rom", b.clone()),
+            None => warnings.push("Sin BIOS del Famicom Disk System (disksys.rom): el emulador no podrá arrancar el disco. Agrégala en las opciones.".into()),
+        }
+    }
     base.set_exefs("icon", icon)?;
     base.set_exefs("banner", banner)?;
     base.set_title_id(&p.title_id)?;
@@ -241,9 +315,66 @@ fn export_retroarch(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Expo
     Ok(Export { cia: base.build(p.minor, p.micro)?, warnings, save_type: None })
 }
 
+fn load_db(assets: &Assets, name: &str) -> Option<crate::db::XmlDb> {
+    assets.text(name).ok().map(crate::db::XmlDb::parse)
+}
+
 /// ¿El método ya está implementado en NSUI-Exp?
-pub fn method_ready(p: Platform, m: &MethodInfo) -> bool {
-    p == Platform::Gba || m.kind == MethodKind::RetroArch
+pub fn method_ready(_p: Platform, _m: &MethodInfo) -> bool {
+    true
+}
+
+/// Recursos extra de un método (además de su base): (nombre, obligatorio).
+pub fn method_assets(p: Platform, method: &str) -> Vec<(&'static str, bool)> {
+    let mut v: Vec<(&'static str, bool)> = Vec::new();
+    match (p, method) {
+        (Platform::Gb, "vc" | "vc_linking" | "vc_alternative") => {
+            v.extend([("config_ini_gb_vc", true), ("bootstrap1_gb", true), ("bootstrap2_gb", true), ("border_none", true), ("face_cgb_gb", true)]);
+        }
+        (Platform::Gbc, "vc" | "vc_linking" | "vc_alternative") => {
+            v.extend([("config_ini_gb_vc", true), ("border_none", true), ("face_cgb_gbc", true), ("border_color_gbc", true), ("border_color_gbc_mask", true)]);
+        }
+        (Platform::Nes, "vc") => v.extend([("config_ini_nes_vc_new", true), ("db_cart_nes", false), ("db_mame_nes", false)]),
+        (Platform::Nes, "vc_alternative") => v.extend([("config_ini_nes_vc_old", true), ("db_cart_nes", false), ("db_mame_nes", false)]),
+        (Platform::Fds, "vc") => v.extend([("config_ini_nes_vc_new", true), ("rom_bin_fds_qd", true)]),
+        (Platform::Snes, "vc") => v.extend([
+            ("data_bin_header_snes", true),
+            ("data_bin_header_snes_cx4", true),
+            ("data_bin_header_snes_sdd1", true),
+            ("data_bin_footer_snes_sdd1", true),
+            ("base_cia_snes_vc_cx4", true),
+            ("base_cia_snes_vc_sdd1", true),
+        ]),
+        (Platform::Nes | Platform::Fds, "virtuanes") => v.extend([("template_virtuanes_3ds_cfg", true), ("template_virtuanes_rom_cfg", true)]),
+        (Platform::Snes, "snes9x_3ds") => v.extend([("template_snes9x_3ds_cfg", true), ("template_snes9x_3ds_rom_cfg", true)]),
+        _ => {}
+    }
+    for (b, _) in crate::vc::border_choices(p, method) {
+        if *b != "gbc_color" {
+            v.push((b, false));
+        }
+    }
+    for (_, n) in bottom_choices(p, method) {
+        v.push((n, false));
+    }
+    v
+}
+
+/// Pantallas inferiores de NSUI para el método: (idioma, recurso).
+pub fn bottom_choices(p: Platform, method: &str) -> Vec<(&'static str, &'static str)> {
+    const LANGS: [&str; 9] = ["en", "de", "es", "fr", "it", "ja", "nl", "pt", "ru"];
+    let set: Option<[&'static str; 9]> = match (p, method) {
+        (_, "virtuanes") => Some(["virtuanes_bottom_en", "virtuanes_bottom_de", "virtuanes_bottom_es", "virtuanes_bottom_fr", "virtuanes_bottom_it", "virtuanes_bottom_ja", "virtuanes_bottom_nl", "virtuanes_bottom_pt", "virtuanes_bottom_ru"]),
+        (_, "snes9x_3ds") => Some(["snes9x_bottom_en", "snes9x_bottom_de", "snes9x_bottom_es", "snes9x_bottom_fr", "snes9x_bottom_it", "snes9x_bottom_ja", "snes9x_bottom_nl", "snes9x_bottom_pt", "snes9x_bottom_ru"]),
+        _ if p.method(method).map(|m| m.kind == MethodKind::RetroArch).unwrap_or(false) => {
+            Some(["bottom_en", "bottom_de", "bottom_es", "bottom_fr", "bottom_it", "bottom_ja", "bottom_nl", "bottom_pt", "bottom_ru"])
+        }
+        _ => None,
+    };
+    match set {
+        Some(s) => LANGS.iter().copied().zip(s).collect(),
+        None => Vec::new(),
+    }
 }
 
 /// Recursos de una consola: (nombre, obligatorio).
@@ -263,6 +394,9 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
     add("icon_48_frame_sega", false);
     for m in p.methods() {
         add(m.base, method_ready(p, m));
+        for (n, req) in method_assets(p, m.id) {
+            add(n, req);
+        }
     }
     if p == Platform::Gba {
         for n in ["code_bin_footer_gba", "code_bin_gba_color_patch_original", "code_bin_gba_color_patch_dark1", "code_bin_gba_color_patch_dark2", "db_mame_gba", "db_savetype_gba"] {
@@ -311,4 +445,108 @@ pub fn game_meta(p: Platform, rom: &[u8], db: &crate::db::XmlDb) -> Option<crate
         }
     }
     None
+}
+
+/// Funciones que se pueden asignar a un botón de la 3DS: (id, nombre).
+pub fn mapping_functions(p: Platform, m: &MethodInfo) -> Vec<(&'static str, String)> {
+    let mut v: Vec<(&'static str, String)> = vec![("nul", "Nada".into())];
+    let pad = match p {
+        Platform::Nes => "NES",
+        Platform::Fds => "Famicom",
+        Platform::Snes => "SNES",
+        Platform::Gb => "Game Boy",
+        Platform::Gbc => "Game Boy Color",
+        Platform::Gba => "GBA",
+        Platform::Gen => "Mega Drive",
+    };
+    let mut buttons: Vec<(&'static str, &str)> = vec![
+        ("input_player1_up_", "Cruceta arriba"),
+        ("input_player1_down_", "Cruceta abajo"),
+        ("input_player1_left_", "Cruceta izquierda"),
+        ("input_player1_right_", "Cruceta derecha"),
+        ("input_player1_a_", "Botón A"),
+        ("input_player1_b_", "Botón B"),
+    ];
+    match p {
+        Platform::Snes => buttons.extend([("input_player1_x_", "Botón X"), ("input_player1_y_", "Botón Y"), ("input_player1_l_", "Botón L"), ("input_player1_r_", "Botón R")]),
+        Platform::Gba | Platform::Fds => buttons.extend([("input_player1_l_", "Botón L"), ("input_player1_r_", "Botón R")]),
+        Platform::Gen => buttons.extend([
+            ("input_player1_y_", "Botón A"),
+            ("input_player1_a_", "Botón C"),
+            ("input_player1_l_", "Botón X"),
+            ("input_player1_x_", "Botón Y"),
+            ("input_player1_r_", "Botón Z"),
+            ("input_player1_select_", "Botón Mode"),
+        ]),
+        _ => {}
+    }
+    if p == Platform::Gen {
+        // En Mega Drive, B de RetroArch es el botón B y A es C.
+        buttons.retain(|(id, n)| !(*id == "input_player1_a_" && *n == "Botón A"));
+    }
+    buttons.push(("input_player1_start_", "Start"));
+    if p != Platform::Gen {
+        buttons.push(("input_player1_select_", "Select"));
+    }
+    for (id, n) in buttons {
+        v.push((id, format!("{pad} - {n}")));
+    }
+    match (m.kind, m.id) {
+        (MethodKind::RetroArch, _) => {
+            for (id, n) in [
+                ("input_toggle_fast_forward_", "Avance rápido (activar)"),
+                ("input_hold_fast_forward_", "Avance rápido (mantener)"),
+                ("input_load_state_", "Cargar estado"),
+                ("input_save_state_", "Guardar estado"),
+                ("input_exit_emulator_", "Salir del juego"),
+                ("input_rewind_", "Rebobinar"),
+                ("input_pause_toggle_", "Pausa"),
+                ("input_reset_", "Reiniciar juego"),
+                ("input_audio_mute_", "Silenciar"),
+                ("input_slowmotion_", "Cámara lenta"),
+                ("input_menu_toggle_", "Menú de RetroArch"),
+                ("input_player1_turbo_", "Turbo (mantener)"),
+                ("input_screenshot_", "Captura de pantalla"),
+            ] {
+                v.push((id, format!("RetroArch - {n}")));
+            }
+        }
+        (MethodKind::Homebrew, "virtuanes") => {
+            for (id, n) in [
+                ("ButtonMappingOpenEmulatorMenu", "Abrir menú"),
+                ("ButtonMappingDisableFramelimitHold", "Sin límite de velocidad (mantener)"),
+                ("ButtonMappingInsertCoin1", "Insertar moneda 1"),
+                ("ButtonMappingInsertCoin2", "Insertar moneda 2"),
+            ] {
+                v.push((id, format!("VirtuaNES - {n}")));
+            }
+        }
+        (MethodKind::Homebrew, "snes9x_3ds") => {
+            for (id, n) in [("ButtonMappingOpenEmulatorMenu_0", "Abrir menú"), ("ButtonMappingDisableFramelimitHold_0", "Sin límite de velocidad (mantener)")] {
+                v.push((id, format!("Snes9x - {n}")));
+            }
+        }
+        _ => {}
+    }
+    v
+}
+
+/// Botones de la 3DS en el orden de NSUI: (id, nombre).
+pub const BUTTONS_3DS: [(&str, &str); 22] = [
+    ("a", "A"), ("b", "B"), ("x", "X"), ("y", "Y"), ("l", "L"), ("r", "R"), ("zl", "ZL"), ("zr", "ZR"),
+    ("select", "Select"), ("start", "Start"), ("dpad_up", "Cruceta ↑"), ("dpad_down", "Cruceta ↓"),
+    ("dpad_left", "Cruceta ←"), ("dpad_right", "Cruceta →"), ("circle_up", "Circle Pad ↑"), ("circle_down", "Circle Pad ↓"),
+    ("circle_left", "Circle Pad ←"), ("circle_right", "Circle Pad →"), ("cstick_up", "C-Stick ↑"), ("cstick_down", "C-Stick ↓"),
+    ("cstick_left", "C-Stick ←"), ("cstick_right", "C-Stick →"),
+];
+
+/// Resoluciones que ofrece el método: (ancho, alto, nombre).
+pub fn screen_presets(p: Platform, m: &MethodInfo) -> Vec<(u32, u32, &'static str)> {
+    let (pw, ph) = p.pixel_perfect();
+    let (rw, rh) = p.recommended();
+    match (p, m.id) {
+        (Platform::Snes, "snes9x_3ds") => vec![(pw, ph, "Píxel perfecto"), (292, 224, "Recomendada"), (400, 240, "Pantalla completa")],
+        (_, "virtuanes") => vec![(pw, ph, "Píxel perfecto"), (rw, rh, "Recomendada"), (400, 240, "Pantalla completa")],
+        _ => vec![(pw, ph, "Píxel perfecto"), (rw, rh, "Recomendada")],
+    }
 }

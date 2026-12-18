@@ -67,10 +67,22 @@ impl BaseCia {
         }
     }
 
+    /// Contenido de un archivo del RomFS (ruta con "/").
+    pub fn romfs_file(&self, path: &str) -> Option<&[u8]> {
+        let path = path.trim_start_matches('/');
+        self.romfs.as_ref()?.iter().find(|(p, _)| p.trim_start_matches('/') == path).map(|(_, d)| d.as_slice())
+    }
+
+    /// Como [`romfs_file`], pero con error en español si falta.
+    pub fn need_romfs_file(&self, path: &str) -> Result<Vec<u8>> {
+        self.romfs_file(path).map(|d| d.to_vec()).ok_or_else(|| Error::Invalid(format!("la base no tiene «{path}» en el RomFS")))
+    }
+
     /// Agrega o reemplaza un archivo del RomFS (ruta con "/").
     pub fn set_romfs_file(&mut self, path: &str, data: Vec<u8>) {
         let files = self.romfs.get_or_insert_with(Vec::new);
-        match files.iter_mut().find(|(p, _)| p == path) {
+        let bare = path.trim_start_matches('/');
+        match files.iter_mut().find(|(p, _)| p.trim_start_matches('/') == bare) {
             Some(f) => f.1 = data,
             None => files.push((path.to_string(), data)),
         }

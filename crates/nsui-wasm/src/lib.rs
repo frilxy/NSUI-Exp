@@ -99,7 +99,8 @@ use nsui_core::gba::cart::{cart_info, game_meta as gba_meta, save_options};
 use nsui_core::gba::{ColorConfig, GbaDbs};
 use nsui_core::gfx::{load_image, RgbaImage};
 use nsui_core::icon::{compose_icon, IconFrame};
-use nsui_core::platform::{Platform, ALL};
+use nsui_core::platform::{MethodKind, Platform, ALL};
+use nsui_core::{core_options, vc};
 use nsui_core::retroarch::Overscan;
 use nsui_core::Assets;
 use serde::Deserialize;
@@ -141,6 +142,37 @@ struct Options {
     version_minor: u8,
     version_micro: u8,
     fix_product_code: Option<bool>,
+    // Opciones completas de NSUI
+    screen_w: Option<u32>,
+    screen_h: Option<u32>,
+    mapping: HashMap<String, String>,
+    core_options: HashMap<String, String>,
+    dark_filter: bool,
+    sound_multisample: u8,
+    /// "" = el de NSUI para el método, "none", nombre de recurso, "custom" o "gbc_color".
+    border: String,
+    border_color: String,
+    power_led: Option<bool>,
+    colorization: String,
+    palette_default: Vec<String>,
+    palette_alternative: Vec<String>,
+    palette_bg: Vec<String>,
+    palette_obj0: Vec<String>,
+    palette_obj1: Vec<String>,
+    snes_volume: Option<u8>,
+    clip_up: Option<u32>,
+    clip_down: Option<u32>,
+    clip_left: Option<u32>,
+    clip_right: Option<u32>,
+    /// "" = ninguna, nombre de recurso (`bottom_es`...) o "custom".
+    bottom: String,
+    ghosting: u8,
+    use_ips: Option<bool>,
+    use_vc_patch: Option<bool>,
+    use_gba_bios: Option<bool>,
+    use_fds_bios: Option<bool>,
+    use_icon_bin: bool,
+    use_banner_bin: bool,
 }
 
 fn hex_color(s: &str, def: [u8; 3]) -> [u8; 3] {
@@ -162,13 +194,16 @@ pub struct Engine {
     icon_image: Option<RgbaImage>,
     banner_image: Option<RgbaImage>,
     font: Option<Vec<u8>>,
+    /// Archivos del usuario: border, bottom, vc_patch, gba_bios, fds_bios, icon_bin, banner_bin.
+    files: HashMap<String, Vec<u8>>,
+    ips: Vec<Vec<u8>>,
 }
 
 #[wasm_bindgen]
 impl Engine {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Engine {
-        Engine { assets: Assets::new(), gba_dbs: None, dbs: HashMap::new(), icon_image: None, banner_image: None, font: None }
+        Engine { assets: Assets::new(), gba_dbs: None, dbs: HashMap::new(), icon_image: None, banner_image: None, font: None, files: HashMap::new(), ips: Vec::new() }
     }
 
     /// Agrega un recurso (nombre de archivo tal cual; `.png` opcional).
@@ -247,6 +282,127 @@ impl Engine {
     pub fn set_banner_image(&mut self, data: &[u8]) -> Result<(), JsError> {
         self.banner_image = if data.is_empty() { None } else { Some(load_image(data).map_err(js)?) };
         Ok(())
+    }
+
+    /// Guarda (o borra, con datos vacíos) un archivo del usuario: `border`, `bottom`,
+    /// `vc_patch`, `gba_bios`, `fds_bios`, `icon_bin` (SMDH) o `banner_bin`.
+    pub fn set_file(&mut self, kind: &str, data: &[u8]) -> Result<(), JsError> {
+        if data.is_empty() {
+            self.files.remove(kind);
+            return Ok(());
+        }
+        match kind {
+            "border" | "bottom" => {
+                load_image(data).map_err(js)?;
+            }
+            "gba_bios" if data.len() != 16384 => return Err(JsError::new("La BIOS de GBA debe medir 16 KB.")),
+            "fds_bios" if data.len() != 8192 => return Err(JsError::new("La BIOS del Famicom Disk System (disksys.rom) debe medir 8 KB.")),
+            _ => {}
+        }
+        self.files.insert(kind.to_string(), data.to_vec());
+        Ok(())
+    }
+
+    pub fn has_file(&self, kind: &str) -> bool {
+        self.files.contains_key(kind)
+    }
+
+    /// Parches IPS, en orden.
+    pub fn add_ips(&mut self, data: &[u8]) -> Result<(), JsError> {
+        if data.len() < 8 || &data[..5] != b"PATCH" {
+            return Err(JsError::new("No es un parche IPS (falta la marca PATCH)."));
+        }
+        self.ips.push(data.to_vec());
+        Ok(())
+    }
+
+    pub fn clear_ips(&mut self) {
+        self.ips.clear();
+    }
+
+    pub fn ips_count(&self) -> usize {
+        self.ips.len()
+    }
+
+    /// Todo lo que se puede configurar de un método (JSON).
+    pub fn method_options(platform_id: &str, method_id: &str) -> Result<String, JsError> {
+        let p = platform(platform_id)?;
+        let m = p.method(method_id).ok_or_else(|| JsError::new("método desconocido"))?;
+        let defaults: HashMap<String, String> = p.default_core_options().into_iter().collect();
+        let core: Vec<serde_json::Value> = m
+            .core_options
+            .iter()
+            .map(|k| {
+                let (label, values) = core_options::CORE_OPTIONS.iter().find(|(key, _, _)| key == k).map(|(_, l, v)| (*l, v.to_vec())).unwrap_or((k, vec![]));
+                serde_json::json!({ "key": k, "label": label, "values": values, "default": defaults.get(*k) })
+            })
+            .collect();
+        let borders: Vec<serde_json::Value> = vc::border_choices(p, m.id).iter().map(|(id, n)| serde_json::json!({ "id": id, "name": n })).collect();
+        let default_border = match vc::default_border(p, m.id) {
+            vc::Border::Asset(n) => n,
+            _ => "none".into(),
+        };
+        let bottoms: Vec<serde_json::Value> = console::bottom_choices(p, m.id).into_iter().map(|(l, id)| serde_json::json!({ "lang": l, "id": id })).collect();
+        let funcs: Vec<serde_json::Value> = console::mapping_functions(p, m).into_iter().map(|(id, n)| serde_json::json!({ "id": id, "name": n })).collect();
+        let buttons: Vec<serde_json::Value> = console::BUTTONS_3DS.iter().map(|(id, n)| serde_json::json!({ "id": id, "name": n })).collect();
+        let dm = p.default_mapping();
+        let default_mapping: serde_json::Map<String, serde_json::Value> = dm.named().iter().map(|(b, f)| (b.to_string(), serde_json::json!(f))).collect();
+        let screens: Vec<serde_json::Value> = console::screen_presets(p, m).into_iter().map(|(w, h, n)| serde_json::json!({ "w": w, "h": h, "name": n })).collect();
+        let vc = m.kind == MethodKind::VirtualConsole;
+        let homebrew = m.kind == MethodKind::Homebrew;
+        let ra = m.kind == MethodKind::RetroArch;
+        let gbvc = vc && matches!(p, Platform::Gb | Platform::Gbc);
+        let c = |c: vc::Rgb| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
+        let pal = |pl: &vc::Palette| { let mut v = vec![c(pl.lcd)]; v.extend(pl.colors.iter().map(|x| c(*x))); v };
+        let d = vc::VcOptions::default();
+        Ok(serde_json::json!({
+            "kind": format!("{:?}", m.kind),
+            "core_options": core,
+            "borders": borders,
+            "default_border": default_border,
+            "bottoms": bottoms,
+            "functions": funcs,
+            "buttons": buttons,
+            "default_mapping": default_mapping,
+            "screens": screens,
+            "features": {
+                "screen": p != Platform::Gba || ra,
+                "bilinear": ra,
+                "rewind": ra,
+                "autosave": ra || homebrew,
+                "dark_filter": vc && p != Platform::Snes,
+                "multisample": gbvc,
+                "power_led": gbvc,
+                "palettes": vc && p == Platform::Gb,
+                "gbc_border_color": vc && p == Platform::Gbc,
+                "border": gbvc || homebrew,
+                "overscan": p.checks_overscan() && !vc,
+                "clips": p.checks_overscan() && vc,
+                "snes_volume": vc && p == Platform::Snes,
+                "bottom": !vc,
+                "fds_bios": p == Platform::Fds && !vc,
+                "gba_bios": p == Platform::Gba && ra,
+                "gba_vc": p == Platform::Gba && vc,
+                "vc_patch": vc && p != Platform::Gba && p != Platform::Snes,
+                "mapping": !vc,
+                "ips": true,
+            },
+            "palettes": {
+                "default": pal(&d.default_palette), "alternative": pal(&d.alternative_palette),
+                "bg": d.bg_palette.iter().map(|x| c(*x)).collect::<Vec<_>>(),
+                "obj0": d.obj0_palette.iter().map(|x| c(*x)).collect::<Vec<_>>(),
+                "obj1": d.obj1_palette.iter().map(|x| c(*x)).collect::<Vec<_>>(),
+            },
+            "gbc_border_color": c(vc::GBC_DEFAULT_BORDER_COLOR),
+        })
+        .to_string())
+    }
+
+    /// Vista previa de un borde de NSUI o del propio (RGBA de 400×240).
+    pub fn preview_border(&self, options: &str) -> Result<Vec<u8>, JsError> {
+        let o: Options = serde_json::from_str(options).map_err(js)?;
+        let p = self.project(Vec::new(), &o)?;
+        Ok(p.vc.border_image(&self.assets).map_err(js)?.map(|i| i.into_raw()).unwrap_or_default())
     }
 
     pub fn set_footer_font(&mut self, data: &[u8]) {
@@ -346,8 +502,100 @@ impl Engine {
         pr.retroarch.bilinear_filter = o.bilinear.unwrap_or(true);
         pr.retroarch.rewind = o.rewind;
         pr.retroarch.auto_save_and_load = o.autosave.unwrap_or(true);
-        pr.overscan = Overscan { enable: o.overscan, horizontal: o.overscan_h, vertical: o.overscan_v, stretch_to_fill: o.overscan_stretch };
+        let d = Overscan::default();
+        pr.overscan = Overscan {
+            enable: o.overscan,
+            horizontal: o.overscan_h,
+            vertical: o.overscan_v,
+            stretch_to_fill: o.overscan_stretch,
+            clip_up: o.clip_up.unwrap_or(d.clip_up).min(64),
+            clip_down: o.clip_down.unwrap_or(d.clip_down).min(64),
+            clip_left: o.clip_left.unwrap_or(d.clip_left).min(64),
+            clip_right: o.clip_right.unwrap_or(d.clip_right).min(64),
+        };
         pr.legacy_product_code = !o.fix_product_code.unwrap_or(true);
+        pr.set_method(&pr.method.clone());
+        if let (Some(w), Some(h)) = (o.screen_w, o.screen_h) {
+            pr.retroarch.screen_width = w.clamp(16, 400);
+            pr.retroarch.screen_height = h.clamp(16, 240);
+        }
+        for (b, f) in &o.mapping {
+            pr.retroarch.mapping.set(b, f);
+        }
+        for (k, v) in &o.core_options {
+            match pr.core_options.iter_mut().find(|(key, _)| key == k) {
+                Some(e) => e.1 = v.clone(),
+                None => pr.core_options.push((k.clone(), v.clone())),
+            }
+        }
+        let vco = &mut pr.vc;
+        vco.dark_filter = o.dark_filter;
+        vco.sound_multisample = o.sound_multisample.min(4);
+        vco.gbc_border_color = hex_color(&o.border_color, vc::GBC_DEFAULT_BORDER_COLOR);
+        match o.border.as_str() {
+            "" => {}
+            "none" => vco.border = vc::Border::None,
+            "custom" => {
+                vco.border = match self.files.get("border") {
+                    Some(b) => vc::Border::Image(load_image(b).map_err(js)?),
+                    None => vc::Border::None,
+                }
+            }
+            n => vco.border = vc::Border::Asset(n.to_string()),
+        }
+        if let Some(l) = o.power_led {
+            vco.show_power_led = l;
+        }
+        vco.colorization = match o.colorization.as_str() {
+            "bootstrap1" => vc::Colorization::Bootstrap1,
+            "bootstrap2" => vc::Colorization::Bootstrap2,
+            _ => vc::Colorization::Old,
+        };
+        let four = |v: &[String], def: [vc::Rgb; 4]| -> [vc::Rgb; 4] {
+            let mut out = def;
+            for (i, s) in v.iter().take(4).enumerate() {
+                out[i] = hex_color(s, def[i]);
+            }
+            out
+        };
+        let five = |v: &[String], def: vc::Palette| -> vc::Palette {
+            if v.is_empty() {
+                return def;
+            }
+            vc::Palette { lcd: hex_color(&v[0], def.lcd), colors: four(&v[1..], def.colors) }
+        };
+        vco.default_palette = five(&o.palette_default, vco.default_palette);
+        vco.alternative_palette = five(&o.palette_alternative, vco.alternative_palette);
+        vco.bg_palette = four(&o.palette_bg, vco.bg_palette);
+        vco.obj0_palette = four(&o.palette_obj0, vco.obj0_palette);
+        vco.obj1_palette = four(&o.palette_obj1, vco.obj1_palette);
+        if let Some(v) = o.snes_volume {
+            vco.snes_volume = v;
+        }
+        if o.use_vc_patch.unwrap_or(true) {
+            vco.vc_patch = self.files.get("vc_patch").cloned();
+        }
+        pr.bottom_image = match o.bottom.as_str() {
+            "" | "none" => None,
+            "custom" => self.files.get("bottom").map(|b| load_image(b)).transpose().map_err(js)?,
+            n => Some(nsui_core::gfx::asset_image(&self.assets, n).map_err(js)?),
+        };
+        pr.gba_ghosting = o.ghosting;
+        if o.use_ips.unwrap_or(true) {
+            pr.ips_patches = self.ips.clone();
+        }
+        if o.use_gba_bios.unwrap_or(true) {
+            pr.gba_bios = self.files.get("gba_bios").cloned();
+        }
+        if o.use_fds_bios.unwrap_or(true) {
+            pr.fds_bios = self.files.get("fds_bios").cloned();
+        }
+        if o.use_icon_bin {
+            pr.imported_icon = self.files.get("icon_bin").cloned();
+        }
+        if o.use_banner_bin {
+            pr.imported_banner = self.files.get("banner_bin").cloned();
+        }
         Ok(pr)
     }
 

@@ -53,6 +53,16 @@ pub fn encode_rgba8(rgba: &[u8], w: usize, h: usize) -> Vec<u8> {
     out
 }
 
+/// RGB8 de NSUI (bytes B, G, R).
+pub fn encode_rgb8(rgba: &[u8], w: usize, h: usize) -> Vec<u8> {
+    let mut out = vec![0u8; w * h * 3];
+    for_each_tile(w, h, |t, i, x, y| {
+        let [r, g, b, _] = px(rgba, w, x, y);
+        out[t * 192 + i * 3..t * 192 + i * 3 + 3].copy_from_slice(&[b, g, r]);
+    });
+    out
+}
+
 /// LA8 de NSUI: alfa y luminancia = (R+G+B)/3 (división entera).
 pub fn encode_la8(rgba: &[u8], w: usize, h: usize) -> Vec<u8> {
     let mut out = vec![0u8; w * h * 2];

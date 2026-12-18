@@ -28,9 +28,17 @@ export class Engine {
    */
   static is_known_asset(name: string): boolean;
   /**
+   * Todo lo que se puede configurar de un método (JSON).
+   */
+  static method_options(platform_id: string, method_id: string): string;
+  /**
    * [ancho u32][alto u32][textura RGBA][pie 256×64 RGBA].
    */
   preview_banner(options: string): Uint8Array;
+  /**
+   * Vista previa de un borde de NSUI o del propio (RGBA de 400×240).
+   */
+  preview_border(options: string): Uint8Array;
   set_icon_image(data: Uint8Array): void;
   set_footer_font(data: Uint8Array): void;
   set_banner_image(data: Uint8Array): void;
@@ -41,18 +49,30 @@ export class Engine {
    */
   export(rom: Uint8Array, options: string): Uint8Array;
   /**
+   * Parches IPS, en orden.
+   */
+  add_ips(data: Uint8Array): void;
+  /**
    * Recursos obligatorios que faltan (JSON: lista de nombres).
    */
   missing(platform_id: string): string;
+  has_file(kind: string): boolean;
   /**
    * Lo que se sabe de la ROM (JSON).
    */
   rom_info(platform_id: string, rom: Uint8Array): string;
   /**
+   * Guarda (o borra, con datos vacíos) un archivo del usuario: `border`, `bottom`,
+   * `vc_patch`, `gba_bios`, `fds_bios`, `icon_bin` (SMDH) o `banner_bin`.
+   */
+  set_file(kind: string, data: Uint8Array): void;
+  /**
    * Agrega un recurso (nombre de archivo tal cual; `.png` opcional).
    */
   add_asset(name: string, data: Uint8Array): void;
+  clear_ips(): void;
   has_asset(name: string): boolean;
+  ips_count(): number;
   /**
    * Consolas, métodos y estilos (JSON).
    */
@@ -66,19 +86,26 @@ export interface InitOutput {
   readonly __wbg_engine_free: (a: number, b: number) => void;
   readonly cia_icon_rgba: (a: number, b: number, c: number) => void;
   readonly engine_add_asset: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly engine_add_ips: (a: number, b: number, c: number, d: number) => void;
   readonly engine_asset_list: (a: number, b: number, c: number, d: number) => void;
+  readonly engine_clear_ips: (a: number) => void;
   readonly engine_export: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_has_asset: (a: number, b: number, c: number) => number;
+  readonly engine_has_file: (a: number, b: number, c: number) => number;
+  readonly engine_ips_count: (a: number) => number;
   readonly engine_is_known_asset: (a: number, b: number) => number;
   readonly engine_last_report: (a: number, b: number) => void;
+  readonly engine_method_options: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly engine_missing: (a: number, b: number, c: number, d: number) => void;
   readonly engine_new: () => number;
   readonly engine_platform_for_extension: (a: number, b: number, c: number) => void;
   readonly engine_platforms: (a: number) => void;
   readonly engine_preview_banner: (a: number, b: number, c: number, d: number) => void;
+  readonly engine_preview_border: (a: number, b: number, c: number, d: number) => void;
   readonly engine_preview_icon: (a: number, b: number, c: number, d: number) => void;
   readonly engine_rom_info: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_set_banner_image: (a: number, b: number, c: number, d: number) => void;
+  readonly engine_set_file: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_set_footer_font: (a: number, b: number, c: number) => void;
   readonly engine_set_icon_image: (a: number, b: number, c: number, d: number) => void;
   readonly engine_version: (a: number) => void;

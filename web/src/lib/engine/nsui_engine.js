@@ -299,6 +299,40 @@ export class Engine {
         return ret !== 0;
     }
     /**
+     * Todo lo que se puede configurar de un método (JSON).
+     * @param {string} platform_id
+     * @param {string} method_id
+     * @returns {string}
+     */
+    static method_options(platform_id, method_id) {
+        let deferred4_0;
+        let deferred4_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(platform_id, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(method_id, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.engine_method_options(retptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr3 = r0;
+            var len3 = r1;
+            if (r3) {
+                ptr3 = 0; len3 = 0;
+                throw takeObject(r2);
+            }
+            deferred4_0 = ptr3;
+            deferred4_1 = len3;
+            return getStringFromWasm0(ptr3, len3);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export_0(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
      * [ancho u32][alto u32][textura RGBA][pie 256×64 RGBA].
      * @param {string} options
      * @returns {Uint8Array}
@@ -309,6 +343,31 @@ export class Engine {
             const ptr0 = passStringToWasm0(options, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
             const len0 = WASM_VECTOR_LEN;
             wasm.engine_preview_banner(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export_0(r0, r1 * 1, 1);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Vista previa de un borde de NSUI o del propio (RGBA de 400×240).
+     * @param {string} options
+     * @returns {Uint8Array}
+     */
+    preview_border(options) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(options, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.engine_preview_border(retptr, this.__wbg_ptr, ptr0, len0);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -424,6 +483,25 @@ export class Engine {
         }
     }
     /**
+     * Parches IPS, en orden.
+     * @param {Uint8Array} data
+     */
+    add_ips(data) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_export_1);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.engine_add_ips(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Recursos obligatorios que faltan (JSON: lista de nombres).
      * @param {string} platform_id
      * @returns {string}
@@ -453,6 +531,16 @@ export class Engine {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export_0(deferred3_0, deferred3_1, 1);
         }
+    }
+    /**
+     * @param {string} kind
+     * @returns {boolean}
+     */
+    has_file(kind) {
+        const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.engine_has_file(this.__wbg_ptr, ptr0, len0);
+        return ret !== 0;
     }
     /**
      * Lo que se sabe de la ROM (JSON).
@@ -489,6 +577,29 @@ export class Engine {
         }
     }
     /**
+     * Guarda (o borra, con datos vacíos) un archivo del usuario: `border`, `bottom`,
+     * `vc_patch`, `gba_bios`, `fds_bios`, `icon_bin` (SMDH) o `banner_bin`.
+     * @param {string} kind
+     * @param {Uint8Array} data
+     */
+    set_file(kind, data) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArray8ToWasm0(data, wasm.__wbindgen_export_1);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.engine_set_file(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Agrega un recurso (nombre de archivo tal cual; `.png` opcional).
      * @param {string} name
      * @param {Uint8Array} data
@@ -500,6 +611,9 @@ export class Engine {
         const len1 = WASM_VECTOR_LEN;
         wasm.engine_add_asset(this.__wbg_ptr, ptr0, len0, ptr1, len1);
     }
+    clear_ips() {
+        wasm.engine_clear_ips(this.__wbg_ptr);
+    }
     /**
      * @param {string} name
      * @returns {boolean}
@@ -509,6 +623,13 @@ export class Engine {
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.engine_has_asset(this.__wbg_ptr, ptr0, len0);
         return ret !== 0;
+    }
+    /**
+     * @returns {number}
+     */
+    ips_count() {
+        const ret = wasm.engine_ips_count(this.__wbg_ptr);
+        return ret >>> 0;
     }
     /**
      * Consolas, métodos y estilos (JSON).

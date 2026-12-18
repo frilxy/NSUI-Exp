@@ -55,6 +55,62 @@ impl Mapping {
         }
     }
 
+    /// (botón, función) en el orden de las propiedades de `Mapping3DS`.
+    pub fn named(&self) -> [(&'static str, &str); 22] {
+        [
+            ("b", self.b.as_str()), ("y", &self.y), ("select", &self.select), ("start", &self.start),
+            ("dpad_up", &self.dpad_up), ("dpad_down", &self.dpad_down), ("dpad_left", &self.dpad_left), ("dpad_right", &self.dpad_right),
+            ("a", &self.a), ("x", &self.x), ("l", &self.l), ("r", &self.r), ("zl", &self.zl), ("zr", &self.zr),
+            ("circle_up", &self.circle_up), ("circle_down", &self.circle_down), ("circle_left", &self.circle_left), ("circle_right", &self.circle_right),
+            ("cstick_up", &self.cstick_up), ("cstick_down", &self.cstick_down), ("cstick_left", &self.cstick_left), ("cstick_right", &self.cstick_right),
+        ]
+    }
+
+    /// Valor de un botón por nombre (`a`, `dpad_up`, ...).
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.named().into_iter().find(|(n, _)| *n == name).map(|(_, v)| v)
+    }
+
+    /// Cambia un botón por nombre. Devuelve `false` si el nombre no existe.
+    pub fn set(&mut self, name: &str, value: &str) -> bool {
+        let f = match name {
+            "b" => &mut self.b, "y" => &mut self.y, "select" => &mut self.select, "start" => &mut self.start,
+            "dpad_up" => &mut self.dpad_up, "dpad_down" => &mut self.dpad_down, "dpad_left" => &mut self.dpad_left, "dpad_right" => &mut self.dpad_right,
+            "a" => &mut self.a, "x" => &mut self.x, "l" => &mut self.l, "r" => &mut self.r, "zl" => &mut self.zl, "zr" => &mut self.zr,
+            "circle_up" => &mut self.circle_up, "circle_down" => &mut self.circle_down, "circle_left" => &mut self.circle_left, "circle_right" => &mut self.circle_right,
+            "cstick_up" => &mut self.cstick_up, "cstick_down" => &mut self.cstick_down, "cstick_left" => &mut self.cstick_left, "cstick_right" => &mut self.cstick_right,
+            _ => return false,
+        };
+        *f = value.to_string();
+        true
+    }
+
+    /// `Mapping3DS.RemoveInvalidMappingsForVirtuaNES` / `...ForSnes9x`.
+    pub fn keep_only(&self, valid: &[&str]) -> Self {
+        let mut m = self.clone();
+        for (n, v) in self.named() {
+            if v != NUL && !valid.contains(&v) {
+                m.set(n, NUL);
+            }
+        }
+        m
+    }
+
+    pub fn for_virtuanes(&self) -> Self {
+        let mut v: Vec<&str> = vec!["input_player1_a_", "input_player1_b_", "input_player1_select_", "input_player1_start_"];
+        v.extend(VIRTUANES_FUNCTIONS);
+        self.keep_only(&v)
+    }
+
+    pub fn for_snes9x(&self) -> Self {
+        let mut v: Vec<&str> = ["a", "b", "x", "y", "l", "r", "select", "start"].iter().map(|b| match *b {
+            "a" => "input_player1_a_", "b" => "input_player1_b_", "x" => "input_player1_x_", "y" => "input_player1_y_",
+            "l" => "input_player1_l_", "r" => "input_player1_r_", "select" => "input_player1_select_", _ => "input_player1_start_",
+        }).collect();
+        v.extend(SNES9X_FUNCTIONS);
+        self.keep_only(&v)
+    }
+
     /// Botones (sufijo `btn`, valor) y ejes (sufijo `axis`, valor), en el orden de NSUI.
     fn entries(&self) -> [(&str, &str, &str); 22] {
         [
@@ -81,12 +137,24 @@ pub struct RetroArchOptions {
 }
 
 /// Recorte del overscan (NES/FDS).
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct Overscan {
     pub enable: bool,
     pub horizontal: bool,
     pub vertical: bool,
     pub stretch_to_fill: bool,
+    /// Píxeles que recorta la VC (`ClipUp`/`ClipDown`/`ClipLeft`/`ClipRight`).
+    pub clip_up: u32,
+    pub clip_down: u32,
+    pub clip_left: u32,
+    pub clip_right: u32,
+}
+
+impl Default for Overscan {
+    /// Valores de NSUI (`new OverscanCropInfo()`).
+    fn default() -> Self {
+        Self { enable: false, horizontal: false, vertical: true, stretch_to_fill: false, clip_up: 8, clip_down: 8, clip_left: 0, clip_right: 0 }
+    }
 }
 
 /// Genera `retroarch.cfg` a partir de la plantilla de NSUI.

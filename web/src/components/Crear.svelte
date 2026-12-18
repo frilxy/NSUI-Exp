@@ -3,6 +3,7 @@
   import { estado, obtenerMotor, consola, consolas, consolaPorExtension, faltanDe, asegurarRecursos } from '../lib/motor.svelte.js';
   import { buscarMiniatura } from '../lib/miniaturas.js';
   import { tam, sinParentesis, descargar, nombreArchivo } from '../lib/util.js';
+  import Opciones from './Opciones.svelte';
 
   let { irARecursos } = $props();
 
@@ -36,6 +37,32 @@
     pixel_perfect: false, bilinear: true, rewind: false, autosave: true,
     overscan: false, overscan_h: true, overscan_v: true, overscan_stretch: false,
     hide_activity: false, version_minor: 0, version_micro: 0,
+    screen_w: 0, screen_h: 0, mapping: {}, core_options: {},
+    dark_filter: false, sound_multisample: 0, border: '', border_color: '#4b1565', power_led: true,
+    colorization: 'old', palette_default: [], palette_alternative: [], palette_bg: [], palette_obj0: [], palette_obj1: [],
+    snes_volume: 100, clip_up: 8, clip_down: 8, clip_left: 0, clip_right: 0, bottom: '', ghosting: 0,
+    use_icon_bin: false, use_banner_bin: false,
+  });
+
+  // Opciones del método (lo que se puede configurar y sus valores de NSUI).
+  const mo = $derived(motor && o.platform && o.method ? JSON.parse(motor.constructor.method_options(o.platform, o.method)) : null);
+  let metodoAnterior = '';
+  $effect(() => {
+    const clave = o.platform + '/' + o.method;
+    if (!mo || clave === metodoAnterior) return;
+    metodoAnterior = clave;
+    untrack(() => {
+      const pantalla = o.platform === 'gba' ? mo.screens[1] ?? mo.screens[0] : mo.screens[0];
+      Object.assign(o, {
+        screen_w: pantalla.w, screen_h: pantalla.h,
+        mapping: { ...mo.default_mapping },
+        core_options: Object.fromEntries(mo.core_options.map((c) => [c.key, c.default ?? c.values[0]])),
+        border: '', bottom: '', overscan: false, overscan_h: false, overscan_v: true, overscan_stretch: false,
+        palette_default: [...mo.palettes.default], palette_alternative: [...mo.palettes.alternative],
+        palette_bg: [...mo.palettes.bg], palette_obj0: [...mo.palettes.obj0], palette_obj1: [...mo.palettes.obj1],
+        border_color: mo.gbc_border_color,
+      });
+    });
   });
 
   let cIcono = $state(), cCara = $state(), cPie = $state();
@@ -233,7 +260,7 @@
         <label class:sel={o.method === m.id} class:apagado={!m.ready}>
           <input type="radio" bind:group={o.method} value={m.id} disabled={!m.ready || (plat.id === 'gba' && m.id === 'vc' && mb > 32)} />
           <b>{m.name}</b>
-          <span>{m.ready ? m.note || ' ' : 'Pendiente: llega en la siguiente actualización.'}</span>
+          <span>{m.note || ' '}</span>
         </label>
       {/each}
     </div>
@@ -257,25 +284,11 @@
             <option value="dark1">Más oscuros 1</option>
             <option value="dark2">Más oscuros 2</option>
           </select></label>
-      {:else if metodo?.kind === 'RetroArch'}
-        <label>Pantalla
-          <select bind:value={o.pixel_perfect}>
-            <option value={true}>Píxel perfecto ({plat.pixel_perfect.join('×')})</option>
-            <option value={false}>Recomendada ({plat.recommended.join('×')})</option>
-          </select></label>
-        <label class="check"><input type="checkbox" bind:checked={o.bilinear} /> Filtro bilineal</label>
-        <label class="check"><input type="checkbox" bind:checked={o.autosave} /> Guardado y carga automáticos</label>
-        <label class="check"><input type="checkbox" bind:checked={o.rewind} /> Rebobinar (usa más memoria)</label>
-        {#if plat.overscan}
-          <label class="check"><input type="checkbox" bind:checked={o.overscan} /> Recortar el overscan</label>
-          {#if o.overscan}
-            <label class="check"><input type="checkbox" bind:checked={o.overscan_h} /> Horizontal</label>
-            <label class="check"><input type="checkbox" bind:checked={o.overscan_v} /> Vertical</label>
-          {/if}
-        {/if}
       {/if}
     </div>
   </section>
+
+  <Opciones bind:o {plat} {motor} {mo} />
 
   <section class="card">
     <h3>Ícono y banner</h3>

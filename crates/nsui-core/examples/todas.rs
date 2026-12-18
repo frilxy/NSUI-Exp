@@ -3,10 +3,54 @@
 //!   NSUI_ASSETS_DIR=... cargo run --release -p nsui-core --example todas -- /tmp/salida
 use nsui_core::banner::styles::{self, BannerSpec};
 use nsui_core::console::{export, Project};
-use nsui_core::platform::{MethodKind, ALL};
+use nsui_core::platform::{Platform, ALL};
 use nsui_core::Assets;
 use nsui_formats::{cia::Cia, exefs::ExeFs, lz11::decompress_lz11, ncch::Ncch, romfs};
 use std::{env, fs, path::PathBuf, time::Instant};
+
+/// ROM mínima válida para cada consola (la VC revisa cabeceras).
+fn rom_de_prueba(p: Platform) -> Vec<u8> {
+    let ruido = |n: usize| -> Vec<u8> { (0..n as u32).map(|i| (i * 31 % 251) as u8).collect() };
+    match p {
+        Platform::Nes => {
+            let mut r = b"NES\x1a\x02\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00".to_vec();
+            r.extend(ruido(32 * 1024 + 8 * 1024));
+            r
+        }
+        Platform::Fds => {
+            let mut lado = vec![1u8];
+            lado.extend_from_slice(b"*NINTENDO-HVC*");
+            lado.extend(vec![0u8; 41]);
+            lado.extend([2, 1]);
+            lado.extend([3, 0, 0]);
+            lado.extend_from_slice(b"KYODAKU-");
+            lado.extend([0x00, 0x28, 0xE0, 0x00, 2, 4]);
+            lado.extend(ruido(224));
+            lado.resize(65500, 0);
+            let mut r = b"FDS\x1a\x01".to_vec();
+            r.extend(vec![0u8; 11]);
+            r.extend(lado);
+            r
+        }
+        Platform::Snes => {
+            let mut r = ruido(512 * 1024);
+            let h = 0x7FC0;
+            r[h..h + 21].copy_from_slice(b"PRUEBA NSUI-EXP      ");
+            r[h + 21] = 0x20; // LoROM
+            r[h + 22] = 0x02;
+            r[h + 23] = 0x09;
+            r[h + 24] = 0x03;
+            r[h + 25] = 0x01;
+            r[h + 26] = 0x33;
+            r[h + 28..h + 32].copy_from_slice(&[0xFF, 0xFF, 0x00, 0x00]);
+            r[h + 60] = 0x00;
+            r[h + 61] = 0x80;
+            r[0] = 0x78;
+            r
+        }
+        _ => ruido(512 * 1024),
+    }
+}
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let assets = Assets::from_dir(env::var("NSUI_ASSETS_DIR")?)?;
@@ -14,7 +58,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&out)?;
     let (mut ok, mut fallos) = (0, 0);
     for plat in ALL {
-        let rom: Vec<u8> = (0..512 * 1024u32).map(|i| (i * 31 % 251) as u8).collect();
+        let rom = rom_de_prueba(plat);
         for m in plat.methods() {
             let mut p = Project::new(plat, rom.clone());
             p.method = m.id.into();
@@ -25,6 +69,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let t = Instant::now();
             match export(&p, &assets, None) {
                 Ok(e) => {
+                    if env::var("NSUI_GUARDAR").is_ok() {
+                        fs::write(out.join(format!("{}_{}.cia", plat.id(), m.id)), &e.cia)?;
+                    }
+                    for w in &e.warnings {
+                        println!("     aviso: {w}");
+                    }
                     let cia = Cia::parse(&e.cia)?;
                     cia.verify_contents()?;
                     let ncch = Ncch::parse(cia.content(0)?)?;
@@ -37,9 +87,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     println!("OK   {:<5} {:<16} {:>6.1} MB {:>7.0?}  {}  ExeFS:{}  RomFS: {}", plat.id(), m.id, e.cia.len() as f64 / 1048576.0, t.elapsed(), pc,
                         ex.entries.len(), files.join(", "));
                     ok += 1;
-                }
-                Err(err) if m.kind != MethodKind::RetroArch && plat != nsui_core::platform::Platform::Gba => {
-                    println!("--   {:<5} {:<16} pendiente: {}", plat.id(), m.id, err.to_string().chars().take(60).collect::<String>());
                 }
                 Err(err) => {
                     println!("FALLA {:<5} {:<16} {err}", plat.id(), m.id);

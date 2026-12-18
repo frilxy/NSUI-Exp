@@ -1,0 +1,293 @@
+<script>
+  // Opciones del método elegido: las mismas que el «Editor de opciones de contenido»
+  // y el «Reasignador de botones» de NSUI, más los archivos extra (parches, BIOS...).
+  let { o = $bindable(), plat, motor, mo } = $props();
+
+  let cBorde = $state();
+  let mensaje = $state('');
+  let ips = $state(0);
+  let archivos = $state({});
+  let version = $state(0);
+
+  const f = $derived(mo?.features ?? {});
+
+  function cargar(tipo) {
+    return async (e) => {
+      const file = e.currentTarget.files?.[0];
+      e.currentTarget.value = '';
+      if (!file) return;
+      mensaje = '';
+      try {
+        const d = new Uint8Array(await file.arrayBuffer());
+        if (tipo === 'ips') {
+          motor.add_ips(d);
+          ips = motor.ips_count();
+        } else {
+          motor.set_file(tipo, d);
+          archivos = { ...archivos, [tipo]: file.name };
+          if (tipo === 'border') o.border = 'custom';
+          if (tipo === 'bottom') o.bottom = 'custom';
+          if (tipo === 'icon_bin') o.use_icon_bin = true;
+          if (tipo === 'banner_bin') o.use_banner_bin = true;
+        }
+        version++;
+      } catch (err) {
+        mensaje = String(err?.message ?? err);
+      }
+    };
+  }
+
+  function quitar(tipo) {
+    if (tipo === 'ips') {
+      motor.clear_ips();
+      ips = 0;
+    } else {
+      motor.set_file(tipo, new Uint8Array());
+      const { [tipo]: _, ...resto } = archivos;
+      archivos = resto;
+      if (tipo === 'border' && o.border === 'custom') o.border = '';
+      if (tipo === 'bottom' && o.bottom === 'custom') o.bottom = '';
+      if (tipo === 'icon_bin') o.use_icon_bin = false;
+      if (tipo === 'banner_bin') o.use_banner_bin = false;
+    }
+    version++;
+  }
+
+  // Vista previa del borde
+  $effect(() => {
+    const json = JSON.stringify(o);
+    const _ = version;
+    if (!cBorde || !motor || !f.border) return;
+    try {
+      const px = motor.preview_border(json);
+      const ctx = cBorde.getContext('2d');
+      ctx.clearRect(0, 0, 400, 240);
+      if (px.length === 400 * 240 * 4) ctx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), 400, 240), 0, 0);
+    } catch {
+      // el recurso del borde todavía no está
+    }
+  });
+
+  const idiomas = { en: 'Inglés', de: 'Alemán', es: 'Español', fr: 'Francés', it: 'Italiano', ja: 'Japonés', nl: 'Neerlandés', pt: 'Portugués', ru: 'Ruso' };
+  const pantalla = $derived(`${o.screen_w}x${o.screen_h}`);
+  function elegirPantalla(v) {
+    const [w, h] = v.split('x').map(Number);
+    o.screen_w = w;
+    o.screen_h = h;
+  }
+  const etiquetasPaleta = ['Fondo de pantalla', 'Color 0 (claro)', 'Color 1', 'Color 2', 'Color 3 (oscuro)'];
+</script>
+
+{#if mo}
+  <section class="card">
+    <h3>Opciones de {plat.methods.find((m) => m.id === o.method)?.name}</h3>
+    {#if mensaje}<p class="error">{mensaje}</p>{/if}
+
+    <div class="rejilla">
+      {#if f.screen}
+        <label>Pantalla
+          <select value={pantalla} onchange={(e) => elegirPantalla(e.currentTarget.value)}>
+            {#each mo.screens as s}<option value={`${s.w}x${s.h}`}>{s.name} ({s.w}×{s.h})</option>{/each}
+            {#if !mo.screens.some((s) => `${s.w}x${s.h}` === pantalla)}<option value={pantalla}>Personalizada ({pantalla})</option>{/if}
+          </select></label>
+        <label>Ancho × alto <small>personalizado</small>
+          <span class="fila"><input type="number" min="16" max="400" bind:value={o.screen_w} /> × <input type="number" min="16" max="240" bind:value={o.screen_h} /></span></label>
+      {/if}
+      {#if f.bilinear}<label class="check"><input type="checkbox" bind:checked={o.bilinear} /> Filtro bilineal</label>{/if}
+      {#if f.autosave}<label class="check"><input type="checkbox" bind:checked={o.autosave} /> Guardado y carga automáticos</label>{/if}
+      {#if f.rewind}<label class="check"><input type="checkbox" bind:checked={o.rewind} /> Rebobinar (usa más memoria)</label>{/if}
+      {#if f.dark_filter}<label class="check"><input type="checkbox" bind:checked={o.dark_filter} /> Filtro oscuro de la VC</label>{/if}
+      {#if f.power_led}<label class="check"><input type="checkbox" bind:checked={o.power_led} /> Mostrar el LED de encendido</label>{/if}
+      {#if f.multisample}
+        <label>Calidad de sonido <small>0 = la más rápida, 4 = la mejor</small>
+          <input type="range" min="0" max="4" bind:value={o.sound_multisample} /></label>
+      {/if}
+      {#if f.snes_volume}
+        <label>Volumen de la VC <small>{o.snes_volume} (NSUI usa 100)</small>
+          <input type="range" min="0" max="255" bind:value={o.snes_volume} /></label>
+      {/if}
+      {#if f.gba_vc}
+        <label>Efecto fantasma (ghosting) <small>{o.ghosting} (0 = como la VC)</small>
+          <input type="range" min="0" max="254" bind:value={o.ghosting} /></label>
+      {/if}
+      {#if f.overscan}
+        <label class="check"><input type="checkbox" bind:checked={o.overscan} /> Recortar el overscan</label>
+        {#if o.overscan}
+          <label class="check"><input type="checkbox" bind:checked={o.overscan_h} /> Horizontal</label>
+          <label class="check"><input type="checkbox" bind:checked={o.overscan_v} /> Vertical</label>
+          {#if o.method === 'virtuanes'}<label class="check"><input type="checkbox" bind:checked={o.overscan_stretch} /> Estirar para llenar</label>{/if}
+        {/if}
+      {/if}
+      {#if f.clips}
+        <label class="check"><input type="checkbox" bind:checked={o.overscan} /> Recorte propio de la imagen</label>
+        {#if o.overscan}
+          <label>Recorte (píxeles) <small>arriba · abajo · izquierda · derecha</small>
+            <span class="fila">
+              <input type="number" min="0" max="64" bind:value={o.clip_up} />
+              <input type="number" min="0" max="64" bind:value={o.clip_down} />
+              <input type="number" min="0" max="64" bind:value={o.clip_left} />
+              <input type="number" min="0" max="64" bind:value={o.clip_right} />
+            </span></label>
+        {/if}
+      {/if}
+    </div>
+
+    {#if f.palettes}
+      <h4>Colores (Game Boy clásico)</h4>
+      <div class="rejilla">
+        <label>Modo de color
+          <select bind:value={o.colorization}>
+            <option value="old">Paletas de la VC (gris y verde; se cambian con L+R)</option>
+            <option value="bootstrap1">Colores de Game Boy Color (3 paletas)</option>
+            <option value="bootstrap2">Colores de Game Boy Color (2 paletas)</option>
+          </select></label>
+      </div>
+      {#if o.colorization === 'old'}
+        <div class="paletas">
+          {#each [['palette_default', 'Paleta gris'], ['palette_alternative', 'Paleta verde']] as [k, nombre]}
+            <div><b>{nombre}</b>
+              {#each o[k] as _, i}<label title={etiquetasPaleta[i]}><input type="color" bind:value={o[k][i]} /> {etiquetasPaleta[i]}</label>{/each}
+            </div>
+          {/each}
+        </div>
+      {:else}
+        <div class="paletas">
+          {#each [['palette_bg', 'Fondo'], ['palette_obj0', 'Objetos 0'], ...(o.colorization === 'bootstrap1' ? [['palette_obj1', 'Objetos 1']] : [])] as [k, nombre]}
+            <div><b>{nombre}</b>
+              {#each o[k] as _, i}<label><input type="color" bind:value={o[k][i]} /> Color {i}</label>{/each}
+            </div>
+          {/each}
+        </div>
+      {/if}
+    {/if}
+
+    {#if f.border}
+      <h4>Borde de la pantalla superior</h4>
+      <div class="borde">
+        <canvas bind:this={cBorde} width="400" height="240" aria-label="Vista previa del borde"></canvas>
+        <div class="rejilla una">
+          <label>Borde
+            <select bind:value={o.border}>
+              <option value="">El de NSUI para este método</option>
+              <option value="none">Sin borde</option>
+              {#each mo.borders as b}<option value={b.id}>{b.name}</option>{/each}
+              <option value="custom" disabled={!archivos.border}>Mi imagen {archivos.border ? `(${archivos.border})` : ''}</option>
+            </select></label>
+          {#if f.gbc_border_color && o.border === 'gbc_color'}
+            <label>Color del borde <input type="color" bind:value={o.border_color} /></label>
+          {/if}
+          <label class="archivo">Subir borde (400×240)…<input type="file" accept="image/*" hidden onchange={cargar('border')} /></label>
+        </div>
+      </div>
+    {/if}
+
+    {#if f.bottom && mo.bottoms.length}
+      <h4>Pantalla inferior</h4>
+      <div class="rejilla">
+        <label>Imagen
+          <select bind:value={o.bottom}>
+            <option value="">Ninguna</option>
+            {#each mo.bottoms as b}<option value={b.id}>La de NSUI ({idiomas[b.lang] ?? b.lang})</option>{/each}
+            <option value="custom" disabled={!archivos.bottom}>Mi imagen {archivos.bottom ? `(${archivos.bottom})` : ''}</option>
+          </select></label>
+        <label class="archivo">Subir imagen (320×240)…<input type="file" accept="image/*" hidden onchange={cargar('bottom')} /></label>
+      </div>
+    {/if}
+
+    {#if f.mapping}
+      <details>
+        <summary>Botones</summary>
+        <div class="botones">
+          {#each mo.buttons as b (b.id)}
+            <label><span>{b.name}</span>
+              <select bind:value={o.mapping[b.id]}>
+                {#each mo.functions as fn}<option value={fn.id}>{fn.name}</option>{/each}
+              </select></label>
+          {/each}
+        </div>
+        <button onclick={() => (o.mapping = { ...mo.default_mapping })}>Volver a los de NSUI</button>
+      </details>
+    {/if}
+
+    {#if mo.core_options.length}
+      <details>
+        <summary>Opciones del emulador</summary>
+        <div class="rejilla">
+          {#each mo.core_options as co (co.key)}
+            <label>{co.label}
+              <select bind:value={o.core_options[co.key]}>
+                {#each co.values as v}<option value={v}>{v}</option>{/each}
+              </select></label>
+          {/each}
+        </div>
+      </details>
+    {/if}
+
+    <details>
+      <summary>Parches, BIOS e ícono/banner propios</summary>
+      <div class="archivos">
+        <div>
+          <b>Parches IPS</b> <span class="muted">{ips ? `${ips} cargado${ips > 1 ? 's' : ''} (se aplican en orden)` : 'ninguno'}</span>
+          <label class="archivo">Agregar .ips…<input type="file" accept=".ips" hidden onchange={cargar('ips')} /></label>
+          {#if ips}<button onclick={() => quitar('ips')}>Quitar</button>{/if}
+        </div>
+        {#if f.vc_patch}
+          <div>
+            <b>Parche de la VC</b> <span class="muted">{archivos.vc_patch ?? 'ninguno'} (rom.bin.patch)</span>
+            <label class="archivo">Elegir…<input type="file" hidden onchange={cargar('vc_patch')} /></label>
+            {#if archivos.vc_patch}<button onclick={() => quitar('vc_patch')}>Quitar</button>{/if}
+          </div>
+        {/if}
+        {#if f.gba_bios}
+          <div>
+            <b>BIOS de GBA</b> <span class="muted">{archivos.gba_bios ?? 'ninguna (opcional, 16 KB)'}</span>
+            <label class="archivo">Elegir gba_bios.bin…<input type="file" hidden onchange={cargar('gba_bios')} /></label>
+            {#if archivos.gba_bios}<button onclick={() => quitar('gba_bios')}>Quitar</button>{/if}
+          </div>
+        {/if}
+        {#if f.fds_bios}
+          <div>
+            <b>BIOS del Famicom Disk System</b> <span class="muted">{archivos.fds_bios ?? 'falta (disksys.rom, 8 KB): sin ella el disco no arranca'}</span>
+            <label class="archivo">Elegir disksys.rom…<input type="file" hidden onchange={cargar('fds_bios')} /></label>
+            {#if archivos.fds_bios}<button onclick={() => quitar('fds_bios')}>Quitar</button>{/if}
+          </div>
+        {/if}
+        <div>
+          <b>Ícono propio</b> <span class="muted">{archivos.icon_bin ?? 'archivo .icn / .bin (SMDH)'}</span>
+          <label class="archivo">Elegir…<input type="file" accept=".icn,.bin,.smdh" hidden onchange={cargar('icon_bin')} /></label>
+          {#if archivos.icon_bin}<button onclick={() => quitar('icon_bin')}>Quitar</button>{/if}
+        </div>
+        <div>
+          <b>Banner propio</b> <span class="muted">{archivos.banner_bin ?? 'archivo .bnr / .bin'}</span>
+          <label class="archivo">Elegir…<input type="file" accept=".bnr,.bin" hidden onchange={cargar('banner_bin')} /></label>
+          {#if archivos.banner_bin}<button onclick={() => quitar('banner_bin')}>Quitar</button>{/if}
+        </div>
+      </div>
+    </details>
+  </section>
+{/if}
+
+<style>
+  h3 { margin: 0 0 10px; font-size: 15px; }
+  h4 { margin: 18px 0 8px; font-size: 14px; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; margin-top: 8px; }
+  .rejilla.una { grid-template-columns: 1fr; align-content: start; }
+  .rejilla label, .botones label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .check { flex-direction: row !important; align-items: center; color: var(--ink) !important; }
+  .fila { display: flex; gap: 6px; align-items: center; }
+  input[type='number'] { width: 64px; }
+  select, input[type='number'] { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .paletas { display: flex; gap: 24px; flex-wrap: wrap; }
+  .paletas div { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .paletas label { display: flex; gap: 8px; align-items: center; }
+  .borde { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  canvas { width: 400px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px;
+           background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+  .botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin: 10px 0; }
+  .botones span { color: var(--ink); font-weight: 600; }
+  details { margin-top: 16px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  .archivos { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; font-size: 14px; }
+  .archivos > div { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .archivo { padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--ink) !important; font-size: 13px; }
+</style>
