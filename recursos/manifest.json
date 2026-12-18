@@ -279,7 +279,7 @@
   {
    "name": "base_cia_gb_gambatte_2026",
    "size": 5247936,
-   "sha256": "3df82578bf6038943d1f6bfde7a3accb5b56dc339e4ab43070963d01bfb7e17c"
+   "sha256": "04604216099d61cd0b4d9cd0cf0b5058696a1943a77ec0c6be6e6409793547f8"
   },
   {
    "name": "base_cia_gb_tgb_dual",
@@ -289,7 +289,7 @@
   {
    "name": "base_cia_gb_tgb_dual_2026",
    "size": 4010944,
-   "sha256": "427388c113bf5ffb55b760f8ae9d3dae511e8a34db2d91238ab6424a244bc90e"
+   "sha256": "e9bb967119e77c4ec4a2367dafb6b4c7d72fb89394f96d8c09081d6739056783"
   },
   {
    "name": "base_cia_gb_vc",
@@ -314,7 +314,7 @@
   {
    "name": "base_cia_gba_gpsp_2026",
    "size": 4629440,
-   "sha256": "73109e2fe083d03418e0b21608e983583fe242ece70a51ef83313b93805954d4"
+   "sha256": "ae0d48bc288ec0b1e9ea0bb3b6167ab14df40ccc3b576fe18203ef0c3e8ac039"
   },
   {
    "name": "base_cia_gba_mgba",
@@ -324,7 +324,7 @@
   {
    "name": "base_cia_gba_mgba_2026",
    "size": 4727744,
-   "sha256": "0ad0841c031ce31a6bfd21a76cf3756226412c4013447ecd9535ce3b9e940f69"
+   "sha256": "deda0a8b9c833e8a0f4acf7cf6e673a3fae8af02bf3337e8743552ff922b7f0e"
   },
   {
    "name": "base_cia_gba_vc",
@@ -344,7 +344,7 @@
   {
    "name": "base_cia_gen_genesis_plus_gx_2026",
    "size": 7828416,
-   "sha256": "f85da85d928c8faeece17c29b165678d5cdef9b31c62343e5683a22971ff0313"
+   "sha256": "ac267444c5beb25c5103b5690d1bdc8e491b26820bddfb8ffe0e4e8a81386bcb"
   },
   {
    "name": "base_cia_gen_picodrive",
@@ -364,7 +364,7 @@
   {
    "name": "base_cia_nes_fceumm_2026",
    "size": 6030272,
-   "sha256": "200f4ee82502d409ee14203a429432f76705a122159e3b6169bfe1886af9a51b"
+   "sha256": "21508ebb28fda1458ea3b738517b77b99489f8ddc5927fe83d1276b61265807b"
   },
   {
    "name": "base_cia_nes_nestopia",
@@ -374,7 +374,7 @@
   {
    "name": "base_cia_nes_nestopia_2026",
    "size": 7984064,
-   "sha256": "74d4389f6d208ab2f68744810d81f627ac29114021b35208dd52ce2a12be71ee"
+   "sha256": "7943426689720192899b725fa3b9b6be08418b35cada8c690c70f74614c6df35"
   },
   {
    "name": "base_cia_nes_quicknes",
@@ -384,7 +384,7 @@
   {
    "name": "base_cia_nes_quicknes_2026",
    "size": 4789184,
-   "sha256": "686fa764e39bfb70929c125b5910392fb6a5ec9fff189bd5672c046277df953a"
+   "sha256": "c3bd8e5aa8aac60f3fe48dc79aa0f17bfe593927d805b9328c33f20296810efc"
   },
   {
    "name": "base_cia_nes_vc",
@@ -419,7 +419,7 @@
   {
    "name": "base_cia_snes_catsfc_2026",
    "size": 4395968,
-   "sha256": "f8cc2f7e5e63dfa78a6c6d23e896521569f35febd2fc192d8ad9101bf4a4f582"
+   "sha256": "6c59078ffe1005b1aa4fbb579d832db8b5f1e3b161b740af08682536074ecbcf"
   },
   {
    "name": "base_cia_snes_catsfc_plus",
@@ -429,7 +429,7 @@
   {
    "name": "base_cia_snes_catsfc_plus_2026",
    "size": 4338624,
-   "sha256": "521ba24a8cc7b261c7f3369455d578f2d30f89f990e98d6fa369fb5ae1d20f32"
+   "sha256": "54b7c3b0819a86c40028ba155e55e18fd633b837c9f59afddb90a88531a6aa43"
   },
   {
    "name": "base_cia_snes_pocketsnes",
@@ -439,7 +439,7 @@
   {
    "name": "base_cia_snes_pocketsnes_2026",
    "size": 4539328,
-   "sha256": "4360da4034a2820c7ec21b014299b17db6775c38deb3095126f0a93243789f05"
+   "sha256": "fbe8b7a05ac63238d88d8a8f5db223f551d8d80df7b72fd8071eaa357133de7e"
   },
   {
    "name": "base_cia_snes_snes9x_for_old_3ds",
