@@ -46,7 +46,7 @@ jobs:
       - name: Descargar RetroArch y el núcleo
         run: |
           apt-get update -qq && apt-get install -y -qq python3 git > /dev/null
-          dkp-pacman -Sy --noconfirm --needed 3ds-dev > /dev/null || dkp-pacman -Sy --noconfirm --needed picasso
+          ls /opt/devkitpro/tools/bin | tr '\n' ' '
           git clone -q --depth 1 --branch "$RETROARCH_TAG" https://github.com/libretro/RetroArch.git ra
           RAMA="${{ matrix.rama }}"
           git clone -q --depth 1 --recursive ${RAMA:+--branch "$RAMA"} https://github.com/${{ matrix.repo }}.git nucleo
@@ -54,15 +54,21 @@ jobs:
       - name: Compilar el núcleo
         run: |
           cd nucleo/${{ matrix.dir }}
-          if [ -n "${{ matrix.permisivo }}" ]; then set -- CC="$DEVKITARM/bin/arm-none-eabi-gcc -fpermissive"; fi
-          make -f ${{ matrix.mk }} platform=ctr ${{ matrix.extra }} "$@" -j"$(nproc)"
+          if [ -n "${{ matrix.permisivo }}" ]; then
+            # GCC 14+ trata como error código viejo de C: -fpermissive lo vuelve aviso.
+            G="$DEVKITARM/bin/arm-none-eabi-gcc"
+            mv "$G" "$G.real"
+            printf '#!/bin/sh\nexec "%s.real" -fpermissive "$@"\n' "$G" > "$G"
+            chmod +x "$G"
+          fi
+          make -f ${{ matrix.mk }} platform=ctr ${{ matrix.extra }} -j"$(nproc)"
           cp "$(ls *_libretro_ctr.a | head -1)" "$GITHUB_WORKSPACE/ra/libretro_ctr.a"
       - name: Parchar y compilar RetroArch
         run: |
           python3 nsui/forwarders/parche_retroarch.py ra
           cd ra
           chmod +x pkg/ctr/tools/makerom-linux pkg/ctr/tools/bannertool-linux || true
-          make -f Makefile.ctr -j"$(nproc)" APP_TITLE="NSUI-Exp" APP_AUTHOR="NSUI-Exp" APP_PRODUCT_CODE="NSUI-EXP" retroarch_3ds.cia
+          make -f Makefile.ctr -j"$(nproc)" DEVKITTOOLS=/opt/devkitpro/tools APP_TITLE="NSUI-Exp" APP_AUTHOR="NSUI-Exp" APP_PRODUCT_CODE="NSUI-EXP" retroarch_3ds.cia
           cp retroarch_3ds.cia "$GITHUB_WORKSPACE/base_cia_${{ matrix.base }}_2026"
       - uses: actions/upload-artifact@v4
         with:
