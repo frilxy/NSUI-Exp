@@ -75,6 +75,19 @@ bloque = r'''
 s = s.replace(ancla, bloque + ancla, 1)
 p.write_text(s)
 
+# Old 3DS: si no queda memoria lineal, la imagen del menú inferior se lee pero la
+# textura no se crea (NULL) y RetroArch truena al abrir el menú (ctr_frame, lectura en
+# 0x14). Se trata como si faltara la imagen: el menú inferior queda "no disponible".
+g = ra / "gfx/drivers/ctr_gfx.c"
+t = g.read_text()
+viejo = """         &ctr->bottom_textures[i].texture,
+         TEXTURE_FILTER_MIPMAP_LINEAR, NULL, NULL))"""
+assert t.count(viejo) == 1, "no se encontró la carga de texturas inferiores en ctr_gfx.c"
+t = t.replace(viejo, """         &ctr->bottom_textures[i].texture,
+         TEXTURE_FILTER_MIPMAP_LINEAR, NULL, NULL)
+         && ctr->bottom_textures[i].texture)""")
+g.write_text(t)
+
 # RomFS con un archivo de relleno: NSUI-Exp pone ahí la ROM y la configuración.
 rsf = ra / "pkg/ctr/tools/template.rsf"
 r = rsf.read_text()
