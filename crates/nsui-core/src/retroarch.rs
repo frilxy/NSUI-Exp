@@ -233,8 +233,21 @@ pub fn cfg_forwarder_2026(cfg: &str, internal: &str) -> String {
             "system_directory" => out.push_str(&format!("system_directory = \"romfs:\"{nl}")),
             "savefile_directory" => out.push_str(&format!("savefile_directory = \"sdmc:/nsui_forwarders_data/{internal}/savefiles\"{nl}")),
             "savestate_directory" => out.push_str(&format!("savestate_directory = \"sdmc:/nsui_forwarders_data/{internal}/savestates\"{nl}")),
+            "log_to_file" | "log_verbosity" | "log_dir" | "log_to_file_timestamp" | "frontend_log_level" | "libretro_log_level" => {}
             _ => out.push_str(line),
         }
+    }
+    // Registro de diagnóstico (mientras probamos RetroArch 1.22 en Old 3DS).
+    for l in [
+        "log_verbosity = \"true\"".to_string(),
+        "log_to_file = \"true\"".to_string(),
+        "log_to_file_timestamp = \"false\"".to_string(),
+        "frontend_log_level = \"0\"".to_string(),
+        "libretro_log_level = \"1\"".to_string(),
+        format!("log_dir = \"sdmc:/nsui_forwarders_data/{internal}\""),
+    ] {
+        out.push_str(&l);
+        out.push('\n');
     }
     out
 }
