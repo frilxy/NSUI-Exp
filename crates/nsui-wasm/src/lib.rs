@@ -388,11 +388,12 @@ impl Engine {
             "default_mapping": default_mapping,
             "screens": screens,
             "features": {
-                "screen": p != Platform::Gba || ra,
+                // La VC de Game Gear y PC Engine no tiene opciones de pantalla en NSUI-Exp.
+                "screen": (p != Platform::Gba || ra) && !(vc && matches!(p, Platform::Gg | Platform::Pce)),
                 "bilinear": ra,
                 "rewind": ra,
                 "autosave": ra || homebrew,
-                "dark_filter": vc && p != Platform::Snes,
+                "dark_filter": vc && !matches!(p, Platform::Snes | Platform::Gg | Platform::Pce),
                 "multisample": gbvc,
                 "power_led": gbvc,
                 "palettes": vc && p == Platform::Gb,

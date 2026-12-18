@@ -1,18 +1,18 @@
+/* Tema oscuro del diseño de NSUI-Exp (Figma, 2026). */
 :root {
-  --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e2e2de;
-  --accent: #c8102e; --ok: #1f7a3d; --bad: #b42318;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bg: #121214; --barra: #1F1F21; --cabecera: #151517; --panel: #19191C; --panel2: #1D1D20; --boton: #242426;
+  --line: #303033; --line2: #404045; --ink: #FAFAFA; --muted: #B6B6BA; --suave: #DAD9DE;
+  --accent: #EF1022; --link: #8FB8E5; --ok: #4CC38A; --bad: #FF6B7A;
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink); background: var(--bg);
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #151517; --panel: #1f1f22; --ink: #ececee; --muted: #9b9ba3; --line: #34343a; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
 
 /* Componentes compartidos */
 .card { margin-top: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.drop { display: block; padding: 32px 20px; text-align: center; border: 2px dashed var(--line); border-radius: 12px;
+.drop { display: block; padding: 32px 20px; text-align: center; border: 2px dashed var(--line2); border-radius: 12px;
         background: var(--panel); cursor: pointer; color: var(--muted); }
 .drop strong { color: var(--ink); }
 .drop.dragging { border-color: var(--accent); }
@@ -20,7 +20,12 @@ body { margin: 0; }
 .error { color: var(--bad); }
 .ok { color: var(--ok); } .bad { color: var(--bad); }
 code { font-family: ui-monospace, 'Cascadia Code', monospace; }
-button { font: inherit; cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent);
-         background: var(--accent); color: #fff; }
-button:disabled { opacity: 0.5; cursor: default; }
+button { font: inherit; font-size: 13px; cursor: pointer; padding: 6px 14px; border-radius: 5px; border: 1px solid var(--line);
+         background: var(--boton); color: var(--ink); }
+button:hover:not(:disabled) { border-color: var(--line2); background: #2B2B2E; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.principal { background: var(--accent); border-color: var(--accent); font-weight: 700; }
+button.principal:hover:not(:disabled) { background: #D50E1F; }
 button.secundario { background: none; color: var(--bad); border-color: var(--line); }
+button.enlace { background: none; border: none; padding: 0 2px; color: var(--link); text-decoration: underline; font-size: 12px; }
+a { color: var(--link); }

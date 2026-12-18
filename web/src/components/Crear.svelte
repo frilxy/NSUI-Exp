@@ -4,8 +4,16 @@
   import { buscarMiniatura } from '../lib/miniaturas.js';
   import { tam, sinParentesis, descargar, nombreArchivo } from '../lib/util.js';
   import Opciones from './Opciones.svelte';
+  import { guardar, nuevoId, marcar } from '../lib/proyectos.svelte.js';
+  import { aplicarExtras, nombreCia } from '../lib/generar.js';
+  import { metodoPredeterminado } from '../lib/plataformas.js';
 
-  let { irARecursos } = $props();
+  // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
+  let { irARecursos, inicial = null, alGuardar = () => {} } = $props();
+
+  let meta = $state(null); // datos ligeros del proyecto guardado
+  let extras = $state({ files: {}, ips: [] });
+  let guardado = $state(''); // '', 'guardando', 'guardado', 'error'
 
   let motor = $state.raw(null);
   let rom = $state(null);
@@ -102,6 +110,9 @@
     error = ''; aviso = ''; resultado = null;
     motor = await obtenerMotor();
     const id = consolaPorExtension(file.name);
+    meta = null;
+    extras = { files: {}, ips: [] };
+    if (motor) aplicarExtras(motor, extras);
     if (!id) {
       error = 'No reconozco la extensión de ese archivo. Consolas: ' + consolas.map((c) => `${c.name} (${c.extensions.join(', ')})`).join(' · ');
       return;
@@ -123,7 +134,9 @@
     const plano = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
     const nombre = variantes.find((v) => plano(base).includes(plano(v))) || variantes[0] || sinParentesis(base);
     const crc = parseInt(info.crc32, 16);
-    const listo = plat.methods.find((m) => m.ready && !(id === 'gba' && m.id === 'vc' && mb > 32));
+    const valido = (m) => m.ready && !(id === 'gba' && m.id === 'vc' && mb > 32);
+    const pref = plat.methods.find((m) => m.id === metodoPredeterminado(id) && valido(m));
+    const listo = pref ?? plat.methods.find(valido);
     Object.assign(o, {
       platform: id,
       method: listo?.id ?? plat.methods[0].id,
@@ -154,7 +167,85 @@
     buscando = false;
     if (!portada) iconoFuente = 'ninguna';
     if (!titulo) bannerFuente = 'ninguna';
+    // Proyecto nuevo: se guarda de inmediato y luego con cada cambio.
+    meta = { id: nuevoId(), platform: id };
+    await guardarAhora();
   }
+
+  async function abrirProyecto(m, d) {
+    error = ''; aviso = ''; resultado = null;
+    motor = await obtenerMotor();
+    plat = consola(d.o.platform);
+    rom = d.rom;
+    romNombre = d.romNombre;
+    info = d.info;
+    portada = d.portada ?? null;
+    titulo = d.titulo ?? null;
+    iconoArchivo = d.iconoArchivo ?? null;
+    bannerArchivo = d.bannerArchivo ?? null;
+    iconoFuente = d.iconoFuente ?? 'portada';
+    bannerFuente = d.bannerFuente ?? 'titulo';
+    extras = d.extras ?? { files: {}, ips: [] };
+    aplicarExtras(motor, extras);
+    // Que el cambio de método no reinicie las opciones guardadas.
+    metodoAnterior = d.o.platform + '/' + d.o.method;
+    Object.assign(o, d.o);
+    huellaGuardada = huella();
+    meta = m;
+    guardado = 'guardado';
+  }
+
+  // Abrir lo que llega de la biblioteca (una sola vez por proyecto).
+  let abierto = null;
+  $effect(() => {
+    const ini = inicial;
+    if (!ini || ini === abierto) return;
+    abierto = ini;
+    untrack(() => (ini.archivo ? abrirRom(ini.archivo) : abrirProyecto(ini.meta, ini.datos)));
+  });
+
+  function datosProyecto() {
+    return $state.snapshot({ rom, romNombre, info, o, portada, titulo, iconoArchivo, bannerArchivo, iconoFuente, bannerFuente, extras });
+  }
+
+  async function guardarAhora() {
+    if (!meta || !rom) return;
+    guardado = 'guardando';
+    try {
+      let icono = meta.icono ?? '';
+      try {
+        if (cIcono?.width) icono = cIcono.toDataURL('image/png');
+      } catch {
+        // sin vista previa todavía
+      }
+      meta = await guardar(
+        { ...$state.snapshot(meta), platform: o.platform, nombre: o.short_name || romNombre, metodo: o.method,
+          metodoNombre: metodo?.name ?? o.method, romNombre, icono },
+        datosProyecto(),
+      );
+      guardado = 'guardado';
+      huellaGuardada = huella();
+      alGuardar(meta);
+    } catch (e) {
+      guardado = 'error';
+      error = 'No se pudo guardar el proyecto: ' + (e?.message ?? e);
+    }
+  }
+
+  // Guardado automático (un momento después del último cambio).
+  let esperaGuardar;
+  let huellaGuardada = '';
+  const huella = () =>
+    JSON.stringify(o) + iconoFuente + bannerFuente + (iconoArchivo?.length ?? 0) + (bannerArchivo?.length ?? 0) +
+    JSON.stringify(Object.entries(extras.files ?? {}).map(([k, v]) => [k, v.name])) + (extras.ips?.length ?? 0);
+  $effect(() => {
+    const h = huella();
+    if (!untrack(() => meta)) return;
+    if (h === huellaGuardada) return;
+    clearTimeout(esperaGuardar);
+    esperaGuardar = setTimeout(() => untrack(guardarAhora), 900);
+    return () => clearTimeout(esperaGuardar);
+  });
 
   $effect(() => {
     if (!motor) return;
@@ -186,6 +277,13 @@
     espera = setTimeout(() => {
       try {
         pintar(cIcono, motor.preview_icon(json), 48, 48, 0);
+        if (meta) {
+          const url = cIcono.toDataURL('image/png');
+          if (url !== meta.icono) {
+            meta.icono = url;
+            marcar(meta.id, { icono: url });
+          }
+        }
         const b = motor.preview_banner(json);
         const dv = new DataView(b.buffer, b.byteOffset, 8);
         const w = dv.getUint32(0, true), h = dv.getUint32(4, true);
@@ -231,8 +329,9 @@
       const t = performance.now();
       const cia = motor.export(rom, JSON.stringify(o));
       const rep = JSON.parse(motor.last_report());
-      const nombre = `${nombreArchivo(o.short_name)} (${metodo?.name.replace(/[()]/g, '') ?? o.method}).cia`;
+      const nombre = nombreCia(o);
       descargar(cia, nombre);
+      if (meta) marcar(meta.id, { ciaFecha: Date.now() });
       resultado = { nombre, tam: cia.length, ms: Math.round(performance.now() - t), avisos: rep.warnings || [] };
     } catch (e) {
       error = 'No se pudo crear el CIA: ' + (e?.message ?? e);
@@ -242,16 +341,22 @@
   }
 </script>
 
-<label class="drop" class:dragging
+{#if meta}
+  <p class="estado-guardado muted">
+    {guardado === 'guardando' ? 'Guardando…' : guardado === 'error' ? '⚠ No se guardó' : 'Proyecto guardado en este navegador ✓'}
+  </p>
+{/if}
+
+<label class="drop" class:dragging class:chico={rom}
   ondragover={(e) => { e.preventDefault(); dragging = true; }}
   ondragleave={() => (dragging = false)}
   ondrop={(e) => { e.preventDefault(); dragging = false; abrirRom(e.dataTransfer?.files?.[0]); }}>
   <input type="file" accept={extensiones} hidden onchange={(e) => abrirRom(e.currentTarget.files?.[0])} />
   {#if rom}
-    <strong>{romNombre}</strong> · {plat?.name} · {tam(rom.length)} — haz clic o arrastra otra ROM para cambiarla
+    <strong>{romNombre}</strong> · {plat?.name} · {tam(rom.length)} — haz clic o arrastra otra ROM para crear otro proyecto
   {:else}
     <strong>Arrastra una ROM aquí</strong> o haz clic para elegirla<br />
-    <span class="muted">Game Boy, Game Boy Color, Game Boy Advance, NES, Famicom Disk System, SNES y Mega Drive</span>
+    <span class="muted">{consolas.map((c) => c.name).join(', ')}</span>
   {/if}
 </label>
 
@@ -313,7 +418,7 @@
     </div>
   </section>
 
-  <Opciones bind:o {plat} {motor} {mo} />
+  <Opciones bind:o bind:extras {plat} {motor} {mo} />
 
   <section class="card">
     <h3>Ícono y banner</h3>
@@ -396,6 +501,8 @@
 {/if}
 
 <style>
+  .estado-guardado { margin: 0 0 8px; font-size: 12.5px; }
+  .drop.chico { padding: 12px 16px; }
   .bajando { margin-top: 16px; padding: 12px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
   .bajando progress { display: block; width: 100%; margin-top: 8px; }
   .alerta { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; margin-top: 16px;

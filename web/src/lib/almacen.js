@@ -2,16 +2,20 @@
 const DB = 'nsui-exp';
 const STORE = 'recursos';
 
-function abrir() {
+// v2: además de los recursos, los proyectos (datos ligeros) y su contenido (ROM, imágenes...).
+export function abrir() {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    const r = indexedDB.open(DB, 2);
+    r.onupgradeneeded = () => {
+      for (const s of [STORE, 'proyectos', 'proyectos_datos'])
+        if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s);
+    };
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
 }
 
-function fin(tx) {
+export function fin(tx) {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);

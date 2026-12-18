@@ -38,7 +38,8 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
 - Parches de suspensión/reinicio de GBA: port de [gba-sleephack](https://github.com/asdolo/gba-sleephack)
   de Asdolo, idéntico byte por byte a su herramienta (15/15 casos).
 - Game Gear y TurboGrafx-16 / PC Engine con Virtual Console (bases de los inyectores de Asdolo de 2016, convertidas a CIA sin ExInjector). En prueba.
-- Pendiente: guardar proyectos e instalar por red (versión de escritorio).
+- Biblioteca de proyectos (diseño de Figma): proyectos guardados en el navegador, generar CIAs en lote, exportar/importar `.nsuiproj`.
+- Pendiente: instalar por red (versión de escritorio), Sitio web, Video y PS1.
 
 ## Recursos
 

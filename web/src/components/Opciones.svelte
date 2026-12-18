@@ -1,13 +1,14 @@
 <script>
   // Opciones del método elegido: las mismas que el «Editor de opciones de contenido»
   // y el «Reasignador de botones» de NSUI, más los archivos extra (parches, BIOS...).
-  let { o = $bindable(), plat, motor, mo } = $props();
+  // `extras` = archivos del usuario guardados en el proyecto: {files: {tipo: {name, data}}, ips: [{name, data}]}.
+  let { o = $bindable(), plat, motor, mo, extras = $bindable() } = $props();
 
   let cBorde = $state();
   let mensaje = $state('');
-  let ips = $state(0);
-  let archivos = $state({});
   let version = $state(0);
+  const ips = $derived(extras?.ips?.length ?? 0);
+  const archivos = $derived(Object.fromEntries(Object.entries(extras?.files ?? {}).map(([k, v]) => [k, v.name])));
 
   const f = $derived(mo?.features ?? {});
 
@@ -21,10 +22,10 @@
         const d = new Uint8Array(await file.arrayBuffer());
         if (tipo === 'ips') {
           motor.add_ips(d);
-          ips = motor.ips_count();
+          extras = { ...extras, ips: [...(extras?.ips ?? []), { name: file.name, data: d }] };
         } else {
           motor.set_file(tipo, d);
-          archivos = { ...archivos, [tipo]: file.name };
+          extras = { ...extras, files: { ...(extras?.files ?? {}), [tipo]: { name: file.name, data: d } } };
           if (tipo === 'border') o.border = 'custom';
           if (tipo === 'bottom') o.bottom = 'custom';
           if (tipo === 'icon_bin') o.use_icon_bin = true;
@@ -40,11 +41,11 @@
   function quitar(tipo) {
     if (tipo === 'ips') {
       motor.clear_ips();
-      ips = 0;
+      extras = { ...extras, ips: [] };
     } else {
       motor.set_file(tipo, new Uint8Array());
-      const { [tipo]: _, ...resto } = archivos;
-      archivos = resto;
+      const { [tipo]: _, ...resto } = extras?.files ?? {};
+      extras = { ...extras, files: resto };
       if (tipo === 'border' && o.border === 'custom') o.border = '';
       if (tipo === 'bottom' && o.bottom === 'custom') o.bottom = '';
       if (tipo === 'icon_bin') o.use_icon_bin = false;

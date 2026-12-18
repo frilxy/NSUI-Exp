@@ -1,50 +1,197 @@
 <script>
-  import { estado, obtenerMotor, sitioTraeRecursos } from './lib/motor.svelte.js';
+  import { estado, obtenerMotor, sitioTraeRecursos, consolaPorExtension } from './lib/motor.svelte.js';
+  import { lista, cargarLista, leerDatos } from './lib/proyectos.svelte.js';
+  import { aviso, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from './lib/acciones.svelte.js';
+  import { plataforma } from './lib/plataformas.js';
+  import Biblioteca from './components/Biblioteca.svelte';
+  import Consola from './components/Consola.svelte';
   import Crear from './components/Crear.svelte';
   import Recursos from './components/Recursos.svelte';
   import Inspector from './components/Inspector.svelte';
 
-  let pestaña = $state('crear');
-  obtenerMotor().then(async () => {
-    if (!estado.recursos && !(await sitioTraeRecursos())) pestaña = 'recursos';
+  // ---------- Rutas (#/, #/consola/nes, #/proyecto/<id>, #/nuevo, #/recursos, #/inspector)
+  let ruta = $state(leerRuta());
+  function leerRuta() {
+    const [, tipo = '', id = ''] = (location.hash || '#/').split('/');
+    return { tipo, id: decodeURIComponent(id) };
+  }
+  function ir(hash) {
+    if (location.hash === hash) ruta = leerRuta();
+    else location.hash = hash;
+  }
+
+  // ---------- Editor
+  let editor = $state.raw(null); // {clave, inicial}
+  let editorId = $state('');
+  let editorPlataforma = $state('');
+  let claves = 0;
+
+  async function abrirRuta(r) {
+    if (r.tipo === 'proyecto' && r.id && r.id !== editorId) {
+      if (!lista.cargado) await cargarLista();
+      const meta = lista.proyectos.find((p) => p.id === r.id);
+      const datos = meta && (await leerDatos(r.id));
+      if (!meta || !datos) {
+        Object.assign(aviso, { texto: 'Ese proyecto ya no existe en este navegador.', tipo: 'error' });
+        ir('#/');
+        return;
+      }
+      editorId = meta.id;
+      editorPlataforma = meta.platform;
+      editor = { clave: ++claves, inicial: { meta, datos } };
+    }
+  }
+  $effect(() => {
+    abrirRuta(ruta);
   });
+
+  async function nuevoDesdeRom(file) {
+    await obtenerMotor();
+    if (file.name.toLowerCase().endsWith('.nsuiproj')) {
+      importarArchivos([file]);
+      return;
+    }
+    const id = consolaPorExtension(file.name);
+    if (!id) {
+      Object.assign(aviso, { texto: `No reconozco la extensión de «${file.name}».`, tipo: 'error' });
+      return;
+    }
+    editorId = '';
+    editorPlataforma = id;
+    editor = { clave: ++claves, inicial: { archivo: file } };
+    ir('#/nuevo');
+  }
+
+  function alGuardar(meta) {
+    editorPlataforma = meta.platform;
+    if (editorId !== meta.id) {
+      editorId = meta.id;
+      if (ruta.tipo === 'nuevo') {
+        history.replaceState(null, '', '#/proyecto/' + meta.id);
+        ruta = leerRuta();
+      }
+    }
+  }
+
+  // ---------- Arranque
+  obtenerMotor().then(async () => {
+    await cargarLista().catch(() => {});
+    if (!estado.recursos && !(await sitioTraeRecursos())) ir('#/recursos');
+  });
+
+  // ---------- Menús
+  let menu = $state('');
+  let acerca = $state(false);
+  let entradaRom = $state(), entradaProyecto = $state();
+  const n = $derived(lista.seleccion.length);
+  function hacer(f) {
+    menu = '';
+    f();
+  }
 </script>
 
+<svelte:window onhashchange={() => (ruta = leerRuta())} onclick={() => (menu = '')} />
+
+<div class="barra-de-menu" role="menubar">
+  {#each [['archivo', 'Archivo'], ['proyecto', 'Proyecto'], ['herramientas', 'Herramientas'], ['ayuda', 'Ayuda']] as [id, nombre]}
+    <div class="menu">
+      <button class="titulo-menu" class:abierto={menu === id} role="menuitem"
+        onclick={(e) => { e.stopPropagation(); menu = menu === id ? '' : id; }}
+        onmouseenter={() => menu && (menu = id)}>{nombre}</button>
+      {#if menu === id}
+        <div class="desplegable" role="menu">
+          {#if id === 'archivo'}
+            <button role="menuitem" onclick={() => hacer(() => entradaRom.click())}>Nuevo proyecto desde ROM…</button>
+            <button role="menuitem" onclick={() => hacer(() => entradaProyecto.click())}>Abrir proyecto(s)…</button>
+            <button role="menuitem" disabled={!n} onclick={() => hacer(exportarSeleccionados)}>Exportar seleccionados…</button>
+            <hr />
+            <button role="menuitem" onclick={() => hacer(() => ir('#/'))}>Biblioteca de proyectos</button>
+          {:else if id === 'proyecto'}
+            <button role="menuitem" disabled={!n || aviso.ocupado} onclick={() => hacer(generarSeleccionados)}>Generar CIA de seleccionados{n ? ` (${n})` : ''}</button>
+            <button role="menuitem" disabled={!lista.proyectos.length} onclick={() => hacer(() => seleccionarTodos(lista.proyectos.map((p) => p.id)))}>Seleccionar / quitar todos</button>
+            <button role="menuitem" disabled={!n} onclick={() => hacer(borrarSeleccionados)}>Borrar seleccionados…</button>
+          {:else if id === 'herramientas'}
+            <button role="menuitem" onclick={() => hacer(() => ir('#/recursos'))}>Recursos {estado.listo ? (estado.recursos ? '✓' : '⚠') : ''}</button>
+            <button role="menuitem" onclick={() => hacer(() => ir('#/inspector'))}>Inspeccionar CIA</button>
+          {:else}
+            <button role="menuitem" onclick={() => hacer(() => (acerca = true))}>Acerca de NSUI-Exp</button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {/each}
+  <span class="marca">NSUI-Exp</span>
+  <input type="file" hidden bind:this={entradaRom} onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) nuevoDesdeRom(f); }} />
+  <input type="file" hidden multiple accept=".nsuiproj" bind:this={entradaProyecto} onchange={(e) => { importarArchivos([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
+</div>
+
 <main>
-  <header>
-    <h1>NSUI-Exp</h1>
-    <p class="sub">Inyector de 3DS · motor Rust {estado.version ? 'v' + estado.version : ''} en WebAssembly</p>
-  </header>
-
-  <nav>
-    <button class:activa={pestaña === 'crear'} onclick={() => (pestaña = 'crear')}>Crear CIA</button>
-    <button class:activa={pestaña === 'recursos'} onclick={() => (pestaña = 'recursos')}>
-      Recursos {estado.listo ? (estado.recursos ? '✓' : '⚠') : ''}
-    </button>
-    <button class:activa={pestaña === 'inspector'} onclick={() => (pestaña = 'inspector')}>Inspeccionar CIA</button>
-  </nav>
-
   {#if estado.error}
-    <p class="error">No se pudo cargar el motor: {estado.error}</p>
+    <p class="error centro">No se pudo cargar el motor: {estado.error}</p>
   {:else if !estado.listo}
-    <p class="muted">Cargando el motor…</p>
+    <p class="muted centro">Cargando el motor…</p>
+  {:else if ruta.tipo === 'consola' && plataforma(ruta.id)}
+    <Consola id={ruta.id} {ir} {nuevoDesdeRom} />
+  {:else if (ruta.tipo === 'proyecto' || ruta.tipo === 'nuevo') && editor}
+    <div class="editor">
+      <button class="regresar" onclick={() => ir(`#/consola/${editorPlataforma}`)}>← {plataforma(editorPlataforma)?.nombre ?? 'Biblioteca'}</button>
+      {#key editor.clave}
+        <Crear inicial={editor.inicial} {alGuardar} irARecursos={() => ir('#/recursos')} />
+      {/key}
+    </div>
+  {:else if ruta.tipo === 'recursos'}
+    <div class="pagina"><button class="regresar" onclick={() => ir('#/')}>← Biblioteca</button><h1>Recursos</h1><Recursos /></div>
+  {:else if ruta.tipo === 'inspector'}
+    <div class="pagina"><button class="regresar" onclick={() => ir('#/')}>← Biblioteca</button><h1>Inspeccionar CIA</h1><Inspector /></div>
+  {:else}
+    <Biblioteca {ir} {nuevoDesdeRom} />
   {/if}
-
-  <div hidden={pestaña !== 'crear'}><Crear irARecursos={() => (pestaña = 'recursos')} /></div>
-  <div hidden={pestaña !== 'recursos'}><Recursos /></div>
-  <div hidden={pestaña !== 'inspector'}><Inspector /></div>
-
-  <footer>Todo se procesa en tu navegador: las ROMs, los recursos y los CIAs no se suben a ningún servidor.</footer>
 </main>
 
+<footer class="estado" class:error={aviso.tipo === 'error'} class:ok={aviso.tipo === 'ok'}>
+  {#if aviso.texto}
+    <span>{aviso.texto}</span>
+    {#if aviso.avance}<progress max={aviso.avance[1]} value={aviso.avance[0]}></progress>{/if}
+    {#if !aviso.ocupado}<button class="enlace" onclick={() => (aviso.texto = '')}>cerrar</button>{/if}
+  {:else}
+    <span class="muted">Todo se procesa en tu navegador: las ROMs, los proyectos y los CIAs no se suben a ningún servidor.</span>
+  {/if}
+</footer>
+
+{#if acerca}
+  <div class="fondo" role="presentation" onclick={() => (acerca = false)}>
+    <div class="dialogo" role="dialog" aria-label="Acerca de NSUI-Exp" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (acerca = false)}>
+      <h2>NSUI-Exp</h2>
+      <p>Continuación de <b>New Super Ultimate Injector for 3DS</b> de Asdolo, reescrita en Rust.</p>
+      <p class="muted">Motor v{estado.version} (WebAssembly) · {lista.proyectos.length} proyectos guardados en este navegador.</p>
+      <button onclick={() => (acerca = false)}>Cerrar</button>
+    </div>
+  </div>
+{/if}
+
 <style>
-  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 48px; }
-  h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
-  h1::first-letter { color: var(--accent); }
-  .sub { margin: 4px 0 20px; color: var(--muted); }
-  nav { display: flex; gap: 6px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
-  nav button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted);
-               padding: 10px 14px; font-size: 15px; }
-  nav button.activa { color: var(--ink); border-bottom-color: var(--accent); }
-  footer { margin-top: 32px; color: var(--muted); font-size: 13px; text-align: center; }
+  .barra-de-menu { position: sticky; top: 0; z-index: 20; height: 26px; padding: 0 13px 0 8px; background: var(--barra); display: flex; align-items: center; gap: 2px; }
+  .menu { position: relative; }
+  .titulo-menu { background: none; border: none; color: #F2F2F4; font-size: 12px; padding: 4px 8px; border-radius: 4px; }
+  .titulo-menu:hover, .titulo-menu.abierto { background: #2E2E31 !important; }
+  .desplegable { position: absolute; top: 25px; left: 0; min-width: 240px; padding: 5px; background: var(--panel2); border: 1px solid var(--line);
+                 border-radius: 7px; box-shadow: 0 12px 30px #000a; display: flex; flex-direction: column; }
+  .desplegable button { background: none; border: none; text-align: left; font-size: 12.5px; padding: 6px 10px; border-radius: 4px; }
+  .desplegable button:hover:not(:disabled) { background: #2E2E31; }
+  .desplegable hr { border: none; border-top: 1px solid var(--line); margin: 4px 2px; width: auto; }
+  .marca { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; }
+  main { min-height: calc(100vh - 26px - 30px); }
+  .centro { text-align: center; padding: 60px 20px; }
+  .editor, .pagina { max-width: 1000px; margin: 0 auto; padding: 16px 20px 48px; }
+  .pagina h1 { font-size: 23px; margin: 14px 0 6px; }
+  .regresar { font-size: 12px; padding: 5px 10px; margin-bottom: 12px; }
+  .estado { position: sticky; bottom: 0; z-index: 10; height: 30px; padding: 0 16px; display: flex; align-items: center; gap: 12px;
+            background: var(--barra); border-top: 1px solid var(--line); font-size: 12px; }
+  .estado > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .estado.error { color: var(--bad); }
+  .estado.ok { color: var(--ok); }
+  .estado progress { width: 180px; }
+  .fondo { position: fixed; inset: 0; z-index: 30; background: #0009; display: flex; justify-content: center; align-items: center; }
+  .dialogo { width: min(420px, 90vw); padding: 22px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
+  .dialogo h2 { margin: 0 0 8px; }
 </style>
