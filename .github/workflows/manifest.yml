@@ -1,0 +1,40 @@
+# Actualiza recursos/manifest.json cuando se agrega o cambia un archivo en recursos/
+# (por ejemplo, una BIOS subida desde la página de GitHub).
+name: Actualizar manifest de recursos
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - recursos/**
+      - "!recursos/manifest.json"
+
+permissions:
+  contents: write
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerar manifest.json
+        run: |
+          python3 - <<'PY'
+          import os, hashlib, json
+          d = 'recursos'
+          files = []
+          for f in sorted(os.listdir(d)):
+              if f in ('manifest.json', 'LEEME.txt'):
+                  continue
+              b = open(os.path.join(d, f), 'rb').read()
+              files.append({'name': f, 'size': len(b), 'sha256': hashlib.sha256(b).hexdigest()})
+          json.dump({'version': 1, 'files': files}, open(os.path.join(d, 'manifest.json'), 'w'), indent=1)
+          PY
+      - name: Subir si cambió
+        run: |
+          git config user.name "muguiwara23"
+          git config user.email "76593902+muguiwara23@users.noreply.github.com"
+          git add recursos/manifest.json
+          git diff --cached --quiet && { echo "sin cambios"; exit 0; }
+          git commit -m "Actualizar manifest de recursos"
+          git push

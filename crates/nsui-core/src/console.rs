@@ -203,7 +203,7 @@ fn export_gba(p: &Project, m: &MethodInfo, assets: &Assets, dbs: Option<&GbaDbs>
     g.color = p.gba_color;
     g.retroarch = p.retroarch.clone();
     g.core_options = p.core_options.clone();
-    g.gba_bios = p.gba_bios.clone();
+    g.gba_bios = p.gba_bios.clone().or_else(|| assets.get("gba_bios.bin").ok().filter(|d| d.len() == 16384).map(|d| d.to_vec()));
     g.ghosting = p.gba_ghosting;
     g.apply_sleep_patch = p.gba_sleep;
     if m.id.ends_with("_2026") {
@@ -327,8 +327,9 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
         }
     }
     if p.platform == Platform::Fds && m.kind != MethodKind::VirtualConsole {
-        match &p.fds_bios {
-            Some(b) => base.set_romfs_file("disksys.rom", b.clone()),
+        // La del usuario o, si no hay, la que esté en recursos/ (disksys.rom).
+        match p.fds_bios.clone().or_else(|| assets.get("disksys.rom").ok().map(|d| d.to_vec())) {
+            Some(b) => base.set_romfs_file("disksys.rom", b),
             None => warnings.push("Sin BIOS del Famicom Disk System (disksys.rom): el emulador no podrá arrancar el disco. Agrégala en las opciones.".into()),
         }
     }
@@ -452,6 +453,12 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
     add("icon_48_frame_sega", false);
     for n in crate::banner::preview::PREVIEW_ASSETS {
         add(n, false);
+    }
+    // BIOS que el usuario pone en recursos/ (opcionales).
+    match p {
+        Platform::Fds => add("disksys.rom", false),
+        Platform::Gba => add("gba_bios.bin", false),
+        _ => {}
     }
     for m in p.methods() {
         add(m.base, method_ready(p, m));
