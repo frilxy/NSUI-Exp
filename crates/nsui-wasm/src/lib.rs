@@ -406,7 +406,7 @@ impl Engine {
                 "gba_bios": p == Platform::Gba && ra,
                 "gba_vc": p == Platform::Gba && vc,
                 "gba_sleep": p == Platform::Gba,
-                "vc_patch": vc && p != Platform::Gba && p != Platform::Snes,
+                "vc_patch": vc && matches!(p, Platform::Gb | Platform::Gbc | Platform::Nes | Platform::Fds),
                 "mapping": !vc,
                 "download_play": vc && m.id == "vc" && matches!(p, Platform::Nes | Platform::Fds),
                 "ips": true,
