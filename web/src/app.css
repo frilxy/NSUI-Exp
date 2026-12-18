@@ -9,3 +9,18 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
+
+/* Componentes compartidos */
+.card { margin-top: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.drop { display: block; padding: 32px 20px; text-align: center; border: 2px dashed var(--line); border-radius: 12px;
+        background: var(--panel); cursor: pointer; color: var(--muted); }
+.drop strong { color: var(--ink); }
+.drop.dragging { border-color: var(--accent); }
+.muted { color: var(--muted); }
+.error { color: var(--bad); }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+code { font-family: ui-monospace, 'Cascadia Code', monospace; }
+button { font: inherit; cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent);
+         background: var(--accent); color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.secundario { background: none; color: var(--bad); border-color: var(--line); }

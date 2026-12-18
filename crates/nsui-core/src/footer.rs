@@ -94,8 +94,7 @@ fn fit(font: &FontRef, pt: f32, text: &str, r: &Rect) -> f32 {
 
 fn draw(img: &mut RgbaImage, font: &FontRef, px: f32, text: &str, r: &Rect, gray: u8) {
     let sf = font.as_scaled(PxScale::from(px));
-    let pad = px / 6.0;
-    let lines = lines_for(font, px, text, Some(r.w - 2.0 * pad));
+    let lines = lines_for(font, px, text, Some(r.w + 0.5));
     let lh = line_height(font, px);
     let total = lines.len() as f32 * lh;
     let top = r.y + (r.h - total) / 2.0;

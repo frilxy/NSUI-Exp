@@ -1,0 +1,30 @@
+# Compila nsui-exp.exe (línea de comandos) para Windows.
+# Corre solo cuando cambia el código Rust, o a mano desde la pestaña Actions.
+name: nsui-exp para Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", ".github/workflows/windows-cli.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust estable
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Compilar
+        run: cargo build --release -p nsui-cli --locked
+      - name: Pruebas del motor
+        run: cargo test --release -p nsui-formats -p nsui-core --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nsui-exp-windows
+          path: target/release/nsui-exp.exe
+          retention-days: 30

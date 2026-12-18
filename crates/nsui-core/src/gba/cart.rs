@@ -152,3 +152,79 @@ pub fn vc_save_flag(index: i32, st: SaveType, rtc: bool) -> u8 {
         SaveType::None | SaveType::Unknown => 15,
     }
 }
+
+/// Opciones del menú de guardado de la VC y la que NSUI elegía por defecto
+/// (`GBAProjectProperties.VirtualConsoleInjectable`).
+pub fn save_options(st: SaveType, rtc: bool) -> (Vec<&'static str>, i32) {
+    use SaveType::*;
+    match st {
+        Eeprom8kNoAlt => (vec!["EEPROM 8k"], 0),
+        Eeprom8kAlt => (vec!["EEPROM 8k (alt)"], 0),
+        Eeprom64kNoAlt => (vec!["EEPROM 64k"], 0),
+        Eeprom64kAlt => (vec!["EEPROM 64k (alt)"], 0),
+        SomeEepromNoAlt => (vec!["EEPROM 8k", "EEPROM 64k"], 1),
+        SomeEepromAlt => (vec!["EEPROM 8k (alt)", "EEPROM 64k (alt)"], 1),
+        SomeEeprom8k => (vec!["EEPROM 8k", "EEPROM 8k (alt)"], 0),
+        SomeEeprom64k => (vec!["EEPROM 64k", "EEPROM 64k (alt)"], 0),
+        SomeFlash512 => (
+            vec![
+                "Flash 512k (Atmel, ID: 0x3D1F) + RTC",
+                "Flash 512k (Atmel, ID: 0x3D1F)",
+                "Flash 512k (SST, ID: 0xD4BF) + RTC",
+                "Flash 512k (SST, ID: 0xD4BF)",
+                "Flash 512k (Panasonic, ID: 0x1B32) + RTC",
+                "Flash 512k (Panasonic, ID: 0x1B32)",
+            ],
+            if rtc { 4 } else { 5 },
+        ),
+        SomeFlash512NoAtmel => (
+            vec![
+                "Flash 512k (SST, ID: 0xD4BF) + RTC",
+                "Flash 512k (SST, ID: 0xD4BF)",
+                "Flash 512k (Panasonic, ID: 0x1B32) + RTC",
+                "Flash 512k (Panasonic, ID: 0x1B32)",
+            ],
+            if rtc { 2 } else { 3 },
+        ),
+        SomeFlash1m => (
+            vec![
+                "Flash 1Mbit (Macronix, ID: 0x09C2) + RTC",
+                "Flash 1Mbit (Macronix, ID: 0x09C2)",
+                "Flash 1Mbit (Sanyo, ID: 0x1362) + RTC",
+                "Flash 1Mbit (Sanyo, ID: 0x1362)",
+            ],
+            if rtc { 0 } else { 1 },
+        ),
+        SramFram => (vec!["SRAM/FRAM 128k"], 0),
+        None => (vec!["Ninguno"], 0),
+        Unknown => (vec!["Desconocido"], 0),
+    }
+}
+
+/// Datos del juego en la base MAME, para sugerir nombre, año y editor.
+#[derive(Clone, Debug, Default)]
+pub struct GameMeta {
+    pub description: String,
+    pub year: String,
+    pub publisher: String,
+    pub serial: String,
+}
+
+fn unescape(s: &str) -> String {
+    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
+}
+
+pub fn game_meta(data: &[u8], mame: &XmlDb) -> Option<GameMeta> {
+    let crc = format!("{:08x}", crc32fast::hash(data));
+    let serial: String = data
+        .get(172..176)
+        .map(|s| s.iter().map(|&b| if b < 0x80 { b as char } else { '?' }).collect::<String>().to_uppercase())
+        .unwrap_or_default();
+    let meta = mame.find_text("AGB-", &serial, "").or_else(|| mame.find_text("crc=\"", &crc, "\""))?;
+    Some(GameMeta {
+        description: unescape(between("<description>", "</description>", &meta).unwrap_or_default()),
+        year: unescape(between("<year>", "</year>", &meta).unwrap_or_default()),
+        publisher: unescape(between("<publisher>", "</publisher>", &meta).unwrap_or_default()),
+        serial,
+    })
+}

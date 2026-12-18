@@ -67,6 +67,12 @@ impl XmlDb {
         self.elements.is_empty()
     }
 
+    /// Como `find`, pero sin la conversión 1252→UTF-8 de NSUI (para mostrar textos).
+    pub fn find_text(&self, prefix: &str, keyword: &str, suffix: &str) -> Option<String> {
+        let needle = format!("{prefix}{keyword}{suffix}");
+        self.elements.iter().find(|e| e.contains(&needle)).cloned()
+    }
+
     /// `GetRawMetadata(keyword, db, "prefijo,sufijo")`.
     pub fn find(&self, prefix: &str, keyword: &str, suffix: &str) -> Option<String> {
         let needle = format!("{prefix}{keyword}{suffix}");
