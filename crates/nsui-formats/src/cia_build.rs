@@ -35,6 +35,12 @@ pub fn deterministic_ticket_fields(title_id: u64) -> ([u8; 16], u64) {
 
 /// Arma un CIA con un solo contenido (NCCH sin cifrar).
 pub fn build_cia(ncch_bytes: &[u8], opt: &CiaBuildOptions) -> Result<Vec<u8>> {
+    build_cia_multi(ncch_bytes, &[], opt)
+}
+
+/// Como `makerom -content A:0:0x00 -content B:2:0x02`: el contenido 0 (CXI) y
+/// otros contenidos extra (índice, NCCH/CFA). El id de cada contenido es su índice.
+pub fn build_cia_multi(ncch_bytes: &[u8], extra: &[(u16, &[u8])], opt: &CiaBuildOptions) -> Result<Vec<u8>> {
     if opt.cert_chain.len() != 0xA00 {
         return Err(Error::Invalid(format!("cadena de certificados de tamaño inesperado: 0x{:X}", opt.cert_chain.len())));
     }
@@ -48,23 +54,35 @@ pub fn build_cia(ncch_bytes: &[u8], opt: &CiaBuildOptions) -> Result<Vec<u8>> {
     if content_size > ncch_bytes.len() + 0x10 {
         return Err(Error::Invalid("el NCCH es más corto de lo que indica su cabecera".into()));
     }
-    let mut content = ncch_bytes[..content_size.min(ncch_bytes.len())].to_vec();
-    content.resize(content_size, 0);
-    let content_hash = crate::sha256(&content);
+    let mut first = ncch_bytes[..content_size.min(ncch_bytes.len())].to_vec();
+    first.resize(content_size, 0);
+    // (índice, datos) de todos los contenidos, en orden.
+    let mut parts: Vec<(u16, Vec<u8>)> = vec![(0, first)];
+    for (idx, data) in extra {
+        let n = Ncch::parse(data)?;
+        let size = align(n.header.content_size as u64 * MEDIA_UNIT as u64, 0x10) as usize;
+        let mut v = data[..size.min(data.len())].to_vec();
+        v.resize(size, 0);
+        parts.push((*idx, v));
+    }
+    let count = parts.len();
 
     // ---- TMD ----
-    let mut tmd = vec![0u8; SIG_BLOCK + 0xC4 + 64 * 0x24 + 0x30];
+    let mut tmd = vec![0u8; SIG_BLOCK + 0xC4 + 64 * 0x24 + 0x30 * count];
     {
         let rec = SIG_BLOCK + 0xC4 + 64 * 0x24;
-        tmd[rec..rec + 4].copy_from_slice(&0u32.to_be_bytes()); // content id
-        tmd[rec + 4..rec + 6].copy_from_slice(&0u16.to_be_bytes()); // index
-        tmd[rec + 6..rec + 8].copy_from_slice(&0u16.to_be_bytes()); // tipo: sin cifrar
-        tmd[rec + 8..rec + 16].copy_from_slice(&(content_size as u64).to_be_bytes());
-        tmd[rec + 16..rec + 48].copy_from_slice(&content_hash);
+        for (i, (idx, data)) in parts.iter().enumerate() {
+            let r = rec + i * 0x30;
+            tmd[r..r + 4].copy_from_slice(&(*idx as u32).to_be_bytes()); // content id
+            tmd[r + 4..r + 6].copy_from_slice(&idx.to_be_bytes()); // index
+            tmd[r + 6..r + 8].copy_from_slice(&0u16.to_be_bytes()); // tipo: sin cifrar
+            tmd[r + 8..r + 16].copy_from_slice(&(data.len() as u64).to_be_bytes());
+            tmd[r + 16..r + 48].copy_from_slice(&crate::sha256(data));
+        }
         let info = SIG_BLOCK + 0xC4;
         tmd[info..info + 2].copy_from_slice(&0u16.to_be_bytes());
-        tmd[info + 2..info + 4].copy_from_slice(&1u16.to_be_bytes());
-        let rec_hash = crate::sha256(&tmd[rec..rec + 0x30]);
+        tmd[info + 2..info + 4].copy_from_slice(&(count as u16).to_be_bytes());
+        let rec_hash = crate::sha256(&tmd[rec..rec + 0x30 * count]);
         tmd[info + 4..info + 36].copy_from_slice(&rec_hash);
         let h = SIG_BLOCK;
         tmd[h..h + TMD_ISSUER.len()].copy_from_slice(TMD_ISSUER);
@@ -73,7 +91,7 @@ pub fn build_cia(ncch_bytes: &[u8], opt: &CiaBuildOptions) -> Result<Vec<u8>> {
         tmd[h + 0x54..h + 0x58].copy_from_slice(&0x40u32.to_be_bytes()); // tipo de título CTR
         tmd[h + 0x5A..h + 0x5E].copy_from_slice(&save_size.to_le_bytes());
         tmd[h + 0x9C..h + 0x9E].copy_from_slice(&ver.to_be_bytes());
-        tmd[h + 0x9E..h + 0xA0].copy_from_slice(&1u16.to_be_bytes()); // número de contenidos
+        tmd[h + 0x9E..h + 0xA0].copy_from_slice(&(count as u16).to_be_bytes()); // número de contenidos
         let info_hash = crate::sha256(&tmd[info..info + 64 * 0x24]);
         tmd[h + 0xA4..h + 0xC4].copy_from_slice(&info_hash);
         tmd[..4].copy_from_slice(&SIG_RSA2048_SHA256.to_be_bytes());
@@ -98,7 +116,9 @@ pub fn build_cia(ncch_bytes: &[u8], opt: &CiaBuildOptions) -> Result<Vec<u8>> {
         }
         let seg = ci + 0x28;
         tik[seg..seg + 4].copy_from_slice(&0u32.to_be_bytes()); // nivel 0
-        tik[seg + 4] |= 1; // contenido 0 presente
+        for (idx, _) in &parts {
+            tik[seg + 4 + (*idx as usize / 8)] |= 1 << (idx % 8); // contenidos presentes
+        }
         tik[..4].copy_from_slice(&SIG_RSA2048_SHA256.to_be_bytes());
         let len = tik.len();
         let sig = sign_sha256_tpki(&tik[h..len]);
@@ -125,8 +145,11 @@ pub fn build_cia(ncch_bytes: &[u8], opt: &CiaBuildOptions) -> Result<Vec<u8>> {
     hdr[12..16].copy_from_slice(&(tik.len() as u32).to_le_bytes());
     hdr[16..20].copy_from_slice(&(tmd.len() as u32).to_le_bytes());
     hdr[20..24].copy_from_slice(&(meta.len() as u32).to_le_bytes());
+    let content: Vec<u8> = parts.iter().flat_map(|(_, d)| d.iter().copied()).collect();
     hdr[24..32].copy_from_slice(&(content.len() as u64).to_le_bytes());
-    hdr[0x20] = 0x80; // contenido 0 presente
+    for (idx, _) in &parts {
+        hdr[0x20 + *idx as usize / 8] |= 0x80 >> (idx % 8); // contenidos presentes
+    }
 
     let a = |x: usize| align(x as u64, 0x40) as usize;
     let cert_off = a(hdr.len());

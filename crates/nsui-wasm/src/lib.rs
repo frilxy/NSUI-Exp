@@ -173,6 +173,7 @@ struct Options {
     use_fds_bios: Option<bool>,
     use_icon_bin: bool,
     use_banner_bin: bool,
+    download_play: bool,
 }
 
 fn hex_color(s: &str, def: [u8; 3]) -> [u8; 3] {
@@ -402,6 +403,7 @@ impl Engine {
                 "gba_vc": p == Platform::Gba && vc,
                 "vc_patch": vc && p != Platform::Gba && p != Platform::Snes,
                 "mapping": !vc,
+                "download_play": vc && m.id == "vc" && matches!(p, Platform::Nes | Platform::Fds),
                 "ips": true,
             },
             "palettes": {
@@ -586,6 +588,7 @@ impl Engine {
         vco.bg_palette = four(&o.palette_bg, vco.bg_palette);
         vco.obj0_palette = four(&o.palette_obj0, vco.obj0_palette);
         vco.obj1_palette = four(&o.palette_obj1, vco.obj1_palette);
+        vco.download_play = o.download_play;
         if let Some(v) = o.snes_volume {
             vco.snes_volume = v;
         }
@@ -634,6 +637,19 @@ impl Engine {
         out.extend_from_slice(&front.height().to_le_bytes());
         out.extend_from_slice(front.as_raw());
         out.extend_from_slice(footer.as_raw());
+        Ok(out)
+    }
+
+    /// Vista previa 3D del cartucho como en NSUI: [ancho u32][alto u32][RGBA].
+    /// Vacío si faltan las imágenes de vista previa.
+    pub fn preview_banner_3d(&self, options: &str) -> Result<Vec<u8>, JsError> {
+        let o: Options = serde_json::from_str(options).map_err(js)?;
+        let p = self.project(Vec::new(), &o)?;
+        let Ok(img) = nsui_core::banner::preview::preview(&self.assets, &p.banner) else { return Ok(Vec::new()) };
+        let mut out = Vec::with_capacity(8 + img.as_raw().len());
+        out.extend_from_slice(&img.width().to_le_bytes());
+        out.extend_from_slice(&img.height().to_le_bytes());
+        out.extend_from_slice(img.as_raw());
         Ok(out)
     }
 

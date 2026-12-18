@@ -1,5 +1,6 @@
 //! Virtual Console y emuladores homebrew (VirtuaNES, Snes9x): lo que NSUI hacía
 //! dentro de `ExportCIA` de cada consola para los métodos que no son RetroArch.
+pub mod dlp;
 pub mod fds;
 pub mod gb;
 pub mod nes;
@@ -100,6 +101,8 @@ pub struct VcOptions {
     pub vc_patch: Option<Vec<u8>>,
     /// Volumen de la VC de SNES (0–255; NSUI usa 100).
     pub snes_volume: u8,
+    /// Descarga Simple en la VC de NES/FDS (juego por red local).
+    pub download_play: bool,
 }
 
 pub const GBC_DEFAULT_BORDER_COLOR: Rgb = [75, 21, 101];
@@ -120,6 +123,7 @@ impl Default for VcOptions {
             obj1_palette: Palette::OBJ1_GB,
             vc_patch: None,
             snes_volume: 100,
+            download_play: false,
         }
     }
 }

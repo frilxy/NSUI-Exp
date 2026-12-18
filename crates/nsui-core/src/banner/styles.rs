@@ -113,7 +113,7 @@ impl BannerSpec {
 }
 
 /// La imagen del juego ajustada al recuadro, sobre negro (igual en todas las consolas).
-fn screen(b: &BannerSpec, w: u32, h: u32, opaque: bool) -> RgbaImage {
+pub(crate) fn screen(b: &BannerSpec, w: u32, h: u32, opaque: bool) -> RgbaImage {
     let mut canvas = if opaque { solid(w, h, [0, 0, 0, 255]) } else { solid(w, h, [0, 0, 0, 0]) };
     let src = match &b.inner {
         Some(i) => i.clone(),

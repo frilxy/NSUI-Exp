@@ -4,7 +4,7 @@
 use crate::{Error, Result};
 use nsui_formats::{
     cia::Cia,
-    cia_build::{build_cia, deterministic_ticket_fields, CiaBuildOptions},
+    cia_build::{deterministic_ticket_fields, CiaBuildOptions},
     exefs::ExeFs,
     exefs_build::build_exefs,
     ncch::Ncch,
@@ -121,6 +121,11 @@ impl BaseCia {
 
     /// Arma el CIA final (3dstool -ctf romfs/exefs/cxi + makerom -f cia).
     pub fn build(&self, minor: u8, micro: u8) -> Result<Vec<u8>> {
+        self.build_with(minor, micro, &[])
+    }
+
+    /// Arma el CIA con contenidos extra (índice, CFA), como el de Descarga Simple.
+    pub fn build_with(&self, minor: u8, micro: u8, extra: &[(u16, &[u8])]) -> Result<Vec<u8>> {
         let romfs = match &self.romfs {
             Some(files) => {
                 let input: Vec<RomFsInput> = files.iter().map(|(p, d)| RomFsInput { path: p.clone(), data: d }).collect();
@@ -141,11 +146,11 @@ impl BaseCia {
         let title_id = u64::from_le_bytes(self.header[0x108..0x110].try_into().unwrap());
         let (title_key, ticket_id) = deterministic_ticket_fields(title_id);
         let opt = CiaBuildOptions { cert_chain: self.cert_chain.clone(), minor, micro, title_key, ticket_id };
-        Ok(build_cia(&ncch, &opt)?)
+        Ok(nsui_formats::cia_build::build_cia_multi(&ncch, extra, &opt)?)
     }
 }
 
-fn parse_tid5(t: &str) -> Result<[u8; 3]> {
+pub(crate) fn parse_tid5(t: &str) -> Result<[u8; 3]> {
     let t = t.trim();
     if t.len() != 5 || !t.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err(Error::Invalid(format!("Title ID no válido: «{t}» (deben ser 5 dígitos hexadecimales)")));
@@ -155,7 +160,7 @@ fn parse_tid5(t: &str) -> Result<[u8; 3]> {
     Ok([(v & 0xFF) as u8, ((v >> 8) & 0xFF) as u8, ((v >> 16) & 0xFF) as u8])
 }
 
-fn patch_tid(buf: &mut [u8], off: usize, tid: &[u8; 3]) {
+pub(crate) fn patch_tid(buf: &mut [u8], off: usize, tid: &[u8; 3]) {
     // NSUI: escribe los 3 bytes y luego hace `&= 0x0F` sobre el tercero.
     buf[off..off + 3].copy_from_slice(tid);
     buf[off + 2] &= 0x0F;

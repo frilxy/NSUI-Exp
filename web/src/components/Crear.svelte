@@ -41,7 +41,7 @@
     dark_filter: false, sound_multisample: 0, border: '', border_color: '#4b1565', power_led: true,
     colorization: 'old', palette_default: [], palette_alternative: [], palette_bg: [], palette_obj0: [], palette_obj1: [],
     snes_volume: 100, clip_up: 8, clip_down: 8, clip_left: 0, clip_right: 0, bottom: '', ghosting: 0,
-    use_icon_bin: false, use_banner_bin: false,
+    use_icon_bin: false, use_banner_bin: false, download_play: false,
   });
 
   // Opciones del método (lo que se puede configurar y sus valores de NSUI).
@@ -66,6 +66,7 @@
   });
 
   let cIcono = $state(), cCara = $state(), cPie = $state();
+  let vista3d = $state(false);
   let anchoCara = $state(128), altoCara = $state(128);
 
   const titleIdValido = $derived(/^[0-9A-Fa-f]{5}$/.test(o.title_id));
@@ -187,9 +188,18 @@
         const b = motor.preview_banner(json);
         const dv = new DataView(b.buffer, b.byteOffset, 8);
         const w = dv.getUint32(0, true), h = dv.getUint32(4, true);
-        anchoCara = w; altoCara = h;
-        pintar(cCara, b, w, h, 8);
         pintar(cPie, b, 256, 64, 8 + w * h * 4);
+        // Cartucho en 3D como NSUI; si faltan sus imágenes, la textura plana.
+        const t = motor.preview_banner_3d(json);
+        if (t.length > 8) {
+          const dt = new DataView(t.buffer, t.byteOffset, 8);
+          const tw = dt.getUint32(0, true), th = dt.getUint32(4, true);
+          anchoCara = tw; altoCara = th; vista3d = true;
+          pintar(cCara, t, tw, th, 8);
+        } else {
+          anchoCara = w; altoCara = h; vista3d = false;
+          pintar(cCara, b, w, h, 8);
+        }
       } catch (e) {
         aviso = String(e?.message ?? e);
       }
@@ -327,7 +337,7 @@
         <label class="check"><input type="checkbox" bind:checked={o.icon_fit_height} /> Ajustar por alto</label>
       </div>
       <div class="col ancha">
-        <canvas bind:this={cCara} class="cara" class:plana={anchoCara > altoCara} aria-label="Vista previa del banner"></canvas>
+        <canvas bind:this={cCara} class="cara" class:plana={!vista3d && anchoCara > altoCara} class:v3d={vista3d} style={vista3d ? `width:${anchoCara * 2}px` : ''} aria-label="Vista previa del banner"></canvas>
         <canvas bind:this={cPie} class="pie" aria-label="Vista previa del pie del banner"></canvas>
         <div class="rejilla">
           <label>Estilo del banner
@@ -417,6 +427,7 @@
   .icono { width: 96px; height: 96px; }
   .cara { width: 256px; height: 256px; image-rendering: auto; }
   .cara.plana { width: 512px; max-width: 100%; height: auto; }
+  .cara.v3d { height: auto; max-width: 100%; border: none; background: none; }
   .pie { width: 512px; max-width: 100%; height: auto; aspect-ratio: 4; image-rendering: auto; }
   .archivo { align-self: flex-start; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--ink) !important; }
   .acciones { display: flex; gap: 16px; align-items: center; margin-top: 20px; flex-wrap: wrap; }

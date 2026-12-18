@@ -50,6 +50,11 @@ export class Engine {
    * Recursos de un método (JSON: [{name, required, ok}]).
    */
   asset_list_method(platform_id: string, method_id: string): string;
+  /**
+   * Vista previa 3D del cartucho como en NSUI: [ancho u32][alto u32][RGBA].
+   * Vacío si faltan las imágenes de vista previa.
+   */
+  preview_banner_3d(options: string): Uint8Array;
   static platform_for_extension(ext: string): string;
   constructor();
   /**
@@ -111,6 +116,7 @@ export interface InitOutput {
   readonly engine_platform_for_extension: (a: number, b: number, c: number) => void;
   readonly engine_platforms: (a: number) => void;
   readonly engine_preview_banner: (a: number, b: number, c: number, d: number) => void;
+  readonly engine_preview_banner_3d: (a: number, b: number, c: number, d: number) => void;
   readonly engine_preview_border: (a: number, b: number, c: number, d: number) => void;
   readonly engine_preview_icon: (a: number, b: number, c: number, d: number) => void;
   readonly engine_rom_info: (a: number, b: number, c: number, d: number, e: number, f: number) => void;

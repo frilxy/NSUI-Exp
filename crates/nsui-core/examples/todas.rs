@@ -59,9 +59,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (mut ok, mut fallos) = (0, 0);
     for plat in ALL {
         let rom = rom_de_prueba(plat);
-        for m in plat.methods() {
+        let pares: Vec<_> = plat
+            .methods()
+            .iter()
+            .flat_map(|m| if m.id == "vc" && matches!(plat, Platform::Nes | Platform::Fds) { vec![(m, false), (m, true)] } else { vec![(m, false)] })
+            .collect();
+        for (m, dlp) in pares {
             let mut p = Project::new(plat, rom.clone());
             p.method = m.id.into();
+            p.vc.download_play = dlp;
             p.title_id = "3C001".into();
             p.product_code = "TEST".into();
             p.short_name = format!("Prueba {}", plat.id());
@@ -70,7 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             match export(&p, &assets, None) {
                 Ok(e) => {
                     if env::var("NSUI_GUARDAR").is_ok() {
-                        fs::write(out.join(format!("{}_{}.cia", plat.id(), m.id)), &e.cia)?;
+                        fs::write(out.join(format!("{}_{}{}.cia", plat.id(), m.id, if dlp { "_dlp" } else { "" })), &e.cia)?;
                     }
                     for w in &e.warnings {
                         println!("     aviso: {w}");

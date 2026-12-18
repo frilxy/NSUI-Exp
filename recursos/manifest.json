@@ -2,6 +2,71 @@
  "version": 1,
  "files": [
   {
+   "name": "banner_3d_colored_frame_preview_mask",
+   "size": 2325,
+   "sha256": "f4a0b6b3e6461cba2c20b86aeff4dba5db24c44ee03c6d0ee7bfe1a1e6c281f8"
+  },
+  {
+   "name": "banner_3d_famicom_cart_preview_mask",
+   "size": 1500,
+   "sha256": "782b256eaa58531302bee405ca8e303cf0fa7d53937c5d4c5dcfa2920878ad35"
+  },
+  {
+   "name": "banner_3d_famicom_disk_system_preview",
+   "size": 17260,
+   "sha256": "81648adc79c841dbcd723463781b8ec9b73b3ddeb7ec68e208b7da35d346ae47"
+  },
+  {
+   "name": "banner_3d_famicom_preview",
+   "size": 12111,
+   "sha256": "d40a0284a29609d5cf82c927ae29116ca80a691c7c88858e01de7e6173b25d7e"
+  },
+  {
+   "name": "banner_3d_gb_back_preview",
+   "size": 5842,
+   "sha256": "01c78c62b6625fda985ac136a204a6664ee54504ca06e170c9adb3fed57a851e"
+  },
+  {
+   "name": "banner_3d_gb_cart_preview_mask",
+   "size": 2587,
+   "sha256": "6b3558f0f5c427a7b913c8aafc7ed9360862947097f3778ddb3430940ffb3734"
+  },
+  {
+   "name": "banner_3d_gb_preview",
+   "size": 6179,
+   "sha256": "9774a833702c5a63f84dc12206b7d77aeb87e2afc4ddccc5d6e50b7f14f08483"
+  },
+  {
+   "name": "banner_3d_gbc_preview",
+   "size": 4356,
+   "sha256": "8d87b9d81536052292d7c95c0f3d28daed6abedf1bc325a42aff0d50dbb75a33"
+  },
+  {
+   "name": "banner_3d_gbc_preview_mask",
+   "size": 5607,
+   "sha256": "ece4f244a46dd8f5cfedbfa95bdd9def6826c564f5dc01d563ce154cb39e1e6f"
+  },
+  {
+   "name": "banner_3d_mega_drive_preview",
+   "size": 10597,
+   "sha256": "de48f31de85b6acae655cf8d27de7900d7c7f955b569e21c94115af6ec9c367a"
+  },
+  {
+   "name": "banner_3d_nes_preview",
+   "size": 14103,
+   "sha256": "5131a15ac31d49ccc52d3e893afa56321f5d4d420a58f4f47f366f802d97bc24"
+  },
+  {
+   "name": "banner_3d_snes_preview",
+   "size": 13584,
+   "sha256": "f740958d943883840749a43d903642b20195958d0f2fab85583c41d3c980b437"
+  },
+  {
+   "name": "banner_3d_super_famicom_preview",
+   "size": 12912,
+   "sha256": "d0512c9386e067cba640fdaff946b837d378df16547270fc7de7d2bec0f5b765"
+  },
+  {
    "name": "banner_bcmdl_nes",
    "size": 33152,
    "sha256": "02257d78b6ec68d28ed14547d678a0eb790e0ee191568879df6e45c52daf0d0c"

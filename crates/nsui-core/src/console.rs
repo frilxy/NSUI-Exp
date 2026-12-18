@@ -230,7 +230,14 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
         rom.drain(..512);
         warnings.push("Se quitó la cabecera de copiadora (512 bytes) de la ROM: la Virtual Console no la acepta.".into());
     }
-    let base_name = if vc_snes { vc::snes::vc_base_name(&rom) } else { m.base };
+    let dlp = p.vc.download_play && m.id == "vc" && matches!(p.platform, Platform::Nes | Platform::Fds);
+    let base_name = if vc_snes {
+        vc::snes::vc_base_name(&rom)
+    } else if dlp {
+        "base_cia_nes_vc_dlp_parent"
+    } else {
+        m.base
+    };
     let mut base = BaseCia::open(assets.get(base_name)?)?;
     if rom.len() > 16 * 1024 * 1024 && m.kind != MethodKind::VirtualConsole {
         warnings.push(format!("ROM de {} MB: en una Old 3DS puede no caber en memoria.", rom.len() / (1024 * 1024)));
@@ -248,7 +255,7 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             vc::nes::apply_vc(&mut base, m.id, &rom, &p.vc, &p.overscan, screen, assets, (mame.as_ref(), cart.as_ref()))?;
             let famicom = matches!(p.banner.style, crate::banner::styles::BannerStyle::Famicom3d | crate::banner::styles::BannerStyle::FamicomDisk3d);
             if m.id == "vc" && famicom && p.imported_banner.is_none() {
-                vc::nes::patch_code_bclim(&mut base, false)?;
+                vc::nes::patch_code_bclim(&mut base, dlp)?;
             }
         }
         (Platform::Fds, MethodKind::VirtualConsole, _) => {
@@ -261,7 +268,7 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             let cfg = vc::nes::config_ini(assets.text("config_ini_nes_vc_new")?, p.vc.dark_filter, &p.overscan, screen.0, screen.1);
             base.set_romfs_file("config.ini", cfg.into_bytes());
             vc::nes::patch_ctrl_layout(&mut base, screen.0)?;
-            vc::nes::patch_code_bclim(&mut base, false)?;
+            vc::nes::patch_code_bclim(&mut base, dlp)?;
         }
         (Platform::Snes, MethodKind::VirtualConsole, _) => {
             vc::snes::apply_vc(&mut base, &rom, &p.vc, assets)?;
@@ -308,10 +315,21 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             None => warnings.push("Sin BIOS del Famicom Disk System (disksys.rom): el emulador no podrá arrancar el disco. Agrégala en las opciones.".into()),
         }
     }
-    base.set_exefs("icon", icon)?;
+    let product = format!("{}{}", p.platform.product_prefix(), p.product_code);
+    base.set_exefs("icon", icon.clone())?;
     base.set_exefs("banner", banner)?;
     base.set_title_id(&p.title_id)?;
-    base.set_product_code(&format!("{}{}", p.platform.product_prefix(), p.product_code), p.legacy_product_code)?;
+    base.set_product_code(&product, p.legacy_product_code)?;
+    if dlp {
+        let child_product = product.clone();
+        let rom_bin = base.need_romfs_file("rom/rom.bin")?;
+        let cfg = String::from_utf8_lossy(&base.need_romfs_file("config.ini")?).into_owned();
+        let famicom = p.platform == Platform::Fds
+            || (matches!(p.banner.style, crate::banner::styles::BannerStyle::Famicom3d | crate::banner::styles::BannerStyle::FamicomDisk3d) && p.imported_banner.is_none());
+        let child = vc::dlp::child_cia(&rom_bin, &cfg, screen.0, &icon, &p.title_id, &child_product, p.legacy_product_code, famicom, assets)?;
+        let cfa = vc::dlp::parent_cfa(assets.get(base_name)?, &child, &p.title_id, &child_product, p.legacy_product_code)?;
+        return Ok(Export { cia: base.build_with(p.minor, p.micro, &[(2, &cfa)])?, warnings, save_type: None });
+    }
     Ok(Export { cia: base.build(p.minor, p.micro)?, warnings, save_type: None })
 }
 
@@ -334,9 +352,20 @@ pub fn method_assets(p: Platform, method: &str) -> Vec<(&'static str, bool)> {
         (Platform::Gbc, "vc" | "vc_linking" | "vc_alternative") => {
             v.extend([("config_ini_gb_vc", true), ("border_none", true), ("face_cgb_gbc", true), ("border_color_gbc", true), ("border_color_gbc_mask", true)]);
         }
-        (Platform::Nes, "vc") => v.extend([("config_ini_nes_vc_new", true), ("db_cart_nes", false), ("db_mame_nes", false)]),
+        (Platform::Nes, "vc") => v.extend([
+            ("config_ini_nes_vc_new", true),
+            ("db_cart_nes", false),
+            ("db_mame_nes", false),
+            ("base_cia_nes_vc_dlp_parent", false),
+            ("base_cia_nes_vc_dlp_child", false),
+        ]),
         (Platform::Nes, "vc_alternative") => v.extend([("config_ini_nes_vc_old", true), ("db_cart_nes", false), ("db_mame_nes", false)]),
-        (Platform::Fds, "vc") => v.extend([("config_ini_nes_vc_new", true), ("rom_bin_fds_qd", true)]),
+        (Platform::Fds, "vc") => v.extend([
+            ("config_ini_nes_vc_new", true),
+            ("rom_bin_fds_qd", true),
+            ("base_cia_nes_vc_dlp_parent", false),
+            ("base_cia_nes_vc_dlp_child", false),
+        ]),
         (Platform::Snes, "vc") => v.extend([
             ("data_bin_header_snes", true),
             ("data_bin_header_snes_cx4", true),
@@ -404,6 +433,9 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
     }
     add("icon_24_frame_sega", false);
     add("icon_48_frame_sega", false);
+    for n in crate::banner::preview::PREVIEW_ASSETS {
+        add(n, false);
+    }
     for m in p.methods() {
         add(m.base, method_ready(p, m));
         for (n, req) in method_assets(p, m.id) {

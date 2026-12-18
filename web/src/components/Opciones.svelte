@@ -97,6 +97,7 @@
       {#if f.autosave}<label class="check"><input type="checkbox" bind:checked={o.autosave} /> Guardado y carga automáticos</label>{/if}
       {#if f.rewind}<label class="check"><input type="checkbox" bind:checked={o.rewind} /> Rebobinar (usa más memoria)</label>{/if}
       {#if f.dark_filter}<label class="check"><input type="checkbox" bind:checked={o.dark_filter} /> Filtro oscuro de la VC</label>{/if}
+      {#if f.download_play}<label class="check"><input type="checkbox" bind:checked={o.download_play} /> Descarga Simple (jugar en otra 3DS sin el juego)</label>{/if}
       {#if f.power_led}<label class="check"><input type="checkbox" bind:checked={o.power_led} /> Mostrar el LED de encendido</label>{/if}
       {#if f.multisample}
         <label>Calidad de sonido <small>0 = la más rápida, 4 = la mejor</small>
