@@ -283,6 +283,20 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             vc::nes::patch_ctrl_layout(&mut base, screen.0)?;
             vc::nes::patch_code_bclim(&mut base, dlp)?;
         }
+        (Platform::Gg, MethodKind::VirtualConsole, _) => {
+            if rom.len() < 0x8000 || &rom[0x7FF0..0x7FF8] != b"TMR SEGA" {
+                warnings.push("La ROM no trae la firma «TMR SEGA» (algunos juegos japoneses o de Codemasters no la tienen); el inyector de Asdolo la rechazaba. Puede funcionar o no.".into());
+            }
+            base.set_romfs_file(vc::gg::ROM_PATH, vc::gg::mdf(&rom));
+        }
+        (Platform::Pce, MethodKind::VirtualConsole, _) => {
+            // Igual que el inyector de Asdolo: quita la cabecera de copiadora de 512 bytes.
+            if rom.len() > 512 && rom.len() % 8192 == 512 && rom[496..512].iter().all(|&b| b == 0) {
+                rom.drain(..512);
+                warnings.push("Se quitó la cabecera de copiadora (512 bytes) de la ROM.".into());
+            }
+            base.set_romfs_file(vc::pce::PKG_PATH, vc::pce::pkg(&rom));
+        }
         (Platform::Snes, MethodKind::VirtualConsole, _) => {
             vc::snes::apply_vc(&mut base, &rom, &p.vc, assets)?;
         }
@@ -477,6 +491,8 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
             Platform::Snes => "db_mame_snes",
             Platform::Gb => "db_mame_gb",
             Platform::Gbc => "db_mame_gbc",
+            Platform::Gg => "db_mame_gg",
+            Platform::Pce => "db_mame_pce",
             _ => "db_mame_gen",
         }, false);
     }
@@ -526,6 +542,8 @@ pub fn mapping_functions(p: Platform, m: &MethodInfo) -> Vec<(&'static str, Stri
         Platform::Gbc => "Game Boy Color",
         Platform::Gba => "GBA",
         Platform::Gen => "Mega Drive",
+        Platform::Gg => "Game Gear",
+        Platform::Pce => "PC Engine",
     };
     let mut buttons: Vec<(&'static str, &str)> = vec![
         ("input_player1_up_", "Cruceta arriba"),

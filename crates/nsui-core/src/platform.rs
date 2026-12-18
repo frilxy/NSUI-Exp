@@ -11,6 +11,8 @@ pub enum Platform {
     Gbc,
     Gba,
     Gen,
+    Gg,
+    Pce,
 }
 
 /// Un método de inyección: emulador (base CIA) y sus opciones.
@@ -124,13 +126,19 @@ const GBA_METHODS: &[MethodInfo] = &[
     m("gpsp", "gpSP (RetroArch)", "base_cia_gba_gpsp", RetroArch, GPSP, "Experimental: puede reiniciar una Old 3DS."),
     m("gpsp_2026", "gpSP (RetroArch 1.22)", "base_cia_gba_gpsp_2026", RetroArch, GPSP, "Nuevo (2026): prueba si ya no reinicia la Old 3DS."),
 ];
+const GG_METHODS: &[MethodInfo] = &[
+    m("vc", "Virtual Console", "base_cia_gg_vc", VirtualConsole, &[], "Base: VC de Sonic 2 (Asdolo). Funciona en Old y New 3DS."),
+];
+const PCE_METHODS: &[MethodInfo] = &[
+    m("vc", "Virtual Console", "base_cia_pce_vc", VirtualConsole, &[], "Base: VC de Bomberman '94 (Asdolo). Solo HuCard (.pce), no CD."),
+];
 const GEN_METHODS: &[MethodInfo] = &[
     m("picodrive", "PicoDrive (RetroArch)", "base_cia_gen_picodrive", RetroArch, PICODRIVE, "Más rápido; recomendado en Old 3DS."),
     m("genesis_plus_gx", "Genesis Plus GX (RetroArch)", "base_cia_gen_genesis_plus_gx", RetroArch, GENESIS_PLUS_GX, "Más preciso; mejor en New 3DS."),
     m("genesis_plus_gx_2026", "Genesis Plus GX (RetroArch 1.22)", "base_cia_gen_genesis_plus_gx_2026", RetroArch, GENESIS_PLUS_GX, "Nuevo (2026), en prueba."),
 ];
 
-pub const ALL: [Platform; 7] = [Platform::Gb, Platform::Gbc, Platform::Gba, Platform::Nes, Platform::Fds, Platform::Snes, Platform::Gen];
+pub const ALL: [Platform; 9] = [Platform::Gb, Platform::Gbc, Platform::Gba, Platform::Nes, Platform::Fds, Platform::Snes, Platform::Gen, Platform::Gg, Platform::Pce];
 
 impl Platform {
     pub fn id(self) -> &'static str {
@@ -142,6 +150,8 @@ impl Platform {
             Platform::Gbc => "gbc",
             Platform::Gba => "gba",
             Platform::Gen => "gen",
+            Platform::Gg => "gg",
+            Platform::Pce => "pce",
         }
     }
 
@@ -158,6 +168,8 @@ impl Platform {
             Platform::Gbc => "Game Boy Color",
             Platform::Gba => "Game Boy Advance",
             Platform::Gen => "Mega Drive / Genesis",
+            Platform::Gg => "Game Gear",
+            Platform::Pce => "TurboGrafx-16 / PC Engine",
         }
     }
 
@@ -171,6 +183,8 @@ impl Platform {
             Platform::Gbc => &["gbc"],
             Platform::Gba => &["gba", "agb"],
             Platform::Gen => &["md", "gen", "smd", "bin"],
+            Platform::Gg => &["gg"],
+            Platform::Pce => &["pce"],
         }
     }
 
@@ -188,6 +202,8 @@ impl Platform {
             Platform::Gbc => "CGB-P-",
             Platform::Gba => "AGB-P-",
             Platform::Gen => "GEN-P-",
+            Platform::Gg => "SGG-P-",
+            Platform::Pce => "PCE-P-",
         }
     }
 
@@ -200,6 +216,8 @@ impl Platform {
             Platform::Gbc => GBC_METHODS,
             Platform::Gba => GBA_METHODS,
             Platform::Gen => GEN_METHODS,
+            Platform::Gg => GG_METHODS,
+            Platform::Pce => PCE_METHODS,
         }
     }
 
@@ -214,6 +232,8 @@ impl Platform {
             Platform::Gb | Platform::Gbc => (160, 144),
             Platform::Gba => (240, 160),
             Platform::Gen => (320, 224),
+            Platform::Gg => (160, 144),
+            Platform::Pce => (256, 224),
         }
     }
 
@@ -224,6 +244,8 @@ impl Platform {
             Platform::Gb | Platform::Gbc => (267, 240),
             Platform::Gba => (360, 240),
             Platform::Gen => (342, 240),
+            Platform::Gg => (267, 240),
+            Platform::Pce => (292, 224),
         }
     }
 
@@ -276,6 +298,7 @@ impl Platform {
                 ("nestopia_turbo_pulse", "2"), ("virtuanes_font", "Tempesta"), ("virtuanes_vol", "200%"),
                 ("virtuanes_frameskips", "max 1 consecutive skipped frame"), ("virtuanes_framerate", "Default based on ROM"), ("virtuanes_allSprites", "Hardware Accurate"),
             ],
+            Platform::Gg | Platform::Pce => &[],
             Platform::Snes => &[
                 ("catsfc_VideoMode", "auto"), ("snes9x_font", "Tempesta"), ("snes9x_frameskips", "max 1 consecutive skipped frame"),
                 ("snes9x_framerate", "Default based on ROM region"), ("snes9x_vol", "200%"), ("snes9x_palFix", "Disabled Style 2 - Faster than \"Enabled\""), ("snes9x_sram_interval", "60 seconds"), ("snes9x_force_sram_write", "Enabled"),
@@ -317,6 +340,7 @@ impl Platform {
             Platform::Fds => &[FamicomDisk3d, Famicom3d, Nes3d, ColoredFrame, Flat2d],
             Platform::Snes => &[Snes3d, SuperFamicom3d, ColoredFrame, Flat2d],
             Platform::Gen => &[MegaDrive3d, ColoredFrame, Flat2d],
+            Platform::Gg | Platform::Pce => &[ColoredFrame, Flat2d],
         }
     }
 
@@ -327,7 +351,8 @@ impl Platform {
             Platform::Gb => [224, 205, 183],
             Platform::Gbc => [81, 12, 125],
             Platform::Gba => [128, 80, 186],
-            Platform::Gen => [32, 32, 32],
+            Platform::Gen | Platform::Gg => [32, 32, 32],
+            Platform::Pce => [230, 230, 230],
         }
     }
 
@@ -348,6 +373,8 @@ impl Platform {
             Platform::Gbc => "banner_bcwav_gb",
             Platform::Gba => "banner_bcwav_gba",
             Platform::Gen => "banner_bcwav_gen",
+            Platform::Gg => "banner_bcwav_gg",
+            Platform::Pce => "banner_bcwav_pce",
         }
     }
 
@@ -366,6 +393,8 @@ impl Platform {
             Platform::Gbc => "Nintendo_-_Game_Boy_Color",
             Platform::Gba => "Nintendo_-_Game_Boy_Advance",
             Platform::Gen => "Sega_-_Mega_Drive_-_Genesis",
+            Platform::Gg => "Sega_-_Game_Gear",
+            Platform::Pce => "NEC_-_PC_Engine_-_TurboGrafx_16",
         }
     }
 }

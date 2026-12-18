@@ -3,6 +3,8 @@
 pub mod dlp;
 pub mod fds;
 pub mod gb;
+pub mod gg;
+pub mod pce;
 pub mod nes;
 pub mod snes;
 

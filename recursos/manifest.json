@@ -112,9 +112,19 @@
    "sha256": "39f1511d0d9793ff0f9b537d85ae4aecb888c1db88d418d99aea03e462785b9b"
   },
   {
+   "name": "banner_bcwav_gg",
+   "size": 92680,
+   "sha256": "60b5c484494789d72321ee67e8c43e4297244e7244ee0ef1f47ff6e0661c376e"
+  },
+  {
    "name": "banner_bcwav_nes",
    "size": 57784,
    "sha256": "d299c850919206f1c11d7a573fef525b5dca5c33caa6c94bbd5d32f27cf906ee"
+  },
+  {
+   "name": "banner_bcwav_pce",
+   "size": 110344,
+   "sha256": "c0089890b6d969fbbe85c8e4cf0679e2ebef96e3a3c6cc32ec2dfe40b1085740"
   },
   {
    "name": "banner_bcwav_snes",
@@ -342,6 +352,11 @@
    "sha256": "162310a2a81dfc60f58d564a5f5bf5a2ae89e3769677090025c46c8db47b3dbc"
   },
   {
+   "name": "base_cia_gg_vc",
+   "size": 4965312,
+   "sha256": "ffc6a8436d101e157f6041629481255b1ae980d0f03ce3919484f5fe0b620e5d"
+  },
+  {
    "name": "base_cia_nes_fceumm",
    "size": 5645248,
    "sha256": "dfc659aa4c3168f30f9d8b4cff3090a3d2ccb03d28168b5da121ab2c23acc741"
@@ -390,6 +405,11 @@
    "name": "base_cia_nes_virtuanes_for_3ds",
    "size": 1156032,
    "sha256": "0e227b523961521640fb087bf3275467503aeabcd5c64dc06f3caba5def9da47"
+  },
+  {
+   "name": "base_cia_pce_vc",
+   "size": 3666880,
+   "sha256": "22aa3152a1abe3b15473d023cf6159ecf0d604120a00adfd4828fc97d68ac263"
   },
   {
    "name": "base_cia_snes_catsfc",
