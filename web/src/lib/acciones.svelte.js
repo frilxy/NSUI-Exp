@@ -6,6 +6,9 @@ import { descargar, nombreArchivo, tam } from './util.js';
 // Mensaje de la barra de estado: {texto, tipo: 'info'|'ok'|'error', avance?: [hechos, total]}
 export const aviso = $state({ texto: '', tipo: 'info', avance: null, ocupado: false });
 
+// «Instalar en 3DS» (escritorio): ids de los proyectos a mandar, o null si el diálogo está cerrado.
+export const instalar = $state({ ids: null });
+
 function decir(texto, tipo = 'info', avance = null) {
   Object.assign(aviso, { texto, tipo, avance });
 }

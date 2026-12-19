@@ -1,7 +1,7 @@
 <script>
   import { estado, obtenerMotor, sitioTraeRecursos, consolaPorExtension } from './lib/motor.svelte.js';
   import { lista, cargarLista, leerDatos } from './lib/proyectos.svelte.js';
-  import { aviso, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from './lib/acciones.svelte.js';
+  import { aviso, instalar, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from './lib/acciones.svelte.js';
   import { plataforma } from './lib/plataformas.js';
   import { ES_ESCRITORIO } from './lib/escritorio.js';
   import Biblioteca from './components/Biblioteca.svelte';
@@ -9,6 +9,7 @@
   import Crear from './components/Crear.svelte';
   import Recursos from './components/Recursos.svelte';
   import Inspector from './components/Inspector.svelte';
+  import InstalarRed from './components/InstalarRed.svelte';
 
   // ---------- Rutas (#/, #/consola/nes, #/proyecto/<id>, #/nuevo, #/recursos, #/inspector)
   let ruta = $state(leerRuta());
@@ -170,6 +171,8 @@
   {/if}
 </footer>
 </div>
+
+{#if instalar.ids}<InstalarRed ids={instalar.ids} cerrar={() => (instalar.ids = null)} />{/if}
 
 {#if acerca}
   <div class="fondo" role="presentation" onclick={() => (acerca = false)}>

@@ -1,7 +1,8 @@
 <script>
   // Barra de acciones sobre los proyectos seleccionados (diseño: «Project Library»).
   import { lista } from '../lib/proyectos.svelte.js';
-  import { aviso, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from '../lib/acciones.svelte.js';
+  import { aviso, instalar, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from '../lib/acciones.svelte.js';
+  import { ES_ESCRITORIO } from '../lib/escritorio.js';
 
   let { ids } = $props(); // los proyectos visibles para «Seleccionar todos»
   const n = $derived(lista.seleccion.length);
@@ -21,7 +22,8 @@
   </div>
   <div class="grupo">
     <button class:principal={n} disabled={!n || aviso.ocupado} onclick={generarSeleccionados}>Generar CIA{n > 1 ? `s (${n})` : ''}</button>
-    <button disabled title="Disponible en la versión de escritorio (instala por red con FBI)">Instalar en 3DS</button>
+    <button disabled={!ES_ESCRITORIO || !n || aviso.ocupado} title={ES_ESCRITORIO ? 'Manda los CIAs a FBI por Wi-Fi' : 'Disponible en la versión de escritorio (instala por red con FBI)'}
+      onclick={() => (instalar.ids = [...lista.seleccion])}>Instalar en 3DS</button>
   </div>
 </div>
 

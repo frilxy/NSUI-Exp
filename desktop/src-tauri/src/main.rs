@@ -4,6 +4,8 @@
 //  - `guardar_descarga`: guarda los CIAs y proyectos en tu carpeta Descargas.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod envio;
+
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -83,7 +85,7 @@ fn nombre_seguro(n: &str) -> String {
     if n.is_empty() { "archivo".into() } else { n }
 }
 
-fn decodificar(s: &str) -> String {
+pub(crate) fn decodificar(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -149,6 +151,7 @@ fn respuesta(codigo: u16, tipo: &str, cuerpo: Vec<u8>) -> Response<Cow<'static, 
 
 fn main() {
     tauri::Builder::default()
+        .manage(envio::Estado::default())
         .register_asynchronous_uri_scheme_protocol("recursos", |ctx, req, responder| {
             let app = ctx.app_handle().clone();
             let nombre = decodificar(req.uri().path().trim_start_matches('/'));
@@ -174,7 +177,8 @@ fn main() {
                 }
             });
         })
-        .invoke_handler(tauri::generate_handler![sitio_config, configurar_sitio, guardar_descarga, recursos_locales])
+        .invoke_handler(tauri::generate_handler![sitio_config, configurar_sitio, guardar_descarga, recursos_locales,
+            envio::envio_nuevo, envio::envio_agregar, envio::envio_iniciar, envio::envio_fbi, envio::envio_estado, envio::envio_detener])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar NSUI-Exp");
 }

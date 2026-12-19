@@ -7,6 +7,8 @@
   import { guardar, nuevoId, marcar } from '../lib/proyectos.svelte.js';
   import { aplicarExtras, nombreCia } from '../lib/generar.js';
   import { metodoPredeterminado } from '../lib/plataformas.js';
+  import { ES_ESCRITORIO } from '../lib/escritorio.js';
+  import { instalar } from '../lib/acciones.svelte.js';
 
   // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
   let { irARecursos, inicial = null, alGuardar = () => {}, volver = null, nombreConsola = '' } = $props();
@@ -396,6 +398,10 @@
       <button class="principal" onclick={crear} disabled={creando || !titleIdValido || !codigoValido || !metodo?.ready || faltan.length > 0}>
         {creando ? 'Creando…' : 'Generar CIA'}
       </button>
+      {#if ES_ESCRITORIO && meta}
+        <button onclick={() => (instalar.ids = [meta.id])} disabled={creando || !titleIdValido || !codigoValido || faltan.length > 0}
+          title="Manda este juego a FBI por Wi-Fi">Instalar en 3DS</button>
+      {/if}
     {/if}
   </header>
 
