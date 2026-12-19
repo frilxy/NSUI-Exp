@@ -13,6 +13,7 @@ pub enum Platform {
     Gen,
     Gg,
     Pce,
+    Ps1,
 }
 
 /// Un método de inyección: emulador (base CIA) y sus opciones.
@@ -36,6 +37,8 @@ pub enum MethodKind {
     VirtualConsole,
     /// Emulador homebrew propio (VirtuaNES / Snes9x para 3DS).
     Homebrew,
+    /// Emulador propio con la ROM en el RomFS (PS1: PSX3D/BreadBox).
+    Standalone,
 }
 
 const GAMBATTE: &[&str] = &[
@@ -132,13 +135,16 @@ const GG_METHODS: &[MethodInfo] = &[
 const PCE_METHODS: &[MethodInfo] = &[
     m("vc", "Virtual Console", "base_cia_pce_vc", VirtualConsole, &[], "Base: VC de Bomberman '94 (Asdolo). Solo HuCard (.pce), no CD."),
 ];
+const PS1_METHODS: &[MethodInfo] = &[
+    m("psx3d", "PSX3D (BreadBox)", "base_cia_ps1_psx3d", Standalone, &[], "Emulador PSX3D de BreadChaser; funciona en Old 3DS. Formatos de un solo archivo: CHD (recomendado), PBP o ISO."),
+];
 const GEN_METHODS: &[MethodInfo] = &[
     m("picodrive", "PicoDrive (RetroArch)", "base_cia_gen_picodrive", RetroArch, PICODRIVE, "Más rápido; recomendado en Old 3DS."),
     m("genesis_plus_gx", "Genesis Plus GX (RetroArch)", "base_cia_gen_genesis_plus_gx", RetroArch, GENESIS_PLUS_GX, "Más preciso; mejor en New 3DS."),
     m("genesis_plus_gx_2026", "Genesis Plus GX (RetroArch 1.22)", "base_cia_gen_genesis_plus_gx_2026", RetroArch, GENESIS_PLUS_GX, "Nuevo (2026), en prueba."),
 ];
 
-pub const ALL: [Platform; 9] = [Platform::Gb, Platform::Gbc, Platform::Gba, Platform::Nes, Platform::Fds, Platform::Snes, Platform::Gen, Platform::Gg, Platform::Pce];
+pub const ALL: [Platform; 10] = [Platform::Gb, Platform::Gbc, Platform::Gba, Platform::Nes, Platform::Fds, Platform::Snes, Platform::Gen, Platform::Gg, Platform::Pce, Platform::Ps1];
 
 impl Platform {
     pub fn id(self) -> &'static str {
@@ -152,6 +158,7 @@ impl Platform {
             Platform::Gen => "gen",
             Platform::Gg => "gg",
             Platform::Pce => "pce",
+            Platform::Ps1 => "ps1",
         }
     }
 
@@ -170,6 +177,7 @@ impl Platform {
             Platform::Gen => "Mega Drive / Genesis",
             Platform::Gg => "Game Gear",
             Platform::Pce => "TurboGrafx-16 / PC Engine",
+            Platform::Ps1 => "PlayStation",
         }
     }
 
@@ -185,6 +193,7 @@ impl Platform {
             Platform::Gen => &["md", "gen", "smd", "bin"],
             Platform::Gg => &["gg"],
             Platform::Pce => &["pce"],
+            Platform::Ps1 => &["chd", "pbp", "iso"],
         }
     }
 
@@ -204,6 +213,7 @@ impl Platform {
             Platform::Gen => "GEN-P-",
             Platform::Gg => "SGG-P-",
             Platform::Pce => "PCE-P-",
+            Platform::Ps1 => "PS1-P-",
         }
     }
 
@@ -218,6 +228,7 @@ impl Platform {
             Platform::Gen => GEN_METHODS,
             Platform::Gg => GG_METHODS,
             Platform::Pce => PCE_METHODS,
+            Platform::Ps1 => PS1_METHODS,
         }
     }
 
@@ -234,6 +245,7 @@ impl Platform {
             Platform::Gen => (320, 224),
             Platform::Gg => (160, 144),
             Platform::Pce => (256, 224),
+            Platform::Ps1 => (320, 240),
         }
     }
 
@@ -246,6 +258,7 @@ impl Platform {
             Platform::Gen => (342, 240),
             Platform::Gg => (267, 240),
             Platform::Pce => (292, 224),
+            Platform::Ps1 => (320, 240),
         }
     }
 
@@ -298,7 +311,7 @@ impl Platform {
                 ("nestopia_turbo_pulse", "2"), ("virtuanes_font", "Tempesta"), ("virtuanes_vol", "200%"),
                 ("virtuanes_frameskips", "max 1 consecutive skipped frame"), ("virtuanes_framerate", "Default based on ROM"), ("virtuanes_allSprites", "Hardware Accurate"),
             ],
-            Platform::Gg | Platform::Pce => &[],
+            Platform::Gg | Platform::Pce | Platform::Ps1 => &[],
             Platform::Snes => &[
                 ("catsfc_VideoMode", "auto"), ("snes9x_font", "Tempesta"), ("snes9x_frameskips", "max 1 consecutive skipped frame"),
                 ("snes9x_framerate", "Default based on ROM region"), ("snes9x_vol", "200%"), ("snes9x_palFix", "Disabled Style 2 - Faster than \"Enabled\""), ("snes9x_sram_interval", "60 seconds"), ("snes9x_force_sram_write", "Enabled"),
@@ -340,7 +353,7 @@ impl Platform {
             Platform::Fds => &[FamicomDisk3d, Famicom3d, Nes3d, ColoredFrame, Flat2d],
             Platform::Snes => &[Snes3d, SuperFamicom3d, ColoredFrame, Flat2d],
             Platform::Gen => &[MegaDrive3d, ColoredFrame, Flat2d],
-            Platform::Gg | Platform::Pce => &[ColoredFrame, Flat2d],
+            Platform::Gg | Platform::Pce | Platform::Ps1 => &[ColoredFrame, Flat2d],
         }
     }
 
@@ -352,7 +365,7 @@ impl Platform {
             Platform::Gbc => [81, 12, 125],
             Platform::Gba => [128, 80, 186],
             Platform::Gen | Platform::Gg => [32, 32, 32],
-            Platform::Pce => [230, 230, 230],
+            Platform::Pce | Platform::Ps1 => [230, 230, 230],
         }
     }
 
@@ -375,6 +388,7 @@ impl Platform {
             Platform::Gen => "banner_bcwav_gen",
             Platform::Gg => "banner_bcwav_gg",
             Platform::Pce => "banner_bcwav_pce",
+            Platform::Ps1 => "banner_bcwav_gba",
         }
     }
 
@@ -395,6 +409,7 @@ impl Platform {
             Platform::Gen => "Sega_-_Mega_Drive_-_Genesis",
             Platform::Gg => "Sega_-_Game_Gear",
             Platform::Pce => "NEC_-_PC_Engine_-_TurboGrafx_16",
+            Platform::Ps1 => "Sony_-_PlayStation",
         }
     }
 }

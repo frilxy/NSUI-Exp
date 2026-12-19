@@ -32,6 +32,11 @@ fn rom_de_prueba(p: Platform) -> Vec<u8> {
             r.extend(lado);
             r
         }
+        Platform::Ps1 => {
+            let mut r = ruido(3 * 1024 * 1024);
+            r[..8].copy_from_slice(b"MComprHD");
+            r
+        }
         Platform::Gg => {
             let mut r = ruido(256 * 1024);
             r[0x7FF0..0x7FF8].copy_from_slice(b"TMR SEGA");

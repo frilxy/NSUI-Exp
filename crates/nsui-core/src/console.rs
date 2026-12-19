@@ -283,6 +283,24 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             vc::nes::patch_ctrl_layout(&mut base, screen.0)?;
             vc::nes::patch_code_bclim(&mut base, dlp)?;
         }
+        (Platform::Ps1, _, _) => {
+            // PSX3D lee `ps1/startup.txt` (una línea: games/<archivo>) y el juego de `ps1/games/`.
+            let ext = if matches!(p.rom_ext.as_str(), "chd" | "pbp" | "iso") {
+                p.rom_ext.as_str()
+            } else if rom.starts_with(b"MComprHD") {
+                "chd"
+            } else if rom.starts_with(b"\0PBP") {
+                "pbp"
+            } else {
+                "iso"
+            };
+            let base_nombre: String = p.short_name.chars()
+                .map(|c| if c.is_ascii_alphanumeric() || c == ' ' || c == '-' { c } else { '_' })
+                .collect::<String>().trim().to_string();
+            let nombre = format!("{}.{ext}", if base_nombre.is_empty() { "juego".into() } else { base_nombre });
+            base.set_romfs_file(&format!("ps1/games/{nombre}"), rom.to_vec());
+            base.set_romfs_file("ps1/startup.txt", format!("games/{nombre}").into_bytes());
+        }
         (Platform::Gg, MethodKind::VirtualConsole, _) => {
             if rom.len() < 0x8000 || &rom[0x7FF0..0x7FF8] != b"TMR SEGA" {
                 warnings.push("La ROM no trae la firma «TMR SEGA» (algunos juegos japoneses o de Codemasters no la tienen); el inyector de Asdolo la rechazaba. Puede funcionar o no.".into());
@@ -493,6 +511,7 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
             Platform::Gbc => "db_mame_gbc",
             Platform::Gg => "db_mame_gg",
             Platform::Pce => "db_mame_pce",
+            Platform::Ps1 => "db_mame_ps1",
             _ => "db_mame_gen",
         }, false);
     }
@@ -544,6 +563,7 @@ pub fn mapping_functions(p: Platform, m: &MethodInfo) -> Vec<(&'static str, Stri
         Platform::Gen => "Mega Drive",
         Platform::Gg => "Game Gear",
         Platform::Pce => "PC Engine",
+        Platform::Ps1 => "PlayStation",
     };
     let mut buttons: Vec<(&'static str, &str)> = vec![
         ("input_player1_up_", "Cruceta arriba"),

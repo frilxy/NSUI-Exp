@@ -412,6 +412,11 @@
    "sha256": "22aa3152a1abe3b15473d023cf6159ecf0d604120a00adfd4828fc97d68ac263"
   },
   {
+   "name": "base_cia_ps1_psx3d",
+   "size": 12882880,
+   "sha256": "1333c5b48f66cc677822e40e271bad13afbbfb29d7656eead14d00c71e02a548"
+  },
+  {
    "name": "base_cia_snes_catsfc",
    "size": 5354432,
    "sha256": "dd93783951d3bfa3ea28d6ffe1aeaa0c67b6b14726dd3f79d987203a8cdcb20e"

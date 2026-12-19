@@ -3,7 +3,7 @@ export const PLATAFORMAS = [
   { id: 'nes', nombre: 'NES - Famicom', color: '#EF1022' },
   { id: 'fds', nombre: 'Famicom Disk System', color: '#C1173C' },
   { id: 'snes', nombre: 'SNES - Super Famicom', color: '#5F36C3' },
-  { id: 'ps1', nombre: 'PS1 - PlayStation', color: '#4E90A6', pronto: true },
+  { id: 'ps1', nombre: 'PS1 - PlayStation', color: '#4E90A6' },
   { id: 'gb', nombre: 'Game Boy', color: '#6FB401' },
   { id: 'gbc', nombre: 'Game Boy Color', color: '#F2681F' },
   { id: 'gba', nombre: 'Game Boy Advance', color: '#4120AB' },

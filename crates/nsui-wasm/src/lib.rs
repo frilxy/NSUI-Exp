@@ -389,7 +389,7 @@ impl Engine {
             "screens": screens,
             "features": {
                 // La VC de Game Gear y PC Engine no tiene opciones de pantalla en NSUI-Exp.
-                "screen": (p != Platform::Gba || ra) && !(vc && matches!(p, Platform::Gg | Platform::Pce)),
+                "screen": (p != Platform::Gba || ra) && !(vc && matches!(p, Platform::Gg | Platform::Pce)) && p != Platform::Ps1,
                 "bilinear": ra,
                 "rewind": ra,
                 "autosave": ra || homebrew,

@@ -11,6 +11,23 @@
   // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
   let { irARecursos, inicial = null, alGuardar = () => {}, volver = null, nombreConsola = '' } = $props();
   let pestana = $state('juego');
+  // Solo las pestañas que tienen opciones para este método.
+  const pestanas = $derived.by(() => {
+    const f = mo?.features ?? {};
+    const hay = (...k) => k.some((x) => f[x]);
+    return [
+      ['juego', 'Juego'],
+      ['arte', 'Ícono y banner'],
+      ...(hay('screen', 'bilinear', 'autosave', 'rewind', 'dark_filter', 'download_play', 'power_led', 'multisample', 'snes_volume', 'gba_vc', 'overscan', 'clips', 'gba_sleep') ? [['pantalla', 'Pantalla y sonido']] : []),
+      ...(hay('palettes', 'border') || (f.bottom && mo?.bottoms?.length) ? [['aspecto', 'Colores y bordes']] : []),
+      ...(f.mapping || mo?.core_options?.length ? [['controles', 'Controles']] : []),
+      ['archivos', 'Parches y BIOS'],
+      ['avanzado', 'Avanzado'],
+    ];
+  });
+  $effect(() => {
+    if (!pestanas.some(([id]) => id === pestana)) pestana = 'juego';
+  });
 
   let meta = $state(null); // datos ligeros del proyecto guardado
   let extras = $state({ files: {}, ips: [] });
@@ -405,7 +422,7 @@
 
       <section class="ed-opciones">
         <nav class="pestanas" role="tablist">
-          {#each [['juego', 'Juego'], ['arte', 'Ícono y banner'], ['pantalla', 'Pantalla y sonido'], ['aspecto', 'Colores y bordes'], ['controles', 'Controles'], ['archivos', 'Parches y BIOS'], ['avanzado', 'Avanzado']] as [id, nombre]}
+          {#each pestanas as [id, nombre]}
             <button role="tab" aria-selected={pestana === id} class:activa={pestana === id} onclick={() => (pestana = id)}>{nombre}</button>
           {/each}
         </nav>
