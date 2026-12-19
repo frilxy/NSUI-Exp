@@ -15,6 +15,7 @@ pub enum Platform {
     Pce,
     Ps1,
     Web,
+    Arcade,
 }
 
 /// Un método de inyección: emulador (base CIA) y sus opciones.
@@ -142,13 +143,18 @@ const PS1_METHODS: &[MethodInfo] = &[
 const WEB_METHODS: &[MethodInfo] = &[
     m("navegador", "Navegador de la 3DS", "base_cia_web_navegador", Standalone, &[], "Abre la página en el navegador de la 3DS (Ultimate Web Forwarder de Asdolo)."),
 ];
+const ARCADE_METHODS: &[MethodInfo] = &[
+    m("cps2", "CPS2 (FB Alpha)", "base_cia_arcade_cps2", Standalone, &[], "Capcom CPS2 (CPS Forwarder Creator). Incluye qsound.zip. Pesado en Old 3DS."),
+    m("cps1", "CPS1 (FB Alpha)", "base_cia_arcade_cps1", Standalone, &[], "Capcom CPS1 (CPS Forwarder Creator). Pesado en Old 3DS."),
+    m("neogeo", "Neo Geo (FB Alpha)", "base_cia_arcade_neogeo", Standalone, &[], "Neo Geo (Neo-Geo Forwarder Creator). Incluye neogeo.zip; usa romsets non-merged (sin «parent»). Pesado en Old 3DS."),
+];
 const GEN_METHODS: &[MethodInfo] = &[
     m("picodrive", "PicoDrive (RetroArch)", "base_cia_gen_picodrive", RetroArch, PICODRIVE, "Más rápido; recomendado en Old 3DS."),
     m("genesis_plus_gx", "Genesis Plus GX (RetroArch)", "base_cia_gen_genesis_plus_gx", RetroArch, GENESIS_PLUS_GX, "Más preciso; mejor en New 3DS."),
     m("genesis_plus_gx_2026", "Genesis Plus GX (RetroArch 1.22)", "base_cia_gen_genesis_plus_gx_2026", RetroArch, GENESIS_PLUS_GX, "Nuevo (2026), en prueba."),
 ];
 
-pub const ALL: [Platform; 11] = [Platform::Gb, Platform::Gbc, Platform::Gba, Platform::Nes, Platform::Fds, Platform::Snes, Platform::Gen, Platform::Gg, Platform::Pce, Platform::Ps1, Platform::Web];
+pub const ALL: [Platform; 12] = [Platform::Gb, Platform::Gbc, Platform::Gba, Platform::Nes, Platform::Fds, Platform::Snes, Platform::Gen, Platform::Gg, Platform::Pce, Platform::Ps1, Platform::Web, Platform::Arcade];
 
 impl Platform {
     pub fn id(self) -> &'static str {
@@ -164,6 +170,7 @@ impl Platform {
             Platform::Pce => "pce",
             Platform::Ps1 => "ps1",
             Platform::Web => "web",
+            Platform::Arcade => "arcade",
         }
     }
 
@@ -184,6 +191,7 @@ impl Platform {
             Platform::Pce => "TurboGrafx-16 / PC Engine",
             Platform::Ps1 => "PlayStation",
             Platform::Web => "Sitio web",
+            Platform::Arcade => "Arcade (CPS1, CPS2, Neo Geo)",
         }
     }
 
@@ -201,6 +209,7 @@ impl Platform {
             Platform::Pce => &["pce"],
             Platform::Ps1 => &["chd", "pbp", "iso"],
             Platform::Web => &["url"],
+            Platform::Arcade => &["zip"],
         }
     }
 
@@ -222,6 +231,7 @@ impl Platform {
             Platform::Pce => "PCE-P-",
             Platform::Ps1 => "PS1-P-",
             Platform::Web => "WEB-P-",
+            Platform::Arcade => "ARC-P-",
         }
     }
 
@@ -238,6 +248,7 @@ impl Platform {
             Platform::Pce => PCE_METHODS,
             Platform::Ps1 => PS1_METHODS,
             Platform::Web => WEB_METHODS,
+            Platform::Arcade => ARCADE_METHODS,
         }
     }
 
@@ -256,6 +267,7 @@ impl Platform {
             Platform::Pce => (256, 224),
             Platform::Ps1 => (320, 240),
             Platform::Web => (400, 240),
+            Platform::Arcade => (384, 224),
         }
     }
 
@@ -270,6 +282,7 @@ impl Platform {
             Platform::Pce => (292, 224),
             Platform::Ps1 => (320, 240),
             Platform::Web => (400, 240),
+            Platform::Arcade => (384, 224),
         }
     }
 
@@ -322,7 +335,7 @@ impl Platform {
                 ("nestopia_turbo_pulse", "2"), ("virtuanes_font", "Tempesta"), ("virtuanes_vol", "200%"),
                 ("virtuanes_frameskips", "max 1 consecutive skipped frame"), ("virtuanes_framerate", "Default based on ROM"), ("virtuanes_allSprites", "Hardware Accurate"),
             ],
-            Platform::Gg | Platform::Pce | Platform::Ps1 | Platform::Web => &[],
+            Platform::Gg | Platform::Pce | Platform::Ps1 | Platform::Web | Platform::Arcade => &[],
             Platform::Snes => &[
                 ("catsfc_VideoMode", "auto"), ("snes9x_font", "Tempesta"), ("snes9x_frameskips", "max 1 consecutive skipped frame"),
                 ("snes9x_framerate", "Default based on ROM region"), ("snes9x_vol", "200%"), ("snes9x_palFix", "Disabled Style 2 - Faster than \"Enabled\""), ("snes9x_sram_interval", "60 seconds"), ("snes9x_force_sram_write", "Enabled"),
@@ -364,7 +377,7 @@ impl Platform {
             Platform::Fds => &[FamicomDisk3d, Famicom3d, Nes3d, ColoredFrame, Flat2d],
             Platform::Snes => &[Snes3d, SuperFamicom3d, ColoredFrame, Flat2d],
             Platform::Gen => &[MegaDrive3d, ColoredFrame, Flat2d],
-            Platform::Gg | Platform::Pce | Platform::Ps1 | Platform::Web => &[ColoredFrame, Flat2d],
+            Platform::Gg | Platform::Pce | Platform::Ps1 | Platform::Web | Platform::Arcade => &[ColoredFrame, Flat2d],
         }
     }
 
@@ -376,7 +389,7 @@ impl Platform {
             Platform::Gbc => [81, 12, 125],
             Platform::Gba => [128, 80, 186],
             Platform::Gen | Platform::Gg => [32, 32, 32],
-            Platform::Pce | Platform::Ps1 | Platform::Web => [230, 230, 230],
+            Platform::Pce | Platform::Ps1 | Platform::Web | Platform::Arcade => [230, 230, 230],
         }
     }
 
@@ -399,7 +412,7 @@ impl Platform {
             Platform::Gen => "banner_bcwav_gen",
             Platform::Gg => "banner_bcwav_gg",
             Platform::Pce => "banner_bcwav_pce",
-            Platform::Ps1 | Platform::Web => "banner_bcwav_gba",
+            Platform::Ps1 | Platform::Web | Platform::Arcade => "banner_bcwav_gba",
         }
     }
 
@@ -422,6 +435,7 @@ impl Platform {
             Platform::Pce => "NEC_-_PC_Engine_-_TurboGrafx_16",
             Platform::Ps1 => "Sony_-_PlayStation",
             Platform::Web => "",
+            Platform::Arcade => "FBNeo_-_Arcade_Games",
         }
     }
 }

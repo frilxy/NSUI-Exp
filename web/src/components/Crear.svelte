@@ -147,7 +147,8 @@
       if (adivinado) info = { ...info, found_in_db: true, db_name: adivinado };
     }
     // Año y editor de libretro-database cuando la base de NSUI no los trae (y el nombre, si faltaba).
-    const extra = JSON.parse(motor.release_info(id, info.crc32, info.db_name || ''));
+    // Arcade: se busca por el nombre del romset (mslug3.zip); las demás por CRC o nombre oficial.
+    const extra = JSON.parse(motor.release_info(id, info.crc32, id === 'arcade' ? file.name : info.db_name || ''));
     info = {
       ...info,
       db_year: info.db_year || extra.year || '',
@@ -161,11 +162,13 @@
     const crc = parseInt(info.crc32, 16);
     const valido = (m) => m.ready && !(id === 'gba' && m.id === 'vc' && mb > 32);
     const pref = plat.methods.find((m) => m.id === metodoPredeterminado(id) && valido(m));
-    const listo = pref ?? plat.methods.find(valido);
+    const sugerido = plat.methods.find((m) => m.id === extra.method && valido(m));
+    const listo = sugerido ?? pref ?? plat.methods.find(valido);
     Object.assign(o, {
       platform: id,
       method: listo?.id ?? plat.methods[0].id,
       rom_ext: (file.name.match(/\.([^.]+)$/)?.[1] || plat.extensions[0]).toLowerCase(),
+      rom_name: file.name,
       short_name: nombre,
       long_name: '',
       publisher: info.db_publisher || '',

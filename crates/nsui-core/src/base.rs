@@ -88,6 +88,14 @@ impl BaseCia {
         }
     }
 
+    /// Quita un archivo del RomFS (si existe).
+    pub fn remove_romfs_file(&mut self, path: &str) {
+        let bare = path.trim_start_matches('/');
+        if let Some(files) = self.romfs.as_mut() {
+            files.retain(|(p, _)| p.trim_start_matches('/') != bare);
+        }
+    }
+
     /// Escribe el Title ID corto (5 dígitos hex, p. ej. `1A001`) en el ExHeader y
     /// en la cabecera NCCH, igual que NSUI (deja intacto el nibble bajo original).
     pub fn set_title_id(&mut self, tid5: &str) -> Result<()> {

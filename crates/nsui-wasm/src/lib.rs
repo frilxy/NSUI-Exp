@@ -112,6 +112,8 @@ struct Options {
     platform: String,
     method: String,
     rom_ext: String,
+    #[serde(default)]
+    rom_name: String,
     title_id: String,
     product_code: String,
     short_name: String,
@@ -229,6 +231,20 @@ impl Engine {
     /// Año de lanzamiento, editor y nombre según libretro-database (JSON {year, publisher, name}).
     /// Cartuchos: por CRC32; PS1: por el nombre oficial (el que da `guess_name`).
     pub fn release_info(&self, platform_id: &str, crc: &str, name: &str) -> String {
+        if platform_id == "arcade" {
+            // db_arcade: «zip<TAB>año<TAB>fabricante<TAB>nombre<TAB>sistema».
+            let zip = name.trim().trim_end_matches(".zip").trim_end_matches(".ZIP").to_lowercase();
+            let fila = self.assets.get("db_arcade").ok().and_then(|d| {
+                String::from_utf8_lossy(d).lines().find(|l| l.split('\t').next() == Some(zip.as_str())).map(str::to_string)
+            });
+            return match fila {
+                Some(f) => {
+                    let c: Vec<&str> = f.split('\t').collect();
+                    serde_json::json!({ "year": c.get(1), "publisher": c.get(2), "name": c.get(3), "method": c.get(4) }).to_string()
+                }
+                None => "{}".into(),
+            };
+        }
         let (lista, por_crc, clave) = if platform_id == "ps1" { ("db_ps1".to_string(), false, name) } else { (format!("db_anio_{platform_id}"), true, crc) };
         let r = self.assets.get(&lista).ok()
             .and_then(|d| nsui_core::db::lanzamiento(&String::from_utf8_lossy(d), por_crc, clave));
@@ -412,7 +428,7 @@ impl Engine {
             "screens": screens,
             "features": {
                 // La VC de Game Gear y PC Engine no tiene opciones de pantalla en NSUI-Exp.
-                "screen": (p != Platform::Gba || ra) && !(vc && matches!(p, Platform::Gg | Platform::Pce)) && !matches!(p, Platform::Ps1 | Platform::Web),
+                "screen": (p != Platform::Gba || ra) && !(vc && matches!(p, Platform::Gg | Platform::Pce)) && !matches!(p, Platform::Ps1 | Platform::Web | Platform::Arcade),
                 "bilinear": ra,
                 "rewind": ra,
                 "autosave": ra || homebrew,
@@ -502,6 +518,7 @@ impl Engine {
         if !o.method.is_empty() {
             pr.method = o.method.clone();
         }
+        pr.rom_name = o.rom_name.clone();
         if !o.rom_ext.is_empty() {
             pr.rom_ext = o.rom_ext.to_lowercase();
         }

@@ -11,6 +11,7 @@ export const PLATAFORMAS = [
   { id: 'gg', nombre: 'Game Gear', color: '#007F86' },
   { id: 'pce', nombre: 'PC Engine - TurboGrafx-16', color: '#CE110C' },
   { id: 'web', nombre: 'Sitio web', color: '#0CB880' },
+  { id: 'arcade', nombre: 'Arcade (CPS1, CPS2, Neo Geo)', color: '#C2610C' },
   { id: 'video', nombre: 'Video', color: '#DE287B', pronto: true },
 ];
 

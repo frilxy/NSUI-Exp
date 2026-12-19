@@ -272,6 +272,21 @@
    "sha256": "837cf4362ffac375852bcdb0dd9411f707af33653e9b502d029fe09ad4d2de5f"
   },
   {
+   "name": "base_cia_arcade_cps1",
+   "size": 8352704,
+   "sha256": "8894d2a67ce30ce83e0c9d200e4904eb75adb1b297571473844748eceafe49bb"
+  },
+  {
+   "name": "base_cia_arcade_cps2",
+   "size": 3691456,
+   "sha256": "87a43b14d2358ddebf05e15286e6e674061e17a572cfcda78c4de50874f43eb7"
+  },
+  {
+   "name": "base_cia_arcade_neogeo",
+   "size": 5530560,
+   "sha256": "4e48e695e45a20f2277efd9f30e9d3ad5b6cef99c38e173929b718a7782020a2"
+  },
+  {
    "name": "base_cia_gb_gambatte",
    "size": 4637632,
    "sha256": "79123d756b5eb2edbd9967cb7898b7014fe1d2f7b1c8da34d89cd80d9498cd39"
@@ -725,6 +740,11 @@
    "name": "db_anio_snes",
    "size": 160599,
    "sha256": "4405c9cc5dd3e3b16add244a2d74c0d55e534c005e78d33d8b77154d5d2c00d5"
+  },
+  {
+   "name": "db_arcade",
+   "size": 110921,
+   "sha256": "ad756b703fce1e824d0999d6c3f61aaf208393471be9d026ed468b690a98c35c"
   },
   {
    "name": "db_cart_nes",

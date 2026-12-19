@@ -59,7 +59,7 @@
       <span><b>Arrastra una ROM aquí</b> o haz clic para elegirla: se crea el proyecto en su consola automáticamente.</span>
       <input type="file" hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) nuevoDesdeRom(f); }} />
     </label>
-    <div class="cuadricula">
+    <div class="cuadricula" style:grid-template-rows={`repeat(${Math.ceil(PLATAFORMAS.length / 4)}, minmax(110px, 1fr))`}>
       {#each PLATAFORMAS as p (p.id)}
         {@const n = contar(p.id)}
         <div class="tarjeta" class:pronto={p.pronto} style:background={p.color} role="button" tabindex="0"
@@ -114,8 +114,8 @@
             border: 2px dashed var(--line2); border-radius: 10px; color: var(--muted); font-size: 13px; cursor: pointer; background: #161618; }
   .soltar b { color: var(--ink); }
   .soltar:hover, .soltar.activo { border-color: var(--accent); color: var(--ink); background: #1d1517; }
-  /* Siempre 4 por fila y 3 filas; las tarjetas se ajustan al alto de la ventana. */
-  .cuadricula { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(120px, 1fr));
+  /* Siempre 4 por fila; las filas se reparten el alto de la ventana. */
+  .cuadricula { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
                 gap: 14px; padding: 14px 18px 16px 17px; }
   .tarjeta { position: relative; min-height: 0; overflow: hidden; padding: 18px 14px 10px; border-radius: 13px; display: flex; flex-direction: column;
              align-items: center; gap: 8px; cursor: pointer; transition: transform 0.12s, filter 0.12s; outline: none; }

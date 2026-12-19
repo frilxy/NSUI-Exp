@@ -19,6 +19,8 @@ pub struct Project {
     pub rom: Vec<u8>,
     /// Extensión de la ROM en minúsculas, sin punto.
     pub rom_ext: String,
+    /// Nombre del archivo de la ROM (arcade: el .zip debe conservar su nombre, p. ej. `mslug3.zip`).
+    pub rom_name: String,
     pub title_id: String,
     pub product_code: String,
     pub short_name: String,
@@ -66,6 +68,7 @@ impl Project {
             method: platform.methods()[0].id.to_string(),
             rom,
             rom_ext: platform.extensions()[0].to_string(),
+            rom_name: String::new(),
             title_id: String::new(),
             product_code: String::new(),
             short_name: String::new(),
@@ -282,6 +285,23 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             base.set_romfs_file("config.ini", cfg.into_bytes());
             vc::nes::patch_ctrl_layout(&mut base, screen.0)?;
             vc::nes::patch_code_bclim(&mut base, dlp)?;
+        }
+        (Platform::Arcade, _, _) => {
+            // Igual que CPS/Neo-Geo Forwarder Creator: el romset .zip (con su nombre de MAME) en el RomFS,
+            // `path.txt` con 4 dígitos del Title ID y la carpeta de guardado en retroarch.cfg.
+            let nombre = p.rom_name.rsplit(['/', '\\']).next().unwrap_or("").trim().to_string();
+            let nombre = if nombre.to_lowercase().ends_with(".zip") { nombre } else { format!("{}.zip", if nombre.is_empty() { "juego" } else { &nombre }) };
+            if nombre.chars().any(|c| c.is_ascii_uppercase() || c == ' ') {
+                warnings.push(format!("El romset se llama «{nombre}»: FB Alpha reconoce el juego por el nombre corto de MAME en minúsculas (p. ej. mslug3.zip). Si no arranca, renómbralo."));
+            }
+            let id4: String = p.title_id.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect::<String>().to_uppercase();
+            let viejo = base.romfs_file("path.txt").map(|v| String::from_utf8_lossy(v).trim().to_string()).unwrap_or_default();
+            if let Some(cfg) = base.romfs_file("retroarch.cfg").map(|v| String::from_utf8_lossy(v).to_string()) {
+                let cfg = if viejo.len() == 4 { cfg.replace(&format!("forwarders/{viejo}"), &format!("forwarders/{id4}")) } else { cfg };
+                base.set_romfs_file("retroarch.cfg", cfg.into_bytes());
+            }
+            base.set_romfs_file("path.txt", id4.into_bytes());
+            base.set_romfs_file(&nombre, rom.to_vec());
         }
         (Platform::Web, _, _) => {
             // La «ROM» es la dirección: texto, o un acceso directo .url de Windows ([InternetShortcut] URL=...).
@@ -517,6 +537,7 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
         Platform::Fds => add("disksys.rom", false),
         Platform::Gba => add("gba_bios.bin", false),
         Platform::Ps1 => add("db_ps1", false),
+        Platform::Arcade => add("db_arcade", false),
         _ => {}
     }
     for m in p.methods() {
@@ -540,6 +561,7 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
             Platform::Pce => "db_mame_pce",
             Platform::Ps1 => "db_mame_ps1",
             Platform::Web => "db_mame_web",
+            Platform::Arcade => "db_mame_arcade",
             _ => "db_mame_gen",
         }, false);
     }
@@ -593,6 +615,7 @@ pub fn mapping_functions(p: Platform, m: &MethodInfo) -> Vec<(&'static str, Stri
         Platform::Pce => "PC Engine",
         Platform::Ps1 => "PlayStation",
         Platform::Web => "Navegador",
+        Platform::Arcade => "Arcade",
     };
     let mut buttons: Vec<(&'static str, &str)> = vec![
         ("input_player1_up_", "Cruceta arriba"),
