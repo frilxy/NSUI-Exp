@@ -467,6 +467,11 @@
    "sha256": "953e251a0ed8d5ee5c5bdfd3c38cb856f0ba0994ebdf6b9030f50382e92a8810"
   },
   {
+   "name": "base_cia_web_navegador",
+   "size": 570304,
+   "sha256": "4b23cec3cd70adf55eae2151c60bf0821fd7d36d621df40adc05c44036c812d0"
+  },
+  {
    "name": "bootstrap1_gb",
    "size": 68,
    "sha256": "c925ab70662e3a0a9aaf998967c50717a75a4b140ac4513d3894df15f92a0440"

@@ -10,7 +10,7 @@ export const PLATAFORMAS = [
   { id: 'gen', nombre: 'Sega Genesis - Mega Drive', color: '#124EB0' },
   { id: 'gg', nombre: 'Game Gear', color: '#007F86' },
   { id: 'pce', nombre: 'PC Engine - TurboGrafx-16', color: '#CE110C' },
-  { id: 'web', nombre: 'Sitio web', color: '#0CB880', pronto: true },
+  { id: 'web', nombre: 'Sitio web', color: '#0CB880' },
   { id: 'video', nombre: 'Video', color: '#DE287B', pronto: true },
 ];
 

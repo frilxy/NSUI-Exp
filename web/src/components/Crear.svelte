@@ -173,12 +173,14 @@
     });
     portada = titulo = null;
     iconoFuente = 'portada'; bannerFuente = 'titulo';
-    buscando = true;
+    buscando = !!plat.libretro;
     const nombres = [base, info.db_name, nombre];
-    const [p, t] = await Promise.all([
-      buscarMiniatura(plat.libretro, 'Named_Boxarts', nombres),
-      buscarMiniatura(plat.libretro, 'Named_Titles', nombres),
-    ]);
+    const [p, t] = plat.libretro
+      ? await Promise.all([
+          buscarMiniatura(plat.libretro, 'Named_Boxarts', nombres),
+          buscarMiniatura(plat.libretro, 'Named_Titles', nombres),
+        ])
+      : [null, null];
     portada = p?.datos ?? null;
     titulo = t?.datos ?? null;
     buscando = false;

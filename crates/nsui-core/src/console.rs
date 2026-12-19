@@ -283,6 +283,19 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             vc::nes::patch_ctrl_layout(&mut base, screen.0)?;
             vc::nes::patch_code_bclim(&mut base, dlp)?;
         }
+        (Platform::Web, _, _) => {
+            // La «ROM» es la dirección: texto, o un acceso directo .url de Windows ([InternetShortcut] URL=...).
+            let txt = String::from_utf8_lossy(&rom).to_string();
+            let url = txt.lines().find_map(|l| l.trim().strip_prefix("URL=")).unwrap_or(txt.trim()).trim().to_string();
+            if !(url.starts_with("http://") || url.starts_with("https://")) {
+                return Err(Error::Invalid("la dirección debe empezar con http:// o https://".into()));
+            }
+            if url.len() > 128 {
+                // El forwarder original de Asdolo no acepta más de 128 caracteres.
+                return Err(Error::Invalid("la dirección no puede pasar de 128 caracteres".into()));
+            }
+            base.set_romfs_file("message1.txt", url.into_bytes());
+        }
         (Platform::Ps1, _, _) => {
             // PSX3D lee `ps1/startup.txt` (una línea: games/<archivo>) y el juego de `ps1/games/`.
             let ext = if matches!(p.rom_ext.as_str(), "chd" | "pbp" | "iso") {
@@ -513,6 +526,7 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
             Platform::Gg => "db_mame_gg",
             Platform::Pce => "db_mame_pce",
             Platform::Ps1 => "db_mame_ps1",
+            Platform::Web => "db_mame_web",
             _ => "db_mame_gen",
         }, false);
     }
@@ -565,6 +579,7 @@ pub fn mapping_functions(p: Platform, m: &MethodInfo) -> Vec<(&'static str, Stri
         Platform::Gg => "Game Gear",
         Platform::Pce => "PC Engine",
         Platform::Ps1 => "PlayStation",
+        Platform::Web => "Navegador",
     };
     let mut buttons: Vec<(&'static str, &str)> = vec![
         ("input_player1_up_", "Cruceta arriba"),

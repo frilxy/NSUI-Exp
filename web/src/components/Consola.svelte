@@ -14,6 +14,18 @@
   const proyectos = $derived(lista.proyectos.filter((x) => x.platform === id));
   const extensiones = $derived((c?.extensions ?? []).map((x) => '.' + x).join(','));
   let arrastrando = $state(false);
+
+  // Sitio web: no hay ROM; se crea un acceso directo .url con la dirección.
+  let url = $state('https://');
+  let nombreSitio = $state('');
+  const urlValida = $derived(/^https?:\/\/[^\s]{3,}$/.test(url.trim()) && url.trim().length <= 128);
+  function crearSitio(e) {
+    e.preventDefault();
+    if (!urlValida) return;
+    const u = url.trim();
+    const nombre = (nombreSitio.trim() || new URL(u).hostname.replace(/^www\./, '')).replace(/[\\/:*?"<>|]/g, '');
+    nuevoDesdeRom(new File([`[InternetShortcut]\r\nURL=${u}\r\n`], `${nombre}.url`));
+  }
 </script>
 
 <div class="area-de-proyectos" class:arrastrando role="region" aria-label={'Proyectos de ' + (p?.nombre ?? id)}
@@ -52,11 +64,22 @@
           Abrir proyecto
           <input type="file" accept=".nsuiproj" multiple hidden onchange={(e) => { importarArchivos([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
         </label>
-        <label class="boton nuevo">+ Nuevo desde ROM
-          <input type="file" accept={extensiones} hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) nuevoDesdeRom(f); }} />
-        </label>
+        {#if id !== 'web'}
+          <label class="boton nuevo">+ Nuevo desde ROM
+            <input type="file" accept={extensiones} hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) nuevoDesdeRom(f); }} />
+          </label>
+        {/if}
       </div>
     </div>
+
+    {#if id === 'web'}
+      <form class="sitio" onsubmit={crearSitio}>
+        <label>Dirección <input bind:value={url} placeholder="https://www.youtube.com/" maxlength="128" /></label>
+        <label>Nombre <input bind:value={nombreSitio} placeholder="YouTube" maxlength="64" /></label>
+        <button class="principal" disabled={!urlValida}>+ Crear forwarder</button>
+        <span class="muted">Abre la página en el navegador de la 3DS. Máximo 128 caracteres. También puedes arrastrar un acceso directo (.url).</span>
+      </form>
+    {/if}
 
     {#if proyectos.length}<BarraAcciones ids={proyectos.map((x) => x.id)} />{/if}
 
@@ -65,7 +88,11 @@
         <div class="sin-proyectos">
           <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><rect x="0.5" y="0.5" width="47" height="47" rx="9.5" fill="#2C2329" stroke="#443039"/><path d="M15 19C15 18.4696 15.2107 17.9609 15.5858 17.5858C15.9609 17.2107 16.4696 17 17 17H21L23 19H31C31.5304 19 32.0391 19.2107 32.4142 19.5858C32.7893 19.9609 33 20.4696 33 21V29C33 29.5304 32.7893 30.0391 32.4142 30.4142C32.0391 30.7893 31.5304 31 31 31H17C16.4696 31 15.9609 30.7893 15.5858 30.4142C15.2107 30.0391 15 29.5304 15 29V19Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FF9BA9" fill="none"/></svg>
           <b>Aún no hay proyectos</b>
-          <span>Arrastra una ROM ({(c?.extensions ?? []).join(', ')}) aquí o usa «Nuevo desde ROM» para crear tu primer proyecto de {p?.nombre ?? id}.</span>
+          {#if id === 'web'}
+            <span>Escribe arriba la dirección de la página para crear tu primer forwarder web.</span>
+          {:else}
+            <span>Arrastra una ROM ({(c?.extensions ?? []).join(', ')}) aquí o usa «Nuevo desde ROM» para crear tu primer proyecto de {p?.nombre ?? id}.</span>
+          {/if}
         </div>
       {/snippet}
     </TablaProyectos>
@@ -95,6 +122,10 @@
   .boton:hover { background: #2B2B2E; }
   .boton.nuevo { background: var(--accent); border-color: var(--accent); }
   .boton.nuevo:hover { background: #D50E1F; }
+  .sitio { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+  .sitio label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+  .sitio input { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: 260px; }
+  .sitio .muted { font-size: 11.5px; flex-basis: 100%; }
   .sin-proyectos { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 40px 20px;
                    text-align: center; }
   .sin-proyectos b { margin-top: 6px; font-size: 16px; }

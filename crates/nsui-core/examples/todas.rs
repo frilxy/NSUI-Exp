@@ -32,6 +32,7 @@ fn rom_de_prueba(p: Platform) -> Vec<u8> {
             r.extend(lado);
             r
         }
+        Platform::Web => b"[InternetShortcut]\r\nURL=https://gbatemp.net/\r\n".to_vec(),
         Platform::Ps1 => {
             let mut r = ruido(3 * 1024 * 1024);
             r[..8].copy_from_slice(b"MComprHD");
