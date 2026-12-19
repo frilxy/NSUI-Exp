@@ -490,6 +490,7 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
     match p {
         Platform::Fds => add("disksys.rom", false),
         Platform::Gba => add("gba_bios.bin", false),
+        Platform::Ps1 => add("db_nombres_ps1", false),
         _ => {}
     }
     for m in p.methods() {

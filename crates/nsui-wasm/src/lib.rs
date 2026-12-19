@@ -226,6 +226,17 @@ impl Engine {
         ALL.iter().any(|p| asset_requirements(*p).iter().any(|(n, _)| *n == base)) || base == "tool_bannertool"
     }
 
+    /// Nombre oficial adivinado por el nombre del archivo (PS1), o "" si no hay.
+    pub fn guess_name(&self, platform_id: &str, file_name: &str) -> String {
+        let lista = match platform_id {
+            "ps1" => "db_nombres_ps1",
+            _ => return String::new(),
+        };
+        self.assets.get(lista).ok()
+            .and_then(|d| nsui_core::db::adivinar_nombre(&String::from_utf8_lossy(d), file_name))
+            .unwrap_or_default()
+    }
+
     pub fn has_asset(&self, name: &str) -> bool {
         self.assets.contains(name) || self.assets.contains(&format!("{name}.png"))
             || (name == styles::FLAT_TEMPLATE && self.assets.contains("tool_bannertool"))

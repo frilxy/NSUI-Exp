@@ -9,6 +9,7 @@ export const engine_asset_list: (a: number, b: number, c: number, d: number) => 
 export const engine_asset_list_method: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const engine_clear_ips: (a: number) => void;
 export const engine_export: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const engine_guess_name: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const engine_has_asset: (a: number, b: number, c: number) => number;
 export const engine_has_file: (a: number, b: number, c: number) => number;
 export const engine_ips_count: (a: number) => number;

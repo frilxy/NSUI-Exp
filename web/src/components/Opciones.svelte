@@ -2,11 +2,11 @@
   // Opciones del método elegido: las mismas que el «Editor de opciones de contenido»
   // y el «Reasignador de botones» de NSUI, más los archivos extra (parches, BIOS...).
   // `extras` = archivos del usuario guardados en el proyecto: {files: {tipo: {name, data}}, ips: [{name, data}]}.
-  // `seccion`: 'pantalla' | 'aspecto' | 'controles' | 'archivos' (pestañas del editor); sin ella se muestra todo.
-  let { o = $bindable(), plat, motor, mo, extras = $bindable(), seccion = '' } = $props();
+  // `seccion`: 'pantalla' | 'avanzado' (pestañas del editor); sin ella se muestra todo.
+  // `imagenJuego`: la pantalla de título (PNG/JPG) para la vista previa de la pantalla de arriba.
+  let { o = $bindable(), plat, motor, mo, extras = $bindable(), seccion = '', imagenJuego = null } = $props();
   const ver = (x) => !seccion || seccion === x;
 
-  let cBorde = $state();
   let mensaje = $state('');
   let version = $state(0);
   const ips = $derived(extras?.ips?.length ?? 0);
@@ -56,18 +56,50 @@
     version++;
   }
 
-  // Vista previa del borde
+  // Vista previa de la pantalla de arriba: el juego al tamaño elegido + el borde encima (como el NSUI original).
+  let cPantalla = $state();
+  let bitmapJuego = $state(null);
+  $effect(() => {
+    const img = imagenJuego;
+    bitmapJuego = null;
+    if (!img?.length) return;
+    createImageBitmap(new Blob([img])).then((b) => (bitmapJuego = b)).catch(() => {});
+  });
   $effect(() => {
     const json = JSON.stringify(o);
     const _ = version;
-    if (!cBorde || !motor || !f.border) return;
-    try {
-      const px = motor.preview_border(json);
-      const ctx = cBorde.getContext('2d');
-      ctx.clearRect(0, 0, 400, 240);
-      if (px.length === 400 * 240 * 4) ctx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), 400, 240), 0, 0);
-    } catch {
-      // el recurso del borde todavía no está
+    const juego = bitmapJuego;
+    if (!cPantalla || !motor) return;
+    const ctx = cPantalla.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 400, 240);
+    const w = Math.min(400, o.screen_w || 400), h = Math.min(240, o.screen_h || 240);
+    const x = Math.round((400 - w) / 2), y = Math.round((240 - h) / 2);
+    if (juego) {
+      ctx.imageSmoothingEnabled = !!o.bilinear;
+      ctx.drawImage(juego, x, y, w, h);
+    } else {
+      const g = ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, '#3b3b48');
+      g.addColorStop(1, '#1d1d26');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#9a9aa8';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Juego ${w}×${h}`, 200, 124);
+    }
+    if (f.border) {
+      try {
+        const px = motor.preview_border(json);
+        if (px.length === 400 * 240 * 4) {
+          const tmp = new OffscreenCanvas(400, 240);
+          tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), 400, 240), 0, 0);
+          ctx.drawImage(tmp, 0, 0);
+        }
+      } catch {
+        // el recurso del borde todavía no está
+      }
     }
   });
 
@@ -85,6 +117,12 @@
   <section class="card">
     {#if mensaje}<p class="error">{mensaje}</p>{/if}
   {#if ver('pantalla')}
+    {#if f.screen || f.border}
+      <div class="vista-pantalla">
+        <canvas bind:this={cPantalla} width="400" height="240" aria-label="Vista previa de la pantalla de arriba"></canvas>
+        <span class="muted">Así se verá la pantalla de arriba ({o.screen_w ?? 400}×{o.screen_h ?? 240}{f.border ? ', con el borde' : ''})</span>
+      </div>
+    {/if}
     <div class="rejilla">
       {#if f.screen}
         <label>Pantalla
@@ -158,8 +196,6 @@
       {/if}
     {/if}
 
-  {/if}
-  {#if ver('aspecto')}
     {#if f.palettes}
       <h4>Colores (Game Boy clásico)</h4>
       <div class="rejilla">
@@ -192,8 +228,7 @@
     {#if f.border}
       <h4>Borde de la pantalla superior</h4>
       <div class="borde">
-        <canvas bind:this={cBorde} width="400" height="240" aria-label="Vista previa del borde"></canvas>
-        <div class="rejilla una">
+        <div class="rejilla">
           <label>Borde
             <select bind:value={o.border}>
               <option value="">El de NSUI para este método</option>
@@ -223,7 +258,7 @@
     {/if}
 
   {/if}
-  {#if ver('controles')}
+  {#if ver('avanzado')}
     {#if f.mapping}
       <details open={!!seccion}>
         <summary>Botones</summary>
@@ -243,7 +278,7 @@
       <details open={!!seccion}>
         <summary>Opciones del emulador</summary>
         <div class="rejilla">
-          {#each mo.core_options as co (co.key)}
+          {#each mo.core_options.filter((c) => c.values?.length) as co (co.key)}
             <label>{co.label}
               <select bind:value={o.core_options[co.key]}>
                 {#each co.values as v}<option value={v}>{v}</option>{/each}
@@ -253,8 +288,6 @@
       </details>
     {/if}
 
-  {/if}
-  {#if ver('archivos')}
     <details open={!!seccion}>
       <summary>Parches, BIOS e ícono/banner propios</summary>
       <div class="archivos">
@@ -318,7 +351,9 @@
   .paletas div { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
   .paletas input[type='color'] { width: 34px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; }
   .paletas label { display: flex; gap: 8px; align-items: center; }
-  .borde { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .borde { display: block; }
+  .vista-pantalla { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 11.5px; }
+  .vista-pantalla canvas { width: 400px; max-width: 100%; image-rendering: pixelated; background: #000; }
   canvas { width: 300px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px;
            background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
   .botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin: 10px 0; }

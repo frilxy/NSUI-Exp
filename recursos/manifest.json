@@ -722,6 +722,11 @@
    "sha256": "7fce157548c487036852195d028f99b08d05cdc214b044da3816d89e50f0c018"
   },
   {
+   "name": "db_nombres_ps1",
+   "size": 357565,
+   "sha256": "2b297e555993f4e73b8c8ef07074ecfdd0501893fa544a37f6785b1df200d0ca"
+  },
+  {
    "name": "db_savetype_gba",
    "size": 348485,
    "sha256": "4415a5c6f19e9ce09370e84b229193807784d42341a9b26e266748330d5feb05"

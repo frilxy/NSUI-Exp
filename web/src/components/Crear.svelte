@@ -15,15 +15,9 @@
   const pestanas = $derived.by(() => {
     const f = mo?.features ?? {};
     const hay = (...k) => k.some((x) => f[x]);
-    return [
-      ['juego', 'Juego'],
-      ['arte', 'Ícono y banner'],
-      ...(hay('screen', 'bilinear', 'autosave', 'rewind', 'dark_filter', 'download_play', 'power_led', 'multisample', 'snes_volume', 'gba_vc', 'overscan', 'clips', 'gba_sleep') ? [['pantalla', 'Pantalla y sonido']] : []),
-      ...(hay('palettes', 'border') || (f.bottom && mo?.bottoms?.length) ? [['aspecto', 'Colores y bordes']] : []),
-      ...(f.mapping || mo?.core_options?.length ? [['controles', 'Controles']] : []),
-      ['archivos', 'Parches y BIOS'],
-      ['avanzado', 'Avanzado'],
-    ];
+    const pantalla = hay('screen', 'bilinear', 'autosave', 'rewind', 'dark_filter', 'download_play', 'power_led', 'multisample', 'snes_volume',
+      'gba_vc', 'overscan', 'clips', 'gba_sleep', 'palettes', 'border') || (f.bottom && mo?.bottoms?.length);
+    return [['juego', 'Juego'], ...(pantalla ? [['pantalla', 'Pantalla']] : []), ['avanzado', 'Avanzado']];
   });
   $effect(() => {
     if (!pestanas.some(([id]) => id === pestana)) pestana = 'juego';
@@ -147,6 +141,11 @@
     rom = new Uint8Array(await file.arrayBuffer());
     romNombre = file.name;
     info = JSON.parse(motor.rom_info(id, rom));
+    if (!info.found_in_db) {
+      // PS1 y otras de disco: no hay CRC conocido; se adivina por el nombre del archivo.
+      const adivinado = motor.guess_name(id, file.name);
+      if (adivinado) info = { ...info, found_in_db: true, db_name: adivinado };
+    }
     const base = file.name.replace(/\.[^.]+$/, '');
     const variantes = (info.db_name || '').split(' ~ ').map(sinParentesis).filter(Boolean);
     const plano = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -451,7 +450,7 @@
             </div>
             {#if !titleIdValido}<p class="error chico">El Title ID son 5 dígitos hexadecimales.</p>{/if}
             {#if !codigoValido}<p class="error chico">El código de producto: de 1 a 10 letras o números.</p>{/if}
-          {:else if pestana === 'arte'}
+            <h4 class="sub">Ícono y banner</h4>
             <div class="rejilla">
               <label>Imagen del ícono
                 <select bind:value={iconoFuente}>
@@ -490,9 +489,11 @@
               <label>Pie, línea 2<input bind:value={o.footer2} /></label>
               <label>Tono del texto del pie <input type="range" min="0" max="128" bind:value={o.footer_brightness} /></label>
             </div>
-          {:else if ['pantalla', 'aspecto', 'controles', 'archivos'].includes(pestana)}
-            <Opciones bind:o bind:extras {plat} {motor} {mo} seccion={pestana} />
+          {:else if pestana === 'pantalla'}
+            <Opciones bind:o bind:extras {plat} {motor} {mo} seccion="pantalla" imagenJuego={bannerFuente === 'archivo' ? bannerArchivo : titulo} />
           {:else}
+            <Opciones bind:o bind:extras {plat} {motor} {mo} seccion="avanzado" />
+            <h4 class="sub">Título en la 3DS</h4>
             <div class="rejilla">
               <label>Versión <small>menor.micro</small>
                 <span class="fila"><input type="number" min="0" max="63" bind:value={o.version_minor} /> . <input type="number" min="0" max="15" bind:value={o.version_micro} /></span></label>
@@ -555,4 +556,5 @@
   .archivo { align-self: end; padding: 5px 10px !important; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; color: var(--ink) !important;
              background: var(--boton); flex-direction: row !important; justify-content: center; }
   .centro { text-align: center; padding: 40px; }
+  .sub { margin: 18px 0 8px; font-size: 12.5px; color: var(--suave); border-top: 1px solid var(--line); padding-top: 14px; }
 </style>

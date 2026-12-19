@@ -18,6 +18,10 @@ export class Engine {
    * Recursos de una consola (JSON: [{name, required, ok}]).
    */
   asset_list(platform_id: string): string;
+  /**
+   * Nombre oficial adivinado por el nombre del archivo (PS1), o "" si no hay.
+   */
+  guess_name(platform_id: string, file_name: string): string;
   last_report(): string;
   /**
    * Ícono de 48×48 en RGBA.
@@ -104,6 +108,7 @@ export interface InitOutput {
   readonly engine_asset_list_method: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_clear_ips: (a: number) => void;
   readonly engine_export: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly engine_guess_name: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_has_asset: (a: number, b: number, c: number) => number;
   readonly engine_has_file: (a: number, b: number, c: number) => number;
   readonly engine_ips_count: (a: number) => number;
