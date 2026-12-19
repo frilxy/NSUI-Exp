@@ -28,6 +28,11 @@ export class Engine {
    */
   preview_icon(options: string): Uint8Array;
   /**
+   * Año de lanzamiento, editor y nombre según libretro-database (JSON {year, publisher, name}).
+   * Cartuchos: por CRC32; PS1: por el nombre oficial (el que da `guess_name`).
+   */
+  release_info(platform_id: string, crc: string, name: string): string;
+  /**
    * ¿Este nombre de archivo es un recurso que usa NSUI-Exp?
    */
   static is_known_asset(name: string): boolean;
@@ -124,6 +129,7 @@ export interface InitOutput {
   readonly engine_preview_banner_3d: (a: number, b: number, c: number, d: number) => void;
   readonly engine_preview_border: (a: number, b: number, c: number, d: number) => void;
   readonly engine_preview_icon: (a: number, b: number, c: number, d: number) => void;
+  readonly engine_release_info: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly engine_rom_info: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly engine_set_banner_image: (a: number, b: number, c: number, d: number) => void;
   readonly engine_set_file: (a: number, b: number, c: number, d: number, e: number, f: number) => void;

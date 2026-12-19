@@ -499,11 +499,24 @@ pub fn asset_requirements(p: Platform) -> Vec<(&'static str, bool)> {
     for n in crate::banner::preview::PREVIEW_ASSETS {
         add(n, false);
     }
+    // Años de lanzamiento (libretro-database), por CRC.
+    match p {
+        Platform::Gb => add("db_anio_gb", false),
+        Platform::Gbc => add("db_anio_gbc", false),
+        Platform::Gba => add("db_anio_gba", false),
+        Platform::Nes => add("db_anio_nes", false),
+        Platform::Fds => add("db_anio_fds", false),
+        Platform::Snes => add("db_anio_snes", false),
+        Platform::Gen => add("db_anio_gen", false),
+        Platform::Gg => add("db_anio_gg", false),
+        Platform::Pce => add("db_anio_pce", false),
+        _ => {}
+    }
     // BIOS que el usuario pone en recursos/ (opcionales).
     match p {
         Platform::Fds => add("disksys.rom", false),
         Platform::Gba => add("gba_bios.bin", false),
-        Platform::Ps1 => add("db_nombres_ps1", false),
+        Platform::Ps1 => add("db_ps1", false),
         _ => {}
     }
     for m in p.methods() {

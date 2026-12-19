@@ -102,7 +102,7 @@
 </div>
 
 <style>
-  .pantalla { height: calc(100vh - 26px - 30px); overflow: auto; display: flex; flex-direction: column; }
+  .pantalla { height: 100%; overflow: auto; display: flex; flex-direction: column; }
 
   .biblioteca-y-acciones { padding: 10px 0 8px; background: var(--cabecera); border-bottom: 1px solid #2B2B2F; display: flex; flex-direction: column; gap: 10px; }
   .titulo-y-busqueda { display: flex; justify-content: space-between; align-items: center; padding: 0 18px 0 17px; gap: 16px; flex-wrap: wrap; }

@@ -146,6 +146,14 @@
       const adivinado = motor.guess_name(id, file.name);
       if (adivinado) info = { ...info, found_in_db: true, db_name: adivinado };
     }
+    // Año y editor de libretro-database cuando la base de NSUI no los trae (y el nombre, si faltaba).
+    const extra = JSON.parse(motor.release_info(id, info.crc32, info.db_name || ''));
+    info = {
+      ...info,
+      db_year: info.db_year || extra.year || '',
+      db_publisher: info.db_publisher || extra.publisher || '',
+      ...(!info.found_in_db && extra.name ? { found_in_db: true, db_name: extra.name } : {}),
+    };
     const base = file.name.replace(/\.[^.]+$/, '');
     const variantes = (info.db_name || '').split(' ~ ').map(sinParentesis).filter(Boolean);
     const plano = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -511,7 +519,7 @@
 </div>
 
 <style>
-  .ed { height: calc(100vh - 26px - 30px); display: flex; flex-direction: column; font-size: 13px; }
+  .ed { height: 100%; display: flex; flex-direction: column; font-size: 13px; }
   .ed.dragging { outline: 2px dashed var(--accent); outline-offset: -6px; }
   .ed-barra { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--cabecera); border-bottom: 1px solid #2B2B2F; }
   .regresar { font-size: 12px; padding: 5px 10px; white-space: nowrap; }

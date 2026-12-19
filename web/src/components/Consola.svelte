@@ -100,7 +100,7 @@
 </div>
 
 <style>
-  .area-de-proyectos { min-height: calc(100vh - 26px - 30px); padding: 16px 18px 20px 17px; display: flex; flex-direction: column; gap: 16px; }
+  .area-de-proyectos { min-height: 100%; padding: 16px 18px 20px 17px; display: flex; flex-direction: column; gap: 16px; }
   .area-de-proyectos.arrastrando { outline: 2px dashed var(--accent); outline-offset: -6px; }
   .contexto { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
   .regresar { display: inline-flex; align-items: center; gap: 9px; padding: 5px 10px 5px 9px; font-size: 12px; border-color: #343437; }

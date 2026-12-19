@@ -188,7 +188,8 @@ pub fn adivinar_nombre(lista: &str, archivo: &str) -> Option<String> {
         p
     };
     let mut mejor: Option<(i32, usize, &str)> = None;
-    for n in lista.lines().map(str::trim).filter(|l| !l.is_empty()) {
+    // Cada línea: «nombre» o «nombre<TAB>año<TAB>editor».
+    for n in lista.lines().map(|l| l.split('\t').next().unwrap_or("").trim()).filter(|l| !l.is_empty()) {
         let b = plano(sin_parentesis(n));
         // Exacto (sin paréntesis), o el archivo incluye el nombre completo, o al revés.
         let calidad = if b == buscado {
@@ -215,4 +216,27 @@ mod pruebas_nombres {
         assert_eq!(super::adivinar_nombre(l, "Crash Bandicoot (Europe).chd").as_deref(), Some("Crash Bandicoot (USA)").or(Some("Crash Bandicoot (USA)")));
         assert_eq!(super::adivinar_nombre(l, "zzz.chd"), None);
     }
+}
+
+
+/// Año, editor y nombre de un juego en las listas de libretro-database que guarda NSUI-Exp.
+/// `db_anio_<consola>`: «CRC<TAB>año<TAB>nombre»; `db_ps1`: «nombre<TAB>año<TAB>editor».
+pub fn lanzamiento(lista: &str, por_crc: bool, clave: &str) -> Option<(String, String, String)> {
+    let clave = clave.trim();
+    if clave.is_empty() {
+        return None;
+    }
+    for l in lista.lines() {
+        let c: Vec<&str> = l.split('\t').collect();
+        if c.len() < 3 {
+            continue;
+        }
+        if por_crc && c[0].eq_ignore_ascii_case(clave) {
+            return Some((c[1].to_string(), String::new(), c[2].to_string()));
+        }
+        if !por_crc && c[0] == clave {
+            return Some((c[1].to_string(), c[2].to_string(), c[0].to_string()));
+        }
+    }
+    None
 }

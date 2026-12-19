@@ -682,6 +682,51 @@
    "sha256": "d6a52e6af73754e68128d562cf81c25958be68cacb9d22f06d00defa0db1e691"
   },
   {
+   "name": "db_anio_fds",
+   "size": 18699,
+   "sha256": "89892fe1208a20b47d4f8e3c0aa5bb60153b3243b8072b18bada7d1ccb6a0384"
+  },
+  {
+   "name": "db_anio_gb",
+   "size": 46287,
+   "sha256": "59614ef5d720025dc05b2533772a806ec78646d20aa72d0b59f809473cfed583"
+  },
+  {
+   "name": "db_anio_gba",
+   "size": 121288,
+   "sha256": "ba8d44b274581772b76ce21a7ca87732bdb7e87f48b099fd9a7b21ff7333eb30"
+  },
+  {
+   "name": "db_anio_gbc",
+   "size": 62654,
+   "sha256": "0cf521f2307c94293a2393ea4a95199a13db6180ebd2b3402ac60578c0e040cc"
+  },
+  {
+   "name": "db_anio_gen",
+   "size": 90062,
+   "sha256": "c623974b7669e8bf9df2709876f345f0ff88bbe9b7c4bed803bf743e5d24db1f"
+  },
+  {
+   "name": "db_anio_gg",
+   "size": 20045,
+   "sha256": "47324f41ace53a4609804470f281390ebabb52b61aa4167c92a7e2e5c42aea6b"
+  },
+  {
+   "name": "db_anio_nes",
+   "size": 106508,
+   "sha256": "e1820a8c7eca4c9361ced7dfdf6ed3783bd7ff410de2aad9772a7c688776a07f"
+  },
+  {
+   "name": "db_anio_pce",
+   "size": 17952,
+   "sha256": "bdd1f2ec0a54ea90c81807c605205be30423207b2296d8e70951c8b7bb69567d"
+  },
+  {
+   "name": "db_anio_snes",
+   "size": 160599,
+   "sha256": "4405c9cc5dd3e3b16add244a2d74c0d55e534c005e78d33d8b77154d5d2c00d5"
+  },
+  {
    "name": "db_cart_nes",
    "size": 1972085,
    "sha256": "60f6b96c435149decaff93e0d04cfb7a8c34bea08b837a99d78c30932065168c"
@@ -727,9 +772,9 @@
    "sha256": "7fce157548c487036852195d028f99b08d05cdc214b044da3816d89e50f0c018"
   },
   {
-   "name": "db_nombres_ps1",
-   "size": 357565,
-   "sha256": "2b297e555993f4e73b8c8ef07074ecfdd0501893fa544a37f6785b1df200d0ca"
+   "name": "db_ps1",
+   "size": 810405,
+   "sha256": "072938e9ee67c1b9c8a29b5d6a08504f103b1e7e1b9b7ee1a25f691e7e5eed18"
   },
   {
    "name": "db_savetype_gba",

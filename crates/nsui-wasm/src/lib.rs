@@ -226,10 +226,22 @@ impl Engine {
         ALL.iter().any(|p| asset_requirements(*p).iter().any(|(n, _)| *n == base)) || base == "tool_bannertool"
     }
 
+    /// Año de lanzamiento, editor y nombre según libretro-database (JSON {year, publisher, name}).
+    /// Cartuchos: por CRC32; PS1: por el nombre oficial (el que da `guess_name`).
+    pub fn release_info(&self, platform_id: &str, crc: &str, name: &str) -> String {
+        let (lista, por_crc, clave) = if platform_id == "ps1" { ("db_ps1".to_string(), false, name) } else { (format!("db_anio_{platform_id}"), true, crc) };
+        let r = self.assets.get(&lista).ok()
+            .and_then(|d| nsui_core::db::lanzamiento(&String::from_utf8_lossy(d), por_crc, clave));
+        match r {
+            Some((y, p, n)) => serde_json::json!({ "year": y, "publisher": p, "name": n }).to_string(),
+            None => "{}".into(),
+        }
+    }
+
     /// Nombre oficial adivinado por el nombre del archivo (PS1), o "" si no hay.
     pub fn guess_name(&self, platform_id: &str, file_name: &str) -> String {
         let lista = match platform_id {
-            "ps1" => "db_nombres_ps1",
+            "ps1" => "db_ps1",
             _ => return String::new(),
         };
         self.assets.get(lista).ok()
