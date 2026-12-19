@@ -76,7 +76,9 @@
 
   const total = $derived(avance?.archivos?.reduce((s, a) => s + a[1], 0) ?? 0);
   const hecho = $derived(avance?.archivos?.reduce((s, a) => s + a[2], 0) ?? 0);
-  const terminado = $derived(!!avance && (avance.fbi_termino || (total > 0 && hecho >= total)));
+  // Listo solo si la 3DS descargó todo; si FBI cerró antes, es un error.
+  const terminado = $derived(!!avance && total > 0 && hecho >= total);
+  const fallo = $derived(!!avance && avance.fbi_termino && !terminado && fase === 'enviando');
 </script>
 
 <div class="fondo" role="presentation">
@@ -98,7 +100,7 @@
         </ol>
         <form onsubmit={enviar}>
           <input bind:value={ip} placeholder="192.168.1.75" inputmode="decimal" />
-          <button class="principal" disabled={!ip.trim() || fase === 'enviando'}>Enviar</button>
+          <button class="principal" disabled={!ip.trim() || (fase === 'enviando' && !fallo && !terminado)}>{fallo ? 'Reintentar' : 'Enviar'}</button>
         </form>
       {:else}
         <ol>
@@ -107,7 +109,7 @@
         </ol>
         <div class="qr">{@html inicio?.qr_svg}</div>
       {/if}
-      {#if mensaje}<p class:error={fase === 'listo'}>{mensaje}</p>{/if}
+      {#if mensaje && !terminado && !fallo}<p class:error={fase === 'listo'}>{mensaje}</p>{/if}
       {#if avance}
         <ul class="archivos">
           {#each avance.archivos as [nombre, t, e]}
@@ -115,7 +117,8 @@
           {/each}
         </ul>
       {/if}
-      {#if terminado}<p class="ok">✓ Listo: la 3DS recibió todo. Cuando FBI termine, el juego aparece en el menú HOME.</p>{/if}
+      {#if terminado}<p class="ok">✓ La 3DS descargó todo. Cuando FBI termine de instalar, el juego aparece en el menú HOME.</p>{/if}
+      {#if fallo}<p class="error">✗ FBI cortó la conexión antes de terminar la descarga. Revisa el mensaje en la 3DS y vuelve a intentar.</p>{/if}
       <p class="muted chico">Esta PC ({inicio?.ip_pc}) y la 3DS deben estar en el mismo Wi-Fi. Si Windows pregunta por el firewall, permite el acceso en redes privadas.</p>
     {/if}
     <div class="pie"><button onclick={salir}>{terminado ? 'Cerrar' : 'Cancelar'}</button></div>

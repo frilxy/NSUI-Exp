@@ -123,7 +123,11 @@ pub fn envio_iniciar(estado: tauri::State<'_, Estado>, ip_3ds: String) -> Result
                             enviados.store(0, Ordering::SeqCst);
                             let lector = Contador { f, enviados };
                             let cab = tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/octet-stream"[..]).unwrap();
-                            let _ = req.respond(tiny_http::Response::new(tiny_http::StatusCode(200), vec![cab], lector, Some(tam as usize), None));
+                            // Sin «chunked»: tiny_http lo usa por defecto en archivos de más de 32 KB, pero FBI
+                            // (httpc de la 3DS) necesita el Content-Length para saber el tamaño del CIA.
+                            let r = tiny_http::Response::new(tiny_http::StatusCode(200), vec![cab], lector, Some(tam as usize), None)
+                                .with_chunked_threshold(usize::MAX);
+                            let _ = req.respond(r);
                         } else {
                             let _ = req.respond(tiny_http::Response::empty(404));
                         }
