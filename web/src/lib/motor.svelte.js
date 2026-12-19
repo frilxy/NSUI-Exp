@@ -1,6 +1,7 @@
 // Carga única del motor (WebAssembly) con los recursos guardados en el navegador.
 import init, { Engine, engine_version, inspect_cia, cia_icon_rgba } from './engine/nsui_engine.js';
 import { leerRecursos, guardarRecursos, borrarRecursos } from './almacen.js';
+import { URL_RECURSOS } from './escritorio.js';
 
 let promesa = null;
 let motor = null;
@@ -87,13 +88,18 @@ let manifiesto = null;
 async function leerManifiesto() {
   if (manifiesto === null) {
     try {
-      const r = await fetch('/recursos/manifest.json', { cache: 'no-cache' });
+      const r = await fetch(URL_RECURSOS + 'manifest.json', { cache: 'no-cache' });
       manifiesto = r.ok ? await r.json() : { files: [] };
     } catch {
       manifiesto = { files: [] };
     }
   }
   return manifiesto;
+}
+
+/** Vuelve a leer la lista de recursos del sitio (p. ej. después de poner la contraseña en escritorio). */
+export function reiniciarManifiesto() {
+  manifiesto = null;
 }
 
 function shasGuardados() {
@@ -127,7 +133,7 @@ export async function asegurarRecursos(idConsola, avance = () => {}, metodo = ''
   avance(0, total);
   const nuevos = [];
   for (const f of bajar) {
-    const r = await fetch('/recursos/' + encodeURIComponent(f.name));
+    const r = await fetch(URL_RECURSOS + encodeURIComponent(f.name));
     if (!r.ok) throw new Error(`no se pudo descargar ${f.name} (${r.status})`);
     const partes = [];
     const lector = r.body.getReader();

@@ -3,6 +3,7 @@
   import { lista, cargarLista, leerDatos } from './lib/proyectos.svelte.js';
   import { aviso, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from './lib/acciones.svelte.js';
   import { plataforma } from './lib/plataformas.js';
+  import { ES_ESCRITORIO } from './lib/escritorio.js';
   import Biblioteca from './components/Biblioteca.svelte';
   import Consola from './components/Consola.svelte';
   import Crear from './components/Crear.svelte';
@@ -72,6 +73,18 @@
       }
     }
   }
+
+  // Escritorio: avisos de archivos guardados en Descargas.
+  $effect(() => {
+    const ok = (e) => !aviso.ocupado && Object.assign(aviso, { texto: 'Guardado en ' + e.detail, tipo: 'ok', avance: null });
+    const mal = (e) => Object.assign(aviso, { texto: e.detail, tipo: 'error', avance: null });
+    window.addEventListener('nsui-guardado', ok);
+    window.addEventListener('nsui-error', mal);
+    return () => {
+      window.removeEventListener('nsui-guardado', ok);
+      window.removeEventListener('nsui-error', mal);
+    };
+  });
 
   // ---------- Arranque
   obtenerMotor().then(async () => {
@@ -154,7 +167,7 @@
     {#if aviso.avance}<progress max={aviso.avance[1]} value={aviso.avance[0]}></progress>{/if}
     {#if !aviso.ocupado}<button class="enlace" onclick={() => (aviso.texto = '')}>cerrar</button>{/if}
   {:else}
-    <span class="muted">Todo se procesa en tu navegador: las ROMs, los proyectos y los CIAs no se suben a ningún servidor.</span>
+    <span class="muted">{ES_ESCRITORIO ? 'Versión de escritorio: los CIAs y proyectos exportados se guardan en tu carpeta Descargas.' : 'Todo se procesa en tu navegador: las ROMs, los proyectos y los CIAs no se suben a ningún servidor.'}</span>
   {/if}
 </footer>
 
@@ -163,7 +176,7 @@
     <div class="dialogo" role="dialog" aria-label="Acerca de NSUI-Exp" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (acerca = false)}>
       <h2>NSUI-Exp</h2>
       <p>Continuación de <b>New Super Ultimate Injector for 3DS</b> de Asdolo, reescrita en Rust.</p>
-      <p class="muted">Motor v{estado.version} (WebAssembly) · {lista.proyectos.length} proyectos guardados en este navegador.</p>
+      <p class="muted">Motor v{estado.version} (WebAssembly) · {ES_ESCRITORIO ? 'escritorio' : 'web'} · {lista.proyectos.length} proyectos guardados en este navegador.</p>
       <button onclick={() => (acerca = false)}>Cerrar</button>
     </div>
   </div>

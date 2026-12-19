@@ -1,6 +1,8 @@
 <script>
   import { estado, obtenerMotor, consolas, recursosDe, agregarArchivos, olvidarRecursos, asegurarRecursos, sitioTraeRecursos } from '../lib/motor.svelte.js';
   import { tam } from '../lib/util.js';
+  import { ES_ESCRITORIO } from '../lib/escritorio.js';
+  import SitioEscritorio from './SitioEscritorio.svelte';
 
   let mensaje = $state('');
   let trabajando = $state(false);
@@ -60,6 +62,9 @@
     mensaje = 'Recursos borrados de este navegador.';
   }
 </script>
+
+{#if ES_ESCRITORIO}<SitioEscritorio alListo={() => sitioTraeRecursos().then((v) => (enSitio = v))} />{/if}
+
 
 <section class="card">
   <h2>Recursos</h2>
