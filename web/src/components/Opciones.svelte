@@ -2,7 +2,9 @@
   // Opciones del método elegido: las mismas que el «Editor de opciones de contenido»
   // y el «Reasignador de botones» de NSUI, más los archivos extra (parches, BIOS...).
   // `extras` = archivos del usuario guardados en el proyecto: {files: {tipo: {name, data}}, ips: [{name, data}]}.
-  let { o = $bindable(), plat, motor, mo, extras = $bindable() } = $props();
+  // `seccion`: 'pantalla' | 'aspecto' | 'controles' | 'archivos' (pestañas del editor); sin ella se muestra todo.
+  let { o = $bindable(), plat, motor, mo, extras = $bindable(), seccion = '' } = $props();
+  const ver = (x) => !seccion || seccion === x;
 
   let cBorde = $state();
   let mensaje = $state('');
@@ -81,9 +83,8 @@
 
 {#if mo}
   <section class="card">
-    <h3>Opciones de {plat.methods.find((m) => m.id === o.method)?.name}</h3>
     {#if mensaje}<p class="error">{mensaje}</p>{/if}
-
+  {#if ver('pantalla')}
     <div class="rejilla">
       {#if f.screen}
         <label>Pantalla
@@ -157,6 +158,8 @@
       {/if}
     {/if}
 
+  {/if}
+  {#if ver('aspecto')}
     {#if f.palettes}
       <h4>Colores (Game Boy clásico)</h4>
       <div class="rejilla">
@@ -219,8 +222,10 @@
       </div>
     {/if}
 
+  {/if}
+  {#if ver('controles')}
     {#if f.mapping}
-      <details>
+      <details open={!!seccion}>
         <summary>Botones</summary>
         <div class="botones">
           {#each mo.buttons as b (b.id)}
@@ -235,7 +240,7 @@
     {/if}
 
     {#if mo.core_options.length}
-      <details>
+      <details open={!!seccion}>
         <summary>Opciones del emulador</summary>
         <div class="rejilla">
           {#each mo.core_options as co (co.key)}
@@ -248,7 +253,9 @@
       </details>
     {/if}
 
-    <details>
+  {/if}
+  {#if ver('archivos')}
+    <details open={!!seccion}>
       <summary>Parches, BIOS e ícono/banner propios</summary>
       <div class="archivos">
         <div>
@@ -289,33 +296,37 @@
         </div>
       </div>
     </details>
+  {/if}
   </section>
 {/if}
 
 <style>
-  h3 { margin: 0 0 10px; font-size: 15px; }
-  h4 { margin: 18px 0 8px; font-size: 14px; }
-  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; margin-top: 8px; }
+  h3 { margin: 0 0 10px; font-size: 14px; }
+  h4 { margin: 14px 0 6px; font-size: 12.5px; color: var(--suave); }
+  h4:first-child { margin-top: 0; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; margin-top: 6px; }
   .rejilla.una { grid-template-columns: 1fr; align-content: start; }
-  .rejilla label, .botones label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .rejilla label, .botones label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
   .check { flex-direction: row !important; align-items: center; color: var(--ink) !important; }
   .fila { display: flex; gap: 6px; align-items: center; }
   input[type='number'] { width: 64px; }
-  select, input[type='number'] { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  select, input[type='number'] { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; }
   .combos { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 13px; }
   .combos div { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .combos label { display: flex; gap: 4px; align-items: center; }
   .paletas { display: flex; gap: 24px; flex-wrap: wrap; }
-  .paletas div { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .paletas div { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .paletas input[type='color'] { width: 34px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; }
   .paletas label { display: flex; gap: 8px; align-items: center; }
   .borde { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
-  canvas { width: 400px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px;
+  canvas { width: 300px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px;
            background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
   .botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin: 10px 0; }
   .botones span { color: var(--ink); font-weight: 600; }
-  details { margin-top: 16px; }
+  details { margin-top: 12px; }
+  details:first-child { margin-top: 0; }
   details summary { cursor: pointer; font-weight: 600; }
-  .archivos { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; font-size: 14px; }
+  .archivos { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; font-size: 12.5px; }
   .archivos > div { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .archivo { padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--ink) !important; font-size: 13px; }
+  .archivo { padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; color: var(--ink) !important; font-size: 12px; background: var(--boton); }
 </style>

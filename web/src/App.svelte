@@ -146,12 +146,10 @@
   {:else if ruta.tipo === 'consola' && plataforma(ruta.id)}
     <Consola id={ruta.id} {ir} {nuevoDesdeRom} />
   {:else if (ruta.tipo === 'proyecto' || ruta.tipo === 'nuevo') && editor}
-    <div class="editor">
-      <button class="regresar" onclick={() => ir(`#/consola/${editorPlataforma}`)}>← {plataforma(editorPlataforma)?.nombre ?? 'Biblioteca'}</button>
-      {#key editor.clave}
-        <Crear inicial={editor.inicial} {alGuardar} irARecursos={() => ir('#/recursos')} />
-      {/key}
-    </div>
+    {#key editor.clave}
+      <Crear inicial={editor.inicial} {alGuardar} irARecursos={() => ir('#/recursos')}
+        volver={() => ir(`#/consola/${editorPlataforma}`)} nombreConsola={plataforma(editorPlataforma)?.nombre ?? 'Biblioteca'} />
+    {/key}
   {:else if ruta.tipo === 'recursos'}
     <div class="pagina"><button class="regresar" onclick={() => ir('#/')}>← Biblioteca</button><h1>Recursos</h1><Recursos /></div>
   {:else if ruta.tipo === 'inspector'}
@@ -195,7 +193,7 @@
   .marca { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; }
   main { min-height: calc(100vh - 26px - 30px); }
   .centro { text-align: center; padding: 60px 20px; }
-  .editor, .pagina { max-width: 1000px; margin: 0 auto; padding: 16px 20px 48px; }
+  .pagina { max-width: 1000px; margin: 0 auto; padding: 16px 20px 48px; }
   .pagina h1 { font-size: 23px; margin: 14px 0 6px; }
   .regresar { font-size: 12px; padding: 5px 10px; margin-bottom: 12px; }
   .estado { position: sticky; bottom: 0; z-index: 10; height: 30px; padding: 0 16px; display: flex; align-items: center; gap: 12px;

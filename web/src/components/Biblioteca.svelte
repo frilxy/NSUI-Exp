@@ -54,6 +54,11 @@
       </TablaProyectos>
     </div>
   {:else}
+    <label class="soltar" class:activo={arrastrando}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>Arrastra una ROM aquí</b> o haz clic para elegirla: se crea el proyecto en su consola automáticamente.</span>
+      <input type="file" hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) nuevoDesdeRom(f); }} />
+    </label>
     <div class="cuadricula">
       {#each PLATAFORMAS as p (p.id)}
         {@const n = contar(p.id)}
@@ -91,29 +96,34 @@
         </div>
       {/each}
     </div>
-    <p class="pista muted">Arrastra una ROM a cualquier parte de esta pantalla para crear un proyecto nuevo.</p>
   {/if}
 
   {#if pronto}<div class="toast">{pronto}: próximamente.</div>{/if}
 </div>
 
 <style>
-  .pantalla { min-height: calc(100vh - 26px - 30px); display: flex; flex-direction: column; }
-  .pantalla.arrastrando { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  .pantalla { height: calc(100vh - 26px - 30px); overflow: auto; display: flex; flex-direction: column; }
+
   .biblioteca-y-acciones { padding: 10px 0 8px; background: var(--cabecera); border-bottom: 1px solid #2B2B2F; display: flex; flex-direction: column; gap: 10px; }
   .titulo-y-busqueda { display: flex; justify-content: space-between; align-items: center; padding: 0 18px 0 17px; gap: 16px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 23px; line-height: 31px; font-weight: 700; }
   .busqueda { display: flex; align-items: center; gap: 11px; color: var(--muted); font-size: 16px; }
   .busqueda input { width: 220px; height: 24px; background: #222224; border-radius: 4px; border: 1px #343437 solid; color: var(--ink);
                     padding: 0 8px; font: inherit; font-size: 13px; }
-  .cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; padding: 18px 18px 0 17px; }
-  .tarjeta { position: relative; height: 194px; padding: 22px 14px 10px; border-radius: 13px; display: flex; flex-direction: column;
+  .soltar { margin: 14px 18px 0 17px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px;
+            border: 2px dashed var(--line2); border-radius: 10px; color: var(--muted); font-size: 13px; cursor: pointer; background: #161618; }
+  .soltar b { color: var(--ink); }
+  .soltar:hover, .soltar.activo { border-color: var(--accent); color: var(--ink); background: #1d1517; }
+  /* Siempre 4 por fila y 3 filas; las tarjetas se ajustan al alto de la ventana. */
+  .cuadricula { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(120px, 1fr));
+                gap: 14px; padding: 14px 18px 16px 17px; }
+  .tarjeta { position: relative; min-height: 0; overflow: hidden; padding: 18px 14px 10px; border-radius: 13px; display: flex; flex-direction: column;
              align-items: center; gap: 8px; cursor: pointer; transition: transform 0.12s, filter 0.12s; outline: none; }
   .tarjeta:hover, .tarjeta:focus-visible { transform: translateY(-2px); filter: brightness(1.08); }
   .tarjeta:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
   .tarjeta.pronto { filter: saturate(0.55) brightness(0.8); }
   .tarjeta.pronto:hover { filter: saturate(0.65) brightness(0.88); }
-  .tarjeta img { width: 206px; max-width: 100%; height: 108px; object-fit: contain; }
+  .tarjeta img { flex: 1; min-height: 0; width: 206px; max-width: 100%; max-height: 108px; object-fit: contain; }
   .nombre-y-acciones { align-self: stretch; display: flex; flex-direction: column; gap: 4px; }
   .nombre { color: white; font-size: 15px; font-weight: 700; line-height: 22px; text-transform: uppercase;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -129,7 +139,6 @@
   .menu-opciones select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 4px; }
   .boton-archivo { cursor: pointer; text-align: center; padding: 6px; border-radius: 5px; border: 1px solid var(--line); background: var(--boton);
                    color: var(--ink); }
-  .pista { text-align: center; font-size: 12px; margin: 18px 0; }
   .resultados { flex: 1; display: flex; padding: 16px 18px 20px 17px; }
   .nada { padding: 40px; text-align: center; color: var(--muted); }
   .toast { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px;

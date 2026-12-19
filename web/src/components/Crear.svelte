@@ -9,7 +9,8 @@
   import { metodoPredeterminado } from '../lib/plataformas.js';
 
   // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
-  let { irARecursos, inicial = null, alGuardar = () => {} } = $props();
+  let { irARecursos, inicial = null, alGuardar = () => {}, volver = null, nombreConsola = '' } = $props();
+  let pestana = $state('juego');
 
   let meta = $state(null); // datos ligeros del proyecto guardado
   let extras = $state({ files: {}, ips: [] });
@@ -341,206 +342,200 @@
   }
 </script>
 
-{#if meta}
-  <p class="estado-guardado muted">
-    {guardado === 'guardando' ? 'Guardando…' : guardado === 'error' ? '⚠ No se guardó' : 'Proyecto guardado en este navegador ✓'}
-  </p>
-{/if}
-
-<label class="drop" class:dragging class:chico={rom}
+<div class="ed" role="region" aria-label="Editor del proyecto"
   ondragover={(e) => { e.preventDefault(); dragging = true; }}
-  ondragleave={() => (dragging = false)}
-  ondrop={(e) => { e.preventDefault(); dragging = false; abrirRom(e.dataTransfer?.files?.[0]); }}>
-  <input type="file" accept={extensiones} hidden onchange={(e) => abrirRom(e.currentTarget.files?.[0])} />
-  {#if rom}
-    <strong>{romNombre}</strong> · {plat?.name} · {tam(rom.length)} — haz clic o arrastra otra ROM para crear otro proyecto
-  {:else}
-    <strong>Arrastra una ROM aquí</strong> o haz clic para elegirla<br />
-    <span class="muted">{consolas.map((c) => c.name).join(', ')}</span>
+  ondragleave={(e) => { if (e.currentTarget === e.target) dragging = false; }}
+  ondrop={(e) => { e.preventDefault(); dragging = false; abrirRom(e.dataTransfer?.files?.[0]); }}
+  class:dragging>
+  <header class="ed-barra">
+    {#if volver}<button class="regresar" onclick={volver} title="Volver a la lista de proyectos">← {nombreConsola}</button>{/if}
+    <div class="titulo">
+      <b>{o.short_name || romNombre || 'Proyecto nuevo'}</b>
+      <small>
+        {#if rom}{romNombre} · {tam(rom.length)}{#if info} · CRC32 {info.crc32}{info.found_in_db ? ` · ${info.db_name}` : ''}{/if}{/if}
+        {#if meta} · <span class:error={guardado === 'error'}>{guardado === 'guardando' ? 'Guardando…' : guardado === 'error' ? 'No se guardó' : 'Guardado ✓'}</span>{/if}
+      </small>
+    </div>
+    {#if plat && info}
+      <label class="metodo">Método
+        <select bind:value={o.method}>
+          {#each plat.methods as m (m.id)}
+            <option value={m.id} disabled={!m.ready || (plat.id === 'gba' && m.id === 'vc' && mb > 32)}>{m.name}</option>
+          {/each}
+        </select>
+      </label>
+      <button class="principal" onclick={crear} disabled={creando || !titleIdValido || !codigoValido || !metodo?.ready || faltan.length > 0}>
+        {creando ? 'Creando…' : 'Generar CIA'}
+      </button>
+    {/if}
+  </header>
+
+  {#if error}<p class="aviso-barra error">{error}</p>{/if}
+  {#if descarga}
+    <div class="aviso-barra">
+      Descargando los recursos de {plat?.name}: {tam(descarga.hechos)} de {tam(descarga.total)}
+      <progress max={descarga.total} value={descarga.hechos}></progress>
+    </div>
+  {:else if plat && faltan.length}
+    <div class="aviso-barra error">
+      Faltan {faltan.length} recursos de {plat.name}. <button onclick={irARecursos}>Ir a Recursos</button>
+    </div>
   {/if}
-</label>
-
-{#if error}<p class="error">{error}</p>{/if}
-
-{#if descarga}
-  <div class="bajando">
-    Descargando los recursos de {plat?.name} (solo la primera vez): {tam(descarga.hechos)} de {tam(descarga.total)}
-    <progress max={descarga.total} value={descarga.hechos}></progress>
-  </div>
-{/if}
-
-{#if plat && faltan.length && !descarga}
-  <div class="alerta">
-    Faltan {faltan.length} recursos de {plat.name} en este navegador.
-    <button onclick={irARecursos}>Cargar la carpeta de recursos</button>
-  </div>
-{/if}
-
-{#if info && plat && !faltan.length}
-  <section class="card">
-    <h2>{o.short_name || 'Juego'}</h2>
-    <p class="muted">
-      {plat.name} · {info.found_in_db ? `en la base de datos: ${info.db_name}` : 'no está en la base de datos'} ·
-      CRC32 {info.crc32}{info.db_year ? ` · ${info.db_year}` : ''}
-    </p>
-
-    <h3>Método</h3>
-    <div class="metodos">
-      {#each plat.methods as m (m.id)}
-        <label class:sel={o.method === m.id} class:apagado={!m.ready}>
-          <input type="radio" bind:group={o.method} value={m.id} disabled={!m.ready || (plat.id === 'gba' && m.id === 'vc' && mb > 32)} />
-          <b>{m.name}</b>
-          <span>{m.note || ' '}</span>
-        </label>
-      {/each}
-    </div>
-
-    <div class="rejilla">
-      <label>Nombre corto<input bind:value={o.short_name} maxlength="64" /></label>
-      <label>Nombre largo <small>(opcional)</small><input bind:value={o.long_name} maxlength="128" placeholder={o.short_name} /></label>
-      <label>Editor<input bind:value={o.publisher} maxlength="64" /></label>
-      <label>Title ID <small>0004000 0<b>{o.title_id || '·····'}</b> 00</small>
-        <input bind:value={o.title_id} maxlength="5" class:mal={!titleIdValido} /></label>
-      <label>Código de producto <small>{plat.product_prefix}</small>
-        <input bind:value={o.product_code} maxlength="10" class:mal={!codigoValido} /></label>
-      {#if plat.id === 'gba' && esVC}
-        <label>Tipo de guardado <small>{info.found_in_db ? 'detectado con la base de datos' : 'detectado en la ROM'}</small>
-          <select bind:value={o.save_index}>
-            {#each info.save_options as op, i}<option value={i}>{op}</option>{/each}
-          </select></label>
-        <label>Colores de pantalla
-          <select bind:value={o.color}>
-            <option value="original">Originales</option>
-            <option value="dark1">Más oscuros 1</option>
-            <option value="dark2">Más oscuros 2</option>
-          </select></label>
-      {/if}
-    </div>
-  </section>
-
-  <Opciones bind:o bind:extras {plat} {motor} {mo} />
-
-  <section class="card">
-    <h3>Ícono y banner</h3>
-    {#if buscando}<p class="muted">Buscando portada y pantalla de título en libretro-thumbnails…</p>{/if}
-    {#if aviso}<p class="error">{aviso}</p>{/if}
-    <div class="arte">
-      <div class="col">
-        <canvas bind:this={cIcono} width="48" height="48" class="icono" aria-label="Vista previa del ícono"></canvas>
-        <label>Imagen del ícono
-          <select bind:value={iconoFuente}>
-            <option value="portada" disabled={!portada}>Portada {portada ? '' : '(no encontrada)'}</option>
-            <option value="archivo" disabled={!iconoArchivo}>Mi imagen</option>
-            <option value="ninguna">Ninguna</option>
-          </select></label>
-        <label class="archivo">Subir imagen…<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'icono')} /></label>
-        <label>Marco
-          <select bind:value={o.icon_frame}>
-            <option value="nintendo">Nintendo</option>
-            <option value="sega" disabled={!motor?.has_asset('icon_48_frame_sega')}>Sega</option>
-            <option value="none">Sin marco</option>
-          </select></label>
-        <label class="check"><input type="checkbox" bind:checked={o.icon_fit_height} /> Ajustar por alto</label>
-      </div>
-      <div class="col ancha">
-        <canvas bind:this={cCara} class="cara" class:plana={!vista3d && anchoCara > altoCara} class:v3d={vista3d} style={vista3d ? `width:${anchoCara * 2}px` : ''} aria-label="Vista previa del banner"></canvas>
-        <canvas bind:this={cPie} class="pie" aria-label="Vista previa del pie del banner"></canvas>
-        <div class="rejilla">
-          <label>Estilo del banner
-            <select bind:value={o.banner_style}>
-              {#each plat.banner_styles as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
-            </select></label>
-          <label>Imagen del banner
-            <select bind:value={bannerFuente}>
-              <option value="titulo" disabled={!titulo}>Pantalla de título {titulo ? '' : '(no encontrada)'}</option>
-              <option value="archivo" disabled={!bannerArchivo}>Mi imagen</option>
-              <option value="ninguna">Ninguna</option>
-            </select></label>
-          <label class="archivo">Subir imagen…<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'banner')} /></label>
-          {#if estilo?.frame_color}<label>Color del marco <input type="color" bind:value={o.frame_color} /></label>{/if}
-          {#if estilo?.cart_color}<label>Color del cartucho <input type="color" bind:value={o.cart_color} /></label>{/if}
-          <label class="check"><input type="checkbox" bind:checked={o.banner_fit_height} /> Ajustar por alto</label>
-          {#if o.banner_fit_height}
-            <label>Mover horizontal <input type="range" min="-100" max="100" bind:value={o.banner_offset_x} /></label>
-          {:else}
-            <label>Mover vertical <input type="range" min="-100" max="100" bind:value={o.banner_offset_y} /></label>
-          {/if}
-          <label>Pie, línea 1 <small>(Enter = salto de línea)</small><textarea rows="2" bind:value={o.footer1} placeholder={o.short_name}></textarea></label>
-          <label>Pie, línea 2<input bind:value={o.footer2} /></label>
-          <label>Tono del texto <input type="range" min="0" max="128" bind:value={o.footer_brightness} /></label>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="card">
-    <details>
-      <summary>Opciones avanzadas</summary>
-      <div class="rejilla">
-        <label>Versión <small>menor.micro</small>
-          <span class="fila"><input type="number" min="0" max="63" bind:value={o.version_minor} /> . <input type="number" min="0" max="15" bind:value={o.version_micro} /></span></label>
-        <label class="check"><input type="checkbox" bind:checked={o.hide_activity} /> Ocultar del registro de actividad</label>
-      </div>
-    </details>
-  </section>
-
-  <div class="acciones">
-    <button class="principal" onclick={crear} disabled={creando || !titleIdValido || !codigoValido || !metodo?.ready}>
-      {creando ? 'Creando…' : 'Crear CIA'}
-    </button>
-    {#if !titleIdValido}<span class="error">El Title ID son 5 dígitos hexadecimales.</span>{/if}
-    {#if !codigoValido}<span class="error">El código de producto: de 1 a 10 letras o números.</span>{/if}
-  </div>
-
   {#if resultado}
-    <div class="hecho">
-      <b>Listo:</b> {resultado.nombre} · {tam(resultado.tam)} · {resultado.ms} ms. Se descargó en tu carpeta de descargas.
-      {#each resultado.avisos as a}<p class="aviso">⚠ {a}</p>{/each}
+    <div class="aviso-barra ok">
+      <b>Listo:</b> {resultado.nombre} · {tam(resultado.tam)} · {resultado.ms} ms.
+      {#each resultado.avisos as a}<span class="aviso">⚠ {a}</span>{/each}
     </div>
   {/if}
-{/if}
+
+  {#if info && plat}
+    <div class="ed-cuerpo">
+      <aside class="ed-vista">
+        <div class="titulo-seccion">Vista previa</div>
+        <div class="previas">
+          <canvas bind:this={cIcono} width="48" height="48" class="icono" aria-label="Vista previa del ícono"></canvas>
+          <canvas bind:this={cCara} class="cara" class:plana={!vista3d && anchoCara > altoCara} class:v3d={vista3d} aria-label="Vista previa del banner"></canvas>
+        </div>
+        <canvas bind:this={cPie} class="pie" aria-label="Vista previa del pie del banner"></canvas>
+        {#if buscando}<p class="muted chico">Buscando portada y pantalla de título…</p>{/if}
+        {#if aviso}<p class="error chico">{aviso}</p>{/if}
+        {#if metodo?.note}<p class="nota"><b>{metodo.name}:</b> {metodo.note}</p>{/if}
+        <p class="muted chico">{plat.name} · {info.found_in_db ? `en la base de datos${info.db_year ? ', ' + info.db_year : ''}` : 'no está en la base de datos'}</p>
+      </aside>
+
+      <section class="ed-opciones">
+        <nav class="pestanas" role="tablist">
+          {#each [['juego', 'Juego'], ['arte', 'Ícono y banner'], ['pantalla', 'Pantalla y sonido'], ['aspecto', 'Colores y bordes'], ['controles', 'Controles'], ['archivos', 'Parches y BIOS'], ['avanzado', 'Avanzado']] as [id, nombre]}
+            <button role="tab" aria-selected={pestana === id} class:activa={pestana === id} onclick={() => (pestana = id)}>{nombre}</button>
+          {/each}
+        </nav>
+        <div class="contenido">
+          {#if pestana === 'juego'}
+            <div class="rejilla">
+              <label>Nombre corto<input bind:value={o.short_name} maxlength="64" /></label>
+              <label>Nombre largo <small>(opcional)</small><input bind:value={o.long_name} maxlength="128" placeholder={o.short_name} /></label>
+              <label>Editor<input bind:value={o.publisher} maxlength="64" /></label>
+              <label>Title ID <small>0004000 0<b>{o.title_id || '·····'}</b> 00</small>
+                <input bind:value={o.title_id} maxlength="5" class:mal={!titleIdValido} /></label>
+              <label>Código de producto <small>{plat.product_prefix}</small>
+                <input bind:value={o.product_code} maxlength="10" class:mal={!codigoValido} /></label>
+              {#if plat.id === 'gba' && esVC}
+                <label>Tipo de guardado <small>{info.found_in_db ? 'según la base de datos' : 'detectado en la ROM'}</small>
+                  <select bind:value={o.save_index}>
+                    {#each info.save_options as op, i}<option value={i}>{op}</option>{/each}
+                  </select></label>
+                <label>Colores de pantalla
+                  <select bind:value={o.color}>
+                    <option value="original">Originales</option>
+                    <option value="dark1">Más oscuros 1</option>
+                    <option value="dark2">Más oscuros 2</option>
+                  </select></label>
+              {/if}
+            </div>
+            {#if !titleIdValido}<p class="error chico">El Title ID son 5 dígitos hexadecimales.</p>{/if}
+            {#if !codigoValido}<p class="error chico">El código de producto: de 1 a 10 letras o números.</p>{/if}
+          {:else if pestana === 'arte'}
+            <div class="rejilla">
+              <label>Imagen del ícono
+                <select bind:value={iconoFuente}>
+                  <option value="portada" disabled={!portada}>Portada {portada ? '' : '(no encontrada)'}</option>
+                  <option value="archivo" disabled={!iconoArchivo}>Mi imagen</option>
+                  <option value="ninguna">Ninguna</option>
+                </select></label>
+              <label>Marco del ícono
+                <select bind:value={o.icon_frame}>
+                  <option value="nintendo">Nintendo</option>
+                  <option value="sega" disabled={!motor?.has_asset('icon_48_frame_sega')}>Sega</option>
+                  <option value="none">Sin marco</option>
+                </select></label>
+              <label class="archivo">Subir imagen del ícono…<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'icono')} /></label>
+              <label class="check"><input type="checkbox" bind:checked={o.icon_fit_height} /> Ícono: ajustar por alto</label>
+              <label>Estilo del banner
+                <select bind:value={o.banner_style}>
+                  {#each plat.banner_styles as st (st.id)}<option value={st.id}>{st.name}</option>{/each}
+                </select></label>
+              <label>Imagen del banner
+                <select bind:value={bannerFuente}>
+                  <option value="titulo" disabled={!titulo}>Pantalla de título {titulo ? '' : '(no encontrada)'}</option>
+                  <option value="archivo" disabled={!bannerArchivo}>Mi imagen</option>
+                  <option value="ninguna">Ninguna</option>
+                </select></label>
+              <label class="archivo">Subir imagen del banner…<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'banner')} /></label>
+              <label class="check"><input type="checkbox" bind:checked={o.banner_fit_height} /> Banner: ajustar por alto</label>
+              {#if estilo?.frame_color}<label>Color del marco <input type="color" bind:value={o.frame_color} /></label>{/if}
+              {#if estilo?.cart_color}<label>Color del cartucho <input type="color" bind:value={o.cart_color} /></label>{/if}
+              {#if o.banner_fit_height}
+                <label>Mover horizontal <input type="range" min="-100" max="100" bind:value={o.banner_offset_x} /></label>
+              {:else}
+                <label>Mover vertical <input type="range" min="-100" max="100" bind:value={o.banner_offset_y} /></label>
+              {/if}
+              <label>Pie, línea 1 <small>(Enter = salto)</small><textarea rows="2" bind:value={o.footer1} placeholder={o.short_name}></textarea></label>
+              <label>Pie, línea 2<input bind:value={o.footer2} /></label>
+              <label>Tono del texto del pie <input type="range" min="0" max="128" bind:value={o.footer_brightness} /></label>
+            </div>
+          {:else if ['pantalla', 'aspecto', 'controles', 'archivos'].includes(pestana)}
+            <Opciones bind:o bind:extras {plat} {motor} {mo} seccion={pestana} />
+          {:else}
+            <div class="rejilla">
+              <label>Versión <small>menor.micro</small>
+                <span class="fila"><input type="number" min="0" max="63" bind:value={o.version_minor} /> . <input type="number" min="0" max="15" bind:value={o.version_micro} /></span></label>
+              <label class="check"><input type="checkbox" bind:checked={o.hide_activity} /> Ocultar del registro de actividad</label>
+            </div>
+          {/if}
+        </div>
+      </section>
+    </div>
+  {:else if !error}
+    <p class="muted centro">Abriendo la ROM…</p>
+  {/if}
+</div>
 
 <style>
-  .estado-guardado { margin: 0 0 8px; font-size: 12.5px; }
-  .drop.chico { padding: 12px 16px; }
-  .bajando { margin-top: 16px; padding: 12px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
-  .bajando progress { display: block; width: 100%; margin-top: 8px; }
-  .alerta { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; margin-top: 16px;
-            border-radius: 10px; background: color-mix(in srgb, var(--bad) 12%, var(--panel)); }
-  h2 { margin: 0; font-size: 20px; }
-  h3 { margin: 20px 0 10px; font-size: 15px; }
-  .card h3:first-child { margin-top: 0; }
-  .metodos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-  .metodos label { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 10px 12px; border: 1px solid var(--line);
-                   border-radius: 10px; cursor: pointer; font-size: 14px; }
-  .metodos label.sel { border-color: var(--accent); }
-  .metodos label.apagado { opacity: 0.55; cursor: default; }
-  .metodos input { grid-row: span 2; margin-top: 3px; }
-  .metodos span { color: var(--muted); font-size: 12.5px; }
-  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; margin-top: 16px; }
-  .rejilla label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-  .rejilla small { font-size: 11.5px; }
-  .check { flex-direction: row !important; align-items: center; color: var(--ink) !important; }
-  input:not([type]), input[type='number'], select, textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg);
-       border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
-  input[type='number'] { width: 72px; }
-  .fila { display: flex; gap: 6px; align-items: center; }
-  .mal { border-color: var(--bad) !important; }
-  .arte { display: flex; gap: 24px; flex-wrap: wrap; }
-  .col { display: flex; flex-direction: column; gap: 10px; min-width: 160px; }
-  .col > label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-  .ancha { flex: 1; min-width: 300px; }
+  .ed { height: calc(100vh - 26px - 30px); display: flex; flex-direction: column; font-size: 13px; }
+  .ed.dragging { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  .ed-barra { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--cabecera); border-bottom: 1px solid #2B2B2F; }
+  .regresar { font-size: 12px; padding: 5px 10px; white-space: nowrap; }
+  .titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .titulo b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .titulo small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metodo { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+  .metodo select { max-width: 260px; }
+  .ed-barra .principal { padding: 7px 18px; font-size: 13px; }
+  .aviso-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 7px 16px; font-size: 12.5px; background: var(--panel2);
+                 border-bottom: 1px solid var(--line); }
+  .aviso-barra progress { flex: 1; min-width: 120px; }
+  .aviso-barra .aviso { color: var(--bad); }
+  .ed-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px 1fr; }
+  .ed-vista { overflow: auto; padding: 14px 16px; border-right: 1px solid var(--line); background: #141416; display: flex; flex-direction: column; gap: 10px; }
+  .titulo-seccion { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .previas { display: flex; gap: 12px; align-items: flex-start; }
   canvas { image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px;
            background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
-  .icono { width: 96px; height: 96px; }
-  .cara { width: 256px; height: 256px; image-rendering: auto; }
-  .cara.plana { width: 512px; max-width: 100%; height: auto; }
-  .cara.v3d { height: auto; max-width: 100%; border: none; background: none; }
-  .pie { width: 512px; max-width: 100%; height: auto; aspect-ratio: 4; image-rendering: auto; }
-  .archivo { align-self: flex-start; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--ink) !important; }
-  .acciones { display: flex; gap: 16px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
-  .principal { font-size: 16px; padding: 12px 28px; }
-  .hecho { margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: color-mix(in srgb, var(--ok) 12%, var(--panel)); }
-  .aviso { margin: 6px 0 0; color: var(--bad); }
-  details summary { cursor: pointer; font-weight: 600; }
+  .icono { width: 72px; height: 72px; flex: none; }
+  .cara { width: 220px; height: 220px; image-rendering: auto; }
+  .cara.plana { width: 220px; height: auto; }
+  .cara.v3d { width: 220px; height: auto; border: none; background: none; }
+  .pie { width: 100%; height: auto; aspect-ratio: 4; image-rendering: auto; }
+  .nota { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; color: var(--suave); }
+  .chico { margin: 0; font-size: 12px; }
+  .ed-opciones { min-width: 0; display: flex; flex-direction: column; }
+  .pestanas { display: flex; gap: 2px; padding: 8px 16px 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .pestanas button { border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--muted);
+                     font-size: 12.5px; padding: 7px 14px; margin-bottom: -1px; }
+  .pestanas button.activa { background: var(--panel); border-color: var(--line); color: var(--ink); font-weight: 700; }
+  .contenido { flex: 1; overflow: auto; padding: 14px 16px 20px; background: var(--panel); }
+  .contenido :global(.card) { margin-top: 0; margin-bottom: 12px; padding: 14px; border-radius: 8px; background: var(--panel2); }
+  .contenido :global(h3) { font-size: 13px; margin: 0 0 8px; }
+  .contenido :global(input:not([type])), .contenido :global(input[type='number']), .contenido :global(select), .contenido :global(textarea),
+  .metodo select { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; }
+  .rejilla label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+  .rejilla small { font-size: 11px; }
+  .check { flex-direction: row !important; align-items: center; gap: 6px !important; color: var(--ink) !important; }
+  input[type='number'] { width: 64px; }
+  .fila { display: flex; gap: 6px; align-items: center; }
+  .mal { border-color: var(--bad) !important; }
+  .archivo { align-self: end; padding: 5px 10px !important; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; color: var(--ink) !important;
+             background: var(--boton); flex-direction: row !important; justify-content: center; }
+  .centro { text-align: center; padding: 40px; }
 </style>

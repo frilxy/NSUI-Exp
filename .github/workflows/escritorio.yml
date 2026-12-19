@@ -5,11 +5,11 @@ name: NSUI-Exp escritorio (Windows)
 on:
   push:
     branches: [main]
-    paths: ["web/**", "desktop/**", ".github/workflows/escritorio.yml"]
+    paths: ["web/**", "desktop/**", "recursos/**", ".github/workflows/escritorio.yml"]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows:
@@ -36,13 +36,20 @@ jobs:
       - name: Compilar
         working-directory: desktop/src-tauri
         run: cargo build --release --locked
-      - name: Preparar
+      - name: Armar el paquete (programa + recursos)
         shell: bash
         run: |
-          mkdir salida
-          cp desktop/src-tauri/target/release/nsui-exp-escritorio.exe "salida/NSUI-Exp.exe"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NSUI-Exp-escritorio-windows
-          path: salida/NSUI-Exp.exe
-          retention-days: 14
+          mkdir -p "salida/NSUI-Exp/recursos"
+          cp desktop/src-tauri/target/release/nsui-exp-escritorio.exe "salida/NSUI-Exp/NSUI-Exp.exe"
+          cp recursos/* "salida/NSUI-Exp/recursos/"
+          rm -f "salida/NSUI-Exp/recursos/LEEME.txt"
+          cd salida && 7z a -tzip -mx=5 NSUI-Exp-escritorio-windows.zip NSUI-Exp > /dev/null && ls -la
+      - name: Publicar en Releases (se reemplaza la anterior)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete escritorio --yes --cleanup-tag || true
+          gh release create escritorio salida/NSUI-Exp-escritorio-windows.zip --prerelease \
+            --title "NSUI-Exp escritorio (Windows)" \
+            --notes "Compilado de ${GITHUB_SHA::7}. Descomprime todo el .zip y abre NSUI-Exp.exe; la carpeta recursos debe quedar junto al programa."

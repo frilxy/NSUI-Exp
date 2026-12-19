@@ -12,13 +12,15 @@
   let editando = $state(false);
   let mensaje = $state('');
   let probando = $state(false);
+  let locales = $state(false);
 
   $effect(() => {
+    invocar('recursos_locales').then((v) => (locales = v));
     invocar('sitio_config').then((c) => {
       url = c.url;
       usuario = c.usuario;
       configurado = c.configurado;
-      editando = !c.configurado;
+      editando = false;
     });
   });
 
@@ -43,7 +45,16 @@
 </script>
 
 <div class="card">
-  <h3>Sitio de recursos</h3>
+  <h3>Recursos de la versión de escritorio</h3>
+  <p class={locales ? 'ok' : 'error'}>
+    {locales ? '✓ Este programa trae sus recursos (carpeta «recursos» junto a NSUI-Exp.exe). No necesita internet.'
+      : '⚠ No encontré la carpeta «recursos» junto a NSUI-Exp.exe. Descomprime el .zip completo, o conecta tu sitio abajo.'}
+  </p>
+  {#if !editando}
+    <p class="muted">Opcional: tu sitio privado se usa solo si a la carpeta le falta algún recurso.
+      {#if configurado}Conectado a <b>{url}</b> como <b>{usuario}</b>.{/if}
+      <button class="enlace" onclick={() => (editando = true)}>{configurado ? 'Cambiar' : 'Conectar sitio'}</button></p>
+  {/if}
   {#if editando}
     <p class="muted">La app de escritorio baja los recursos (bases, bancos de datos, plantillas) de tu sitio privado. Escribe la misma dirección,
       usuario y contraseña que usas en el navegador. Se guardan solo en esta computadora.</p>
@@ -53,11 +64,9 @@
       <label>Contraseña <input type="password" bind:value={clave} required autocomplete="current-password" /></label>
       <div class="botones">
         <button class="principal" disabled={probando}>{probando ? 'Probando…' : 'Conectar'}</button>
-        {#if configurado}<button type="button" onclick={() => (editando = false)}>Cancelar</button>{/if}
+        <button type="button" onclick={() => (editando = false)}>Cancelar</button>
       </div>
     </form>
-  {:else}
-    <p>Conectado a <b>{url}</b> como <b>{usuario}</b>. <button class="enlace" onclick={() => (editando = true)}>Cambiar</button></p>
   {/if}
   {#if mensaje}<p class:error={!configurado}>{mensaje}</p>{/if}
 </div>

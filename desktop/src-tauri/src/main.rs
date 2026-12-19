@@ -1,6 +1,6 @@
 // NSUI-Exp para escritorio: la misma interfaz que la web, más:
-//  - `recursos://`: trae los recursos del sitio de Vercel con tu usuario y contraseña
-//    (el sitio está protegido), sin que el navegador tenga que guardarlos.
+//  - `recursos://`: entrega los recursos de la carpeta `recursos` que viene junto al .exe
+//    (sin internet). Si falta alguno y configuraste tu sitio, lo pide al sitio con tu contraseña.
 //  - `guardar_descarga`: guarda los CIAs y proyectos en tu carpeta Descargas.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -125,6 +125,18 @@ fn guardar_descarga(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> 
     Ok(ruta.to_string_lossy().into_owned())
 }
 
+/// Carpeta `recursos` junto al .exe (la que trae el .zip de la versión de escritorio).
+fn carpeta_local() -> Option<PathBuf> {
+    let dir = std::env::current_exe().ok()?.parent()?.join("recursos");
+    dir.join("manifest.json").is_file().then_some(dir)
+}
+
+/// ¿Trae el programa sus recursos?
+#[tauri::command]
+fn recursos_locales() -> bool {
+    carpeta_local().is_some()
+}
+
 fn respuesta(codigo: u16, tipo: &str, cuerpo: Vec<u8>) -> Response<Cow<'static, [u8]>> {
     Response::builder()
         .status(StatusCode::from_u16(codigo).unwrap_or(StatusCode::BAD_GATEWAY))
@@ -145,17 +157,24 @@ fn main() {
                 if nombre.is_empty() || nombre.contains(['/', '\\']) || nombre.contains("..") {
                     return responder.respond(respuesta(404, "text/plain", b"no existe".to_vec()));
                 }
+                let tipo = if nombre.ends_with(".json") { "application/json" } else { "application/octet-stream" };
+                // 1) La carpeta «recursos» junto al programa.
+                if let Some(dir) = carpeta_local() {
+                    if let Ok(v) = std::fs::read(dir.join(&nombre)) {
+                        return responder.respond(respuesta(200, tipo, v));
+                    }
+                }
+                // 2) Tu sitio (si lo configuraste).
                 let Some(sitio) = leer_sitio(&app) else {
                     return responder.respond(respuesta(401, "text/plain", b"falta configurar el sitio".to_vec()));
                 };
-                let tipo = if nombre.ends_with(".json") { "application/json" } else { "application/octet-stream" };
                 match pedir(&sitio, &nombre) {
                     Ok(v) => responder.respond(respuesta(200, tipo, v)),
                     Err((c, e)) => responder.respond(respuesta(c, "text/plain", e.into_bytes())),
                 }
             });
         })
-        .invoke_handler(tauri::generate_handler![sitio_config, configurar_sitio, guardar_descarga])
+        .invoke_handler(tauri::generate_handler![sitio_config, configurar_sitio, guardar_descarga, recursos_locales])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar NSUI-Exp");
 }
