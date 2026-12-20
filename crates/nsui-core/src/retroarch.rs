@@ -233,7 +233,8 @@ pub fn cfg_forwarder_2026(cfg: &str, internal: &str) -> String {
             "system_directory" => out.push_str(&format!("system_directory = \"romfs:\"{nl}")),
             "savefile_directory" => out.push_str(&format!("savefile_directory = \"sdmc:/nsui_forwarders_data/{internal}/savefiles\"{nl}")),
             "savestate_directory" => out.push_str(&format!("savestate_directory = \"sdmc:/nsui_forwarders_data/{internal}/savestates\"{nl}")),
-            "log_to_file" | "log_verbosity" | "log_dir" | "log_to_file_timestamp" | "frontend_log_level" | "libretro_log_level" => {}
+            "log_to_file" | "log_verbosity" | "log_dir" | "log_to_file_timestamp" | "frontend_log_level" | "libretro_log_level"
+            | "bottom_assets_directory" | "bottom_font_enable" => {}
             _ => out.push_str(line),
         }
     }
@@ -245,6 +246,10 @@ pub fn cfg_forwarder_2026(cfg: &str, internal: &str) -> String {
         "frontend_log_level = \"0\"".to_string(),
         "libretro_log_level = \"1\"".to_string(),
         format!("log_dir = \"sdmc:/nsui_forwarders_data/{internal}\""),
+        // El menú táctil de abajo de RetroArch 1.22 truena en Old 3DS al abrir el menú (sin memoria
+        // para sus imágenes). Con una carpeta que no existe, RetroArch lo deja «no disponible».
+        "bottom_assets_directory = \"romfs:/nsui_sin_menu_inferior\"".to_string(),
+        "bottom_font_enable = \"false\"".to_string(),
     ] {
         out.push_str(&l);
         out.push('\n');
