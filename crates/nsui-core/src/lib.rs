@@ -20,6 +20,7 @@ pub mod vc;
 
 pub use assets::Assets;
 pub use base::BaseCia;
+pub use nsui_neo3ds as neo3ds;
 
 #[derive(Debug)]
 pub enum Error {
@@ -39,6 +40,12 @@ impl std::fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<nsui_neo3ds::Error> for Error {
+    fn from(e: nsui_neo3ds::Error) -> Self {
+        Error::Invalid(e.to_string())
+    }
+}
 
 impl From<nsui_formats::Error> for Error {
     fn from(e: nsui_formats::Error) -> Self {

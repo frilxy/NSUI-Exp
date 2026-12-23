@@ -22,7 +22,7 @@ jobs:
       - name: Compilar
         run: cargo build --release -p nsui-cli --locked
       - name: Pruebas del motor
-        run: cargo test --release -p nsui-formats -p nsui-core --locked
+        run: cargo test --release -p nsui-formats -p nsui-core -p nsui-neo3ds --locked
       - uses: actions/upload-artifact@v4
         with:
           name: nsui-exp-windows

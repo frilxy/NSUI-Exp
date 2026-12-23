@@ -346,7 +346,7 @@ impl Engine {
     }
 
     /// Guarda (o borra, con datos vacíos) un archivo del usuario: `border`, `bottom`,
-    /// `vc_patch`, `gba_bios`, `fds_bios`, `icon_bin` (SMDH) o `banner_bin`.
+    /// `vc_patch`, `gba_bios`, `fds_bios`, `neogeo_bios`, `icon_bin` (SMDH) o `banner_bin`.
     pub fn set_file(&mut self, kind: &str, data: &[u8]) -> Result<(), JsError> {
         if data.is_empty() {
             self.files.remove(kind);
@@ -355,6 +355,9 @@ impl Engine {
         match kind {
             "border" | "bottom" => {
                 load_image(data).map_err(js)?;
+            }
+            "neogeo_bios" => {
+                nsui_core::neo3ds::Zip::abrir(data).map_err(js)?;
             }
             "gba_bios" if data.len() != 16384 => return Err(JsError::new("La BIOS de GBA debe medir 16 KB.")),
             "fds_bios" if data.len() != 8192 => return Err(JsError::new("La BIOS del Famicom Disk System (disksys.rom) debe medir 8 KB.")),
@@ -441,15 +444,17 @@ impl Engine {
                 "overscan": p.checks_overscan() && !vc,
                 "clips": p.checks_overscan() && vc,
                 "snes_volume": vc && p == Platform::Snes,
-                "bottom": !vc,
+                "bottom": !vc && m.id != "neo3ds",
                 "fds_bios": p == Platform::Fds && !vc,
                 "gba_bios": p == Platform::Gba && ra,
                 "gba_vc": p == Platform::Gba && vc,
                 "gba_sleep": p == Platform::Gba,
                 "vc_patch": vc && matches!(p, Platform::Gb | Platform::Gbc | Platform::Nes | Platform::Fds),
-                "mapping": !vc,
+                // neo3ds trae su propia pantalla de botones dentro del juego.
+                "mapping": !vc && m.id != "neo3ds",
+                "neogeo_bios": m.id == "neo3ds",
                 "download_play": vc && m.id == "vc" && matches!(p, Platform::Nes | Platform::Fds),
-                "ips": true,
+                "ips": m.id != "neo3ds",
             },
             "palettes": {
                 "default": pal(&d.default_palette), "alternative": pal(&d.alternative_palette),
@@ -670,6 +675,7 @@ impl Engine {
         if o.use_fds_bios.unwrap_or(true) {
             pr.fds_bios = self.files.get("fds_bios").cloned();
         }
+        pr.neogeo_bios = self.files.get("neogeo_bios").cloned();
         if o.use_icon_bin {
             pr.imported_icon = self.files.get("icon_bin").cloned();
         }

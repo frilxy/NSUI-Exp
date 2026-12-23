@@ -187,6 +187,7 @@
         <li><b>bubble2k16</b>: Snes9x para 3DS y VirtuaNES para 3DS.</li>
         <li><b>BreadChaser</b>: PSX3D y BreadBox (PS1). <b>AverageJohtonian</b>: Windows PlayStation 3DS Forwarder, y la lista de nombres de PS1 que trae.</li>
         <li>Los autores de <b>CPS Forwarder Creator</b> y <b>Neo-Geo Forwarder Creator</b> (bases de CPS1, CPS2 y Neo Geo).</li>
+        <li><b>neo3ds</b>, de <b>zzcx88 / rootmyself</b>, <b>sbkim</b> y colaboradores: motor y convertidor de Neo Geo (<a href="https://github.com/zzcx88/neo3ds" target="_blank" rel="noreferrer">código fuente</a>, GPL-2.0, solo uso no comercial). Usa <b>gngeo</b> (Peponas Mathieu), <b>Cyclone 68000</b> (Dave, notaz), <b>DrZ80</b> (Reesy), <b>YM2610</b> (Jarek Burczynski, Tatsuyuki Satoh), <b>Zstandard</b> (Meta) y los datos y el descifrado de <b>MAME</b> (S. Smith, David Haywood, Fabio Priuli, Razoola, Mr.K y colaboradores).</li>
         <li><b>libretro-thumbnails</b> y <b>libretro-database</b>: portadas, pantallas de título y años de lanzamiento.</li>
         <li><b>devkitPro</b> (libctru, citro3d), <b>3DSGuy / profi200</b> (makerom), <b>dnasdw</b> (3dstool) y <b>Steveice10</b> (bannertool): formatos de 3DS que NSUI-Exp reimplementa.</li>
         <li><b>Rasmus Andersson</b>: fuente Inter (licencia OFL). Interfaz hecha con Svelte, y la versión de escritorio con Tauri.</li>

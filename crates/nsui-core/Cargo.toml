@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 nsui-formats = { path = "../nsui-formats" }
+nsui-neo3ds = { path = "../nsui-neo3ds" }
 unicode-normalization = "0.1"
 crc32fast = "1"
 sha1 = "0.10"

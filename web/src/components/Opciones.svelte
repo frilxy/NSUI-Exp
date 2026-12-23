@@ -291,11 +291,13 @@
     <details open={!!seccion}>
       <summary>Parches, BIOS e ícono/banner propios</summary>
       <div class="archivos">
+        {#if f.ips !== false}
         <div>
           <b>Parches IPS</b> <span class="muted">{ips ? `${ips} cargado${ips > 1 ? 's' : ''} (se aplican en orden)` : 'ninguno'}</span>
           <label class="archivo">Agregar .ips…<input type="file" accept=".ips" hidden onchange={cargar('ips')} /></label>
           {#if ips}<button onclick={() => quitar('ips')}>Quitar</button>{/if}
         </div>
+        {/if}
         {#if f.vc_patch}
           <div>
             <b>Parche de la VC</b> <span class="muted">{archivos.vc_patch ?? 'ninguno'} (rom.bin.patch)</span>
@@ -315,6 +317,13 @@
             <b>BIOS del Famicom Disk System</b> <span class="muted">{archivos.fds_bios ?? 'falta (disksys.rom, 8 KB): sin ella el disco no arranca'}</span>
             <label class="archivo">Elegir disksys.rom…<input type="file" hidden onchange={cargar('fds_bios')} /></label>
             {#if archivos.fds_bios}<button onclick={() => quitar('fds_bios')}>Quitar</button>{/if}
+          </div>
+        {/if}
+        {#if f.neogeo_bios}
+          <div>
+            <b>BIOS de Neo Geo</b> <span class="muted">{archivos.neogeo_bios ?? 'ya incluida la de arcade; sube tu neogeo.zip si trae la de consola (neo-epo.bin o neo-po.bin)'}</span>
+            <label class="archivo">Elegir neogeo.zip…<input type="file" accept=".zip" hidden onchange={cargar('neogeo_bios')} /></label>
+            {#if archivos.neogeo_bios}<button onclick={() => quitar('neogeo_bios')}>Quitar</button>{/if}
           </div>
         {/if}
         <div>

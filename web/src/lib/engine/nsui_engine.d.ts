@@ -85,7 +85,7 @@ export class Engine {
   rom_info(platform_id: string, rom: Uint8Array): string;
   /**
    * Guarda (o borra, con datos vacíos) un archivo del usuario: `border`, `bottom`,
-   * `vc_patch`, `gba_bios`, `fds_bios`, `icon_bin` (SMDH) o `banner_bin`.
+   * `vc_patch`, `gba_bios`, `fds_bios`, `neogeo_bios`, `icon_bin` (SMDH) o `banner_bin`.
    */
   set_file(kind: string, data: Uint8Array): void;
   /**
@@ -137,6 +137,15 @@ export interface InitOutput {
   readonly engine_set_icon_image: (a: number, b: number, c: number, d: number) => void;
   readonly engine_version: (a: number) => void;
   readonly inspect_cia: (a: number, b: number, c: number) => void;
+  readonly rust_zstd_wasm_shim_calloc: (a: number, b: number) => number;
+  readonly rust_zstd_wasm_shim_free: (a: number) => void;
+  readonly rust_zstd_wasm_shim_malloc: (a: number) => number;
+  readonly rust_zstd_wasm_shim_memcmp: (a: number, b: number, c: number) => number;
+  readonly rust_zstd_wasm_shim_memcpy: (a: number, b: number, c: number) => number;
+  readonly rust_zstd_wasm_shim_memmove: (a: number, b: number, c: number) => number;
+  readonly rust_zstd_wasm_shim_memset: (a: number, b: number, c: number) => number;
+  readonly rust_zstd_wasm_shim_qsort: (a: number, b: number, c: number, d: number) => void;
+  readonly rust_zstd_wasm_shim_realloc: (a: number, b: number) => number;
   readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
   readonly __wbindgen_export_0: (a: number, b: number, c: number) => void;
   readonly __wbindgen_export_1: (a: number, b: number) => number;

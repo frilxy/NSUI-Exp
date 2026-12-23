@@ -24,7 +24,7 @@ OPCIONES DE gba
   --salida ARCHIVO.cia       (por defecto: junto a la ROM)
   --consola gb|gbc|gba|nes|fds|snes|gen   (por defecto: según la extensión)
   --metodo ID                vc, mgba, gpsp, gambatte, tgbdual, fceumm, quicknes, nestopia,
-                             pocketsnes, catsfc, catsfc_plus, picodrive, genesis_plus_gx…
+                             pocketsnes, catsfc, catsfc_plus, picodrive, genesis_plus_gx, neogeo, neo3ds…
   --estilo-banner ID         gba3d, colored_frame, gb3d, gbc3d, nes3d, famicom3d, fds3d,
                              snes3d, sfc3d, md3d, flat2d
   --color-cartucho RRGGBB    color del cartucho (GB 3D y Famicom 3D)
@@ -42,7 +42,7 @@ OPCIONES DE gba
   --pie2 \"Texto\"             segunda línea del pie (p. ej. \"Año: 2001\")
   --color-marco RRGGBB       color del cartucho (por defecto 8050BA)
   --guardado N               tipo de guardado de la VC (0 = automático)
-  --bios ARCHIVO             BIOS de GBA para los forwarders
+  --bios ARCHIVO             BIOS de GBA para los forwarders, o neogeo.zip para neo3ds
   --ips PARCHE.ips           (se puede repetir)
   --version 0.0              versión menor.micro
   --nucleo clave=valor       opción del núcleo de RetroArch (p. ej. gpsp_drc=disabled)
@@ -124,6 +124,7 @@ fn cmd_crear(args: &[String]) -> R<()> {
     if !ext.is_empty() {
         p.rom_ext = ext;
     }
+    p.rom_name = rom_path.file_name().unwrap().to_string_lossy().to_string();
     let crc = crc32fast::hash(&rom);
     p.title_id = o.get("--titleid").cloned().unwrap_or_else(|| format!("{:05X}", (crc & 0xFFFFF).max(0x10000)));
     let serial: String = if plat == Platform::Gba {
@@ -164,7 +165,8 @@ fn cmd_crear(args: &[String]) -> R<()> {
         p.gba_save_index = g.parse()?;
     }
     if let Some(b) = o.get("--bios") {
-        p.gba_bios = Some(std::fs::read(b)?);
+        let d = std::fs::read(b)?;
+        if plat == Platform::Arcade { p.neogeo_bios = Some(d) } else { p.gba_bios = Some(d) }
     }
     for f in &ips {
         if let Some(kv) = f.strip_prefix('\u{1}') {

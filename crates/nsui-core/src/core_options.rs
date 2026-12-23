@@ -71,4 +71,6 @@ pub const CORE_OPTIONS: &[(&str, &str, &[&str])] = &[
     ("genesis_plus_gx_render", "Genesis Plus GX: Interlaced mode 2 output", &["single field", "double field"]),
     ("genesis_plus_gx_gun_cursor", "Genesis Plus GX: Show Lightgun crosshair", &["no", "yes"]),
     ("genesis_plus_gx_invert_mouse", "Genesis Plus GX: Invert Mouse Y-axis", &["no", "yes"]),
+    ("neo3ds_sistema", "neo3ds: Sistema con el que arranca", &["Automático", "Consola (AES)", "Arcade (MVS)"]),
+    ("neo3ds_region", "neo3ds: Región", &["Europa / Asia", "Japón", "Estados Unidos"]),
 ];

@@ -13,6 +13,7 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
 | `oracle/` | Casos de prueba y hashes esperados generados con la referencia | R0 |
 | `crates/nsui-formats` | Formatos de 3DS: CIA, NCCH, ExeFS, RomFS, SMDH, LZ11, texturas, banner | R1 |
 | `crates/nsui-core` | Motor: bases, VC de todas las consolas, RetroArch, VirtuaNES, Snes9x, ícono, banners | R1–R5 |
+| `crates/nsui-neo3ds` | Convertidor de Neo Geo para el motor neo3ds (port de [zzcx88/neo3ds](https://github.com/zzcx88/neo3ds), **GPL-2.0, solo uso no comercial**) | R5 |
 | `crates/nsui-cli` | `nsui-exp`, línea de comandos | R2 |
 | `crates/nsui-wasm` | Puente WebAssembly para la web | R3 |
 | `web/` | Interfaz Svelte 5 + Vite+, motor en WebAssembly | R3 |
@@ -39,6 +40,8 @@ Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
   de Asdolo, idéntico byte por byte a su herramienta (15/15 casos).
 - Game Gear y TurboGrafx-16 / PC Engine con Virtual Console (bases de los inyectores de Asdolo de 2016, convertidas a CIA sin ExInjector). En prueba.
 - Biblioteca de proyectos (diseño de Figma): proyectos guardados en el navegador, generar CIAs en lote, exportar/importar `.nsuiproj`.
+- Arcade: CPS1, CPS2 y Neo Geo con FB Alpha, y Neo Geo con **neo3ds** 1.5.0 (adicional, recomendado en Old 3DS). La base `base_cia_arcade_neo3ds`
+  lleva el `engine.elf` oficial sin cambios; `db_neo3ds` es su lista de romsets. En prueba.
 - Pendiente: instalar por red (versión de escritorio), Sitio web, Video y PS1.
 
 ## Recursos

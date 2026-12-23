@@ -1,0 +1,13 @@
+[package]
+name = "nsui-neo3ds"
+version = "0.1.0"
+edition = "2021"
+description = "Convierte romsets de Neo Geo al formato de neo3ds (port del convertidor de github.com/zzcx88/neo3ds)"
+# Derivado de neo3ds (GPL-2.0). Ver LICENSE y THIRD_PARTY_NOTICES.md de esta carpeta.
+license = "GPL-2.0-only"
+publish = false
+
+[dependencies]
+miniz_oxide = "0.8"
+serde_json = "1"
+zstd-safe = { version = "7", default-features = false }

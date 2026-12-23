@@ -71,6 +71,7 @@ const GENESIS_PLUS_GX: &[&str] = &[
 ];
 const MGBA: &[&str] = &["mgba_solar_sensor_level", "mgba_allow_opposing_directions", "mgba_use_bios", "mgba_skip_bios", "mgba_idle_optimization", "mgba_frameskip"];
 const GPSP: &[&str] = &["gpsp_drc"];
+const NEO3DS: &[&str] = &["neo3ds_sistema", "neo3ds_region"];
 
 const fn m(id: &'static str, name: &'static str, base: &'static str, kind: MethodKind, core_options: &'static [&'static str], note: &'static str) -> MethodInfo {
     MethodInfo { id, name, base, kind, core_options, note }
@@ -147,6 +148,7 @@ const ARCADE_METHODS: &[MethodInfo] = &[
     m("cps2", "CPS2 (FB Alpha)", "base_cia_arcade_cps2", Standalone, &[], "Capcom CPS2 (CPS Forwarder Creator). Incluye qsound.zip. Pesado en Old 3DS."),
     m("cps1", "CPS1 (FB Alpha)", "base_cia_arcade_cps1", Standalone, &[], "Capcom CPS1 (CPS Forwarder Creator). Pesado en Old 3DS."),
     m("neogeo", "Neo Geo (FB Alpha)", "base_cia_arcade_neogeo", Standalone, &[], "Neo Geo (Neo-Geo Forwarder Creator). Incluye neogeo.zip; usa romsets non-merged (sin «parent»). Pesado en Old 3DS."),
+    m("neo3ds", "Neo Geo (neo3ds)", "base_cia_arcade_neo3ds", Standalone, NEO3DS, "Motor neo3ds de zzcx88, hecho para la 3DS; recomendado en Old 3DS. Usa el romset de MAME (non-merged). Necesita /3ds/dspfirm.cdc para el sonido. En modo arcade la moneda es SELECT. Los botones, el turbo y la pantalla completa se ajustan dentro del juego. Solo uso no comercial."),
 ];
 const GEN_METHODS: &[MethodInfo] = &[
     m("picodrive", "PicoDrive (RetroArch)", "base_cia_gen_picodrive", RetroArch, PICODRIVE, "Más rápido; recomendado en Old 3DS."),
@@ -335,7 +337,8 @@ impl Platform {
                 ("nestopia_turbo_pulse", "2"), ("virtuanes_font", "Tempesta"), ("virtuanes_vol", "200%"),
                 ("virtuanes_frameskips", "max 1 consecutive skipped frame"), ("virtuanes_framerate", "Default based on ROM"), ("virtuanes_allSprites", "Hardware Accurate"),
             ],
-            Platform::Gg | Platform::Pce | Platform::Ps1 | Platform::Web | Platform::Arcade => &[],
+            Platform::Gg | Platform::Pce | Platform::Ps1 | Platform::Web => &[],
+            Platform::Arcade => &[("neo3ds_sistema", "Automático"), ("neo3ds_region", "Europa / Asia")],
             Platform::Snes => &[
                 ("catsfc_VideoMode", "auto"), ("snes9x_font", "Tempesta"), ("snes9x_frameskips", "max 1 consecutive skipped frame"),
                 ("snes9x_framerate", "Default based on ROM region"), ("snes9x_vol", "200%"), ("snes9x_palFix", "Disabled Style 2 - Faster than \"Enabled\""), ("snes9x_sram_interval", "60 seconds"), ("snes9x_force_sram_write", "Enabled"),

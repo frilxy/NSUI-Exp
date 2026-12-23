@@ -77,6 +77,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .flat_map(|m| if m.id == "vc" && matches!(plat, Platform::Nes | Platform::Fds) { vec![(m, false), (m, true)] } else { vec![(m, false)] })
             .collect();
         for (m, dlp) in pares {
+            if m.id == "neo3ds" {
+                // Necesita un romset real; se prueba en crates/nsui-neo3ds/tests.
+                println!("--   {:<5} {:<16} (ver crates/nsui-neo3ds/tests)", plat.id(), m.id);
+                continue;
+            }
             let mut p = Project::new(plat, rom.clone());
             p.method = m.id.into();
             p.vc.download_play = dlp;

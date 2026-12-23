@@ -728,7 +728,7 @@ export class Engine {
     }
     /**
      * Guarda (o borra, con datos vacíos) un archivo del usuario: `border`, `bottom`,
-     * `vc_patch`, `gba_bios`, `fds_bios`, `icon_bin` (SMDH) o `banner_bin`.
+     * `vc_patch`, `gba_bios`, `fds_bios`, `neogeo_bios`, `icon_bin` (SMDH) o `banner_bin`.
      * @param {string} kind
      * @param {Uint8Array} data
      */

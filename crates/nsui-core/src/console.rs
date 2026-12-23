@@ -52,6 +52,8 @@ pub struct Project {
     pub bottom_image: Option<RgbaImage>,
     /// BIOS del Famicom Disk System (`disksys.rom`) para RetroArch y VirtuaNES.
     pub fds_bios: Option<Vec<u8>>,
+    /// `neogeo.zip` propio para neo3ds (p. ej. con la BIOS de consola, que la base no trae).
+    pub neogeo_bios: Option<Vec<u8>>,
     /// Efecto fantasma de la VC de GBA (0 = como NSUI por defecto).
     pub gba_ghosting: u8,
     /// Parches de suspensión y reinicio de GBA (sleephack de Asdolo) y sus combinaciones.
@@ -103,6 +105,7 @@ impl Project {
             vc: crate::vc::VcOptions { border: crate::vc::default_border(platform, platform.methods()[0].id), ..Default::default() },
             bottom_image: None,
             fds_bios: None,
+            neogeo_bios: None,
             gba_ghosting: 0,
             gba_sleep: false,
             gba_reset: false,
@@ -234,8 +237,15 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
     let icon = build_icon(p, assets)?;
     let banner = build_banner(p, assets)?;
     let mut rom = p.rom.clone();
-    for ips in &p.ips_patches {
-        gba::apply_ips(&mut rom, ips)?;
+    let neo3ds = p.platform == Platform::Arcade && m.id == "neo3ds";
+    if neo3ds {
+        if !p.ips_patches.is_empty() {
+            warnings.push("Los parches IPS no se aplican con neo3ds: el romset es un .zip con varios chips.".into());
+        }
+    } else {
+        for ips in &p.ips_patches {
+            gba::apply_ips(&mut rom, ips)?;
+        }
     }
     if p.platform == Platform::Gb && rom.len() > 323 {
         // NSUI fuerza el modo Game Boy clásico (bandera CGB del encabezado).
@@ -255,7 +265,7 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
         m.base
     };
     let mut base = BaseCia::open(assets.get(base_name)?)?;
-    if rom.len() > 16 * 1024 * 1024 && m.kind != MethodKind::VirtualConsole {
+    if rom.len() > 16 * 1024 * 1024 && m.kind != MethodKind::VirtualConsole && !neo3ds {
         warnings.push(format!("ROM de {} MB: en una Old 3DS puede no caber en memoria.", rom.len() / (1024 * 1024)));
     }
     let ext = p.rom_ext.to_lowercase();
@@ -285,6 +295,9 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
             base.set_romfs_file("config.ini", cfg.into_bytes());
             vc::nes::patch_ctrl_layout(&mut base, screen.0)?;
             vc::nes::patch_code_bclim(&mut base, dlp)?;
+        }
+        (Platform::Arcade, _, "neo3ds") => {
+            warnings.extend(apply_neo3ds(&mut base, p, &rom, assets)?);
         }
         (Platform::Arcade, _, _) => {
             // Igual que CPS/Neo-Geo Forwarder Creator: el romset .zip (con su nombre de MAME) en el RomFS,
@@ -416,6 +429,39 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
     Ok(Export { cia: base.build(p.minor, p.micro)?, warnings, save_type: None })
 }
 
+/// Neo Geo con el motor de neo3ds: convierte el romset y deja los archivos en `game/`.
+fn apply_neo3ds(base: &mut BaseCia, p: &Project, rom: &[u8], assets: &Assets) -> Result<Vec<String>> {
+    use nsui_neo3ds::{convertir, elegir, Db, Sistema, Zip, Zona};
+    use unicode_normalization::UnicodeNormalization;
+    let db = Db::leer(assets.get("db_neo3ds")?)?;
+    let zip = Zip::abrir(rom)?;
+    let juego = elegir(&db, &zip, &p.rom_name)?;
+    // La BIOS del usuario primero; si no, la que ya trae la base de Neo Geo de FB Alpha.
+    let de_la_base = BaseCia::open(assets.get("base_cia_arcade_neogeo")?)?.romfs_file("neogeo.zip").map(|d| d.to_vec());
+    let bios = p.neogeo_bios.iter().chain(de_la_base.iter()).map(|b| Zip::abrir(b)).collect::<std::result::Result<Vec<_>, _>>()?;
+    let opcion = |k: &str| p.core_options.iter().find(|(c, _)| c == k).map(|(_, v)| v.as_str()).unwrap_or("");
+    let sistema = match opcion("neo3ds_sistema") {
+        "Consola (AES)" => Sistema::Aes,
+        "Arcade (MVS)" => Sistema::Mvs,
+        _ => Sistema::Auto,
+    };
+    let zona = match opcion("neo3ds_region") {
+        "Japón" => Zona::Japon,
+        "Estados Unidos" => Zona::Usa,
+        _ => Zona::Europa,
+    };
+    let salida = convertir(juego, &zip, &bios, sistema, zona)?;
+    for (n, d) in salida.archivos {
+        base.set_romfs_file(&format!("game/{n}"), d);
+    }
+    // La letra de la pantalla inferior solo tiene ASCII: «Edición» → «Edicion».
+    let titulo: String = p.short_name.nfd().filter(|c| (' '..='~').contains(c)).collect();
+    let titulo = if titulo.trim().is_empty() { juego.titulo() } else { titulo.trim().to_string() };
+    base.set_romfs_file("game/title.txt", titulo.into_bytes());
+    base.set_romfs_file("game/version.txt", nsui_neo3ds::VERSION.as_bytes().to_vec());
+    Ok(salida.avisos)
+}
+
 fn load_db(assets: &Assets, name: &str) -> Option<crate::db::XmlDb> {
     assets.text(name).ok().map(crate::db::XmlDb::parse)
 }
@@ -458,6 +504,8 @@ pub fn method_assets(p: Platform, method: &str) -> Vec<(&'static str, bool)> {
             ("base_cia_snes_vc_sdd1", true),
         ]),
         (Platform::Nes | Platform::Fds, "virtuanes") => v.extend([("template_virtuanes_3ds_cfg", true), ("template_virtuanes_rom_cfg", true)]),
+        // La BIOS (neogeo.zip) se toma de la base de FB Alpha.
+        (Platform::Arcade, "neo3ds") => v.extend([("db_neo3ds", true), ("base_cia_arcade_neogeo", true)]),
         (Platform::Snes, "snes9x_3ds") => v.extend([("template_snes9x_3ds_cfg", true), ("template_snes9x_3ds_rom_cfg", true)]),
         _ => {}
     }

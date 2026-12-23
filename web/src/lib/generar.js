@@ -2,7 +2,7 @@
 import { obtenerMotor, consola, asegurarRecursos, faltanDe } from './motor.svelte.js';
 import { nombreArchivo } from './util.js';
 
-export const TIPOS_ARCHIVO = ['border', 'bottom', 'vc_patch', 'gba_bios', 'fds_bios', 'icon_bin', 'banner_bin'];
+export const TIPOS_ARCHIVO = ['border', 'bottom', 'vc_patch', 'gba_bios', 'fds_bios', 'neogeo_bios', 'icon_bin', 'banner_bin'];
 
 /** Archivos del usuario del proyecto (bordes, parches, BIOS, IPS...) → motor. */
 export function aplicarExtras(motor, extras) {
