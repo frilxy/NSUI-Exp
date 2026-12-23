@@ -38,3 +38,7 @@ node_modules/
 dist/
 .vercel/
 .svelte-kit/
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
