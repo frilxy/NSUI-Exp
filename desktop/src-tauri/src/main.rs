@@ -127,10 +127,19 @@ fn guardar_descarga(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> 
     Ok(ruta.to_string_lossy().into_owned())
 }
 
-/// Carpeta `recursos` junto al .exe (la que trae el .zip de la versión de escritorio).
+/// Carpeta `recursos` que viene con el programa. Se busca:
+/// - Windows/Linux: junto al ejecutable (o junto al .AppImage en Linux);
+/// - Mac: dentro de la app (NSUI-Exp.app/Contents/Resources/recursos) o junto a NSUI-Exp.app.
 fn carpeta_local() -> Option<PathBuf> {
-    let dir = std::env::current_exe().ok()?.parent()?.join("recursos");
-    dir.join("manifest.json").is_file().then_some(dir)
+    let exe = std::env::current_exe().ok()?;
+    let dir_exe = exe.parent()?.to_path_buf();
+    let mut candidatos = vec![dir_exe.join("recursos"), dir_exe.join("../Resources/recursos"), dir_exe.join("../../../recursos")];
+    if let Some(ai) = std::env::var_os("APPIMAGE") {
+        if let Some(d) = PathBuf::from(ai).parent() {
+            candidatos.insert(0, d.join("recursos"));
+        }
+    }
+    candidatos.into_iter().find(|d| d.join("manifest.json").is_file())
 }
 
 /// ¿Trae el programa sus recursos?
