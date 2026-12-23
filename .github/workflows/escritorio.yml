@@ -23,15 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - sistema: windows
-            runner: windows-latest
-          - sistema: linux
-            runner: ubuntu-22.04
-          - sistema: mac
-            runner: macos-latest
-    runs-on: ${{ matrix.runner }}
-    if: matrix.sistema != 'mac' || (github.event_name == 'workflow_dispatch' && inputs.mac)
+        sistema: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.mac) && '["windows","linux","mac"]' || '["windows","linux"]') }}
+    runs-on: ${{ matrix.sistema == 'windows' && 'windows-latest' || (matrix.sistema == 'linux' && 'ubuntu-22.04' || 'macos-latest') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
