@@ -14,7 +14,7 @@
   let pronto = $state('');
   let arrastrando = $state(false);
 
-  const plano = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const plano = (texto) => (texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const resultados = $derived(
     busqueda.trim()
       ? lista.proyectos.filter((p) => plano(p.nombre + ' ' + p.romNombre).includes(plano(busqueda.trim())))

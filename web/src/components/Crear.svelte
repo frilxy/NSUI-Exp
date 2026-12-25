@@ -162,8 +162,13 @@
       ...(!info.found_in_db && extra.name ? { found_in_db: true, db_name: extra.name } : {}),
     };
     const base = file.name.replace(/\.[^.]+$/, '');
-    const variantes = (info.db_name || '').split(' ~ ').map(sinParentesis).filter(Boolean);
-    const plano = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    // Se quitan los paréntesis antes de separar variantes: algunos nombres de arcade traen
+    // «(NGM-2500 ~ NGH-2500)» y un split previo los partiría por la mitad.
+    const variantes = sinParentesis(info.db_name || '')
+      .split(' ~ ')
+      .map((v) => v.trim())
+      .filter(Boolean);
+    const plano = (texto) => texto.toLowerCase().replace(/[^a-z0-9]/g, '');
     const nombre = variantes.find((v) => plano(base).includes(plano(v))) || variantes[0] || sinParentesis(base);
     const crc = parseInt(info.crc32, 16);
     const valido = (m) => m.ready && !(id === 'gba' && m.id === 'vc' && mb > 32);
@@ -192,14 +197,14 @@
     iconoFuente = 'portada'; bannerFuente = 'titulo';
     buscando = !!plat.libretro;
     const nombres = [base, info.db_name, nombre];
-    const [p, t] = plat.libretro
+    const [imagenPortada, imagenTitulo] = plat.libretro
       ? await Promise.all([
           buscarMiniatura(plat.libretro, 'Named_Boxarts', nombres),
           buscarMiniatura(plat.libretro, 'Named_Titles', nombres),
         ])
       : [null, null];
-    portada = p?.datos ?? null;
-    titulo = t?.datos ?? null;
+    portada = imagenPortada?.datos ?? null;
+    titulo = imagenTitulo?.datos ?? null;
     buscando = false;
     if (!portada) iconoFuente = 'ninguna';
     if (!titulo) bannerFuente = 'ninguna';
@@ -361,12 +366,12 @@
     }, 120);
   });
 
-  function dosLineas(t) {
-    if (t.length <= 20 || !t.includes(' ')) return t;
+  function dosLineas(texto) {
+    if (texto.length <= 20 || !texto.includes(' ')) return texto;
     let mejor = -1;
-    for (let i = t.indexOf(' '); i !== -1; i = t.indexOf(' ', i + 1))
-      if (mejor < 0 || Math.abs(i - t.length / 2) < Math.abs(mejor - t.length / 2)) mejor = i;
-    return t.slice(0, mejor) + '\n' + t.slice(mejor + 1);
+    for (let i = texto.indexOf(' '); i !== -1; i = texto.indexOf(' ', i + 1))
+      if (mejor < 0 || Math.abs(i - texto.length / 2) < Math.abs(mejor - texto.length / 2)) mejor = i;
+    return texto.slice(0, mejor) + '\n' + texto.slice(mejor + 1);
   }
 
   async function leerImagen(e, destino) {
