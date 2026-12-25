@@ -113,8 +113,8 @@
       {#if mensaje && !terminado && !fallo}<p class:error={fase === 'listo'}>{mensaje}</p>{/if}
       {#if avance}
         <ul class="archivos">
-          {#each avance.archivos as [nombre, t, e]}
-            <li><span>{nombre}</span><progress max={t} value={e}></progress><small>{tam(e)} / {tam(t)}</small></li>
+          {#each avance.archivos as [nombre, total, e]}
+            <li><span>{nombre}</span><progress max={total} value={e}></progress><small>{tam(e)} / {tam(total)}</small></li>
           {/each}
         </ul>
       {/if}
