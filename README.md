@@ -124,6 +124,7 @@ npm run dev       # 开发模式
 桌面版由 GitHub Actions 的 `.github/workflows/escritorio.yml` 构建：
 
 - 推送到 `main` 后自动构建 **Windows** 与 **Linux**（AppImage）；
+- 如果 fork 的 Actions 未启用或被 GitHub 限制，请先在仓库的 Actions 页面启用工作流，或手动运行 `NSUI-Exp escritorio`；
 - **macOS**（Intel + Apple Silicon）在 Actions 页面手动触发；
 - 构建产物上传到本仓库的 [`escritorio` 预发布](https://github.com/frilxy/NSUI-Exp/releases/tag/escritorio)。
 
