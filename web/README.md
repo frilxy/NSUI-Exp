@@ -13,7 +13,7 @@ Vercel：Root Directory 设为 **`web`**；配置在 `vercel.json`。
 
 ## 中文界面
 
-界面默认简体中文，右上角可切换为 Español，选择保存在浏览器的
+界面默认简体中文（下拉框显示「简体中文」），右上角可切换为 Español，选择保存在浏览器的
 `localStorage`（`nsui-idioma`）。相关文件：
 
 - `src/lib/i18n.svelte.js`：语言状态与 `t()` / `trMensaje()`
