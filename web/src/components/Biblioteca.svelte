@@ -3,6 +3,7 @@
   import { lista, contar } from '../lib/proyectos.svelte.js';
   import { PLATAFORMAS, logo, metodoPredeterminado, fijarMetodoPredeterminado } from '../lib/plataformas.js';
   import { consola } from '../lib/motor.svelte.js';
+  import { t } from '../lib/i18n.svelte.js';
   import BarraAcciones from './BarraAcciones.svelte';
   import TablaProyectos from './TablaProyectos.svelte';
 
@@ -33,15 +34,15 @@
 
 <svelte:window onclick={() => (opciones = null)} />
 
-<div class="pantalla" class:arrastrando role="region" aria-label="Biblioteca de proyectos"
+<div class="pantalla" class:arrastrando role="region" aria-label={t('Biblioteca de proyectos')}
   ondragover={(e) => { e.preventDefault(); arrastrando = true; }}
   ondragleave={(e) => { if (e.currentTarget === e.target) arrastrando = false; }}
   ondrop={(e) => { e.preventDefault(); arrastrando = false; const f = e.dataTransfer?.files?.[0]; if (f) nuevoDesdeRom(f); }}>
   <div class="biblioteca-y-acciones">
     <div class="titulo-y-busqueda">
-      <h1>Biblioteca de proyectos</h1>
-      <label class="busqueda">Buscar:
-        <input type="search" bind:value={busqueda} placeholder="Nombre del juego" />
+      <h1>{t('Biblioteca de proyectos')}</h1>
+      <label class="busqueda">{t('Buscar:')}
+        <input type="search" bind:value={busqueda} placeholder={t('Nombre del juego')} />
       </label>
     </div>
     <BarraAcciones ids={idsVisibles} />
@@ -50,27 +51,28 @@
   {#if busqueda.trim()}
     <div class="resultados">
       <TablaProyectos proyectos={resultados} mostrarConsola abrir={(p) => ir(`#/proyecto/${p.id}`)}>
-        {#snippet vacio()}<p class="nada">Ningún proyecto coincide con «{busqueda}».</p>{/snippet}
+        {#snippet vacio()}<p class="nada">{t('Ningún proyecto coincide con «{busqueda}».', { busqueda })}</p>{/snippet}
       </TablaProyectos>
     </div>
   {:else}
     <label class="soltar" class:activo={arrastrando}>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span><b>Arrastra una ROM aquí</b> o haz clic para elegirla: se crea el proyecto en su consola automáticamente.</span>
+      <span><b>{t('Arrastra una ROM aquí')}</b> {t('o haz clic para elegirla: se crea el proyecto en su consola automáticamente.')}</span>
       <input type="file" hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) nuevoDesdeRom(f); }} />
     </label>
     <div class="cuadricula" style:grid-template-rows={`repeat(${Math.ceil(PLATAFORMAS.length / 4)}, minmax(110px, 1fr))`}>
       {#each PLATAFORMAS as p (p.id)}
         {@const n = contar(p.id)}
+        {@const nombre = t(p.nombre)}
         <div class="tarjeta" class:pronto={p.pronto} style:background={p.color} role="button" tabindex="0"
           onclick={() => entrar(p)} onkeydown={(e) => e.key === 'Enter' && entrar(p)}>
-          <img src={logo(p.id)} alt={'Logo de ' + p.nombre} />
+          <img src={logo(p.id)} alt={t('Logo de {nombre}', { nombre })} />
           <div class="nombre-y-acciones">
-            <div class="nombre" class:largo={p.nombre.length > 20} title={p.nombre}>{p.nombre}</div>
+            <div class="nombre" class:largo={nombre.length > 20} title={nombre}>{nombre}</div>
             <div class="contador-y-opciones">
-              <span class="contador">{p.pronto ? 'Próximamente' : `${n} proyecto${n === 1 ? '' : 's'}`}</span>
+              <span class="contador">{p.pronto ? t('Próximamente') : t(n === 1 ? '{n} proyecto' : '{n} proyectos', { n })}</span>
               {#if !p.pronto}
-                <button class="engrane" aria-label={'Opciones de ' + p.nombre} title="Opciones"
+                <button class="engrane" aria-label={t('Opciones de {nombre}', { nombre })} title={t('Opciones')}
                   onclick={(e) => { e.stopPropagation(); opciones = opciones === p.id ? null : p.id; }}>
                   <svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true"><path d="M17.075 10L18.1192 11.2192L17.7692 12.3858L16.2175 12.8175L15.5875 13.5875L15.465 15.1917L14.3859 15.7692L12.9917 14.9758L12 15.075L10.7809 16.1192L9.61419 15.7692L9.18253 14.2175L8.41253 13.5875L6.80836 13.465L6.23086 12.3858L7.02419 10.9917L6.92503 10L5.88086 8.78083L6.23086 7.61416L7.78253 7.1825L8.41253 6.4125L8.53503 4.80833L9.61419 4.23083L11.0084 5.02416L12 4.925L13.2192 3.88083L14.3859 4.23083L14.8175 5.7825L15.5875 6.4125L17.1917 6.535L17.7692 7.61416L16.9759 9.00833L17.075 10Z" stroke-width="1.02" stroke-linejoin="round" stroke="white" fill="none"/><circle cx="12" cy="10" r="1.95" stroke="white" stroke-width="1.02" fill="none"/></svg>
                 </button>
@@ -79,15 +81,15 @@
           </div>
           {#if opciones === p.id}
             {@const c = consola(p.id)}
-            <div class="menu-opciones" role="dialog" aria-label={'Opciones de ' + p.nombre} tabindex="-1"
+            <div class="menu-opciones" role="dialog" aria-label={t('Opciones de {nombre}', { nombre })} tabindex="-1"
               onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (opciones = null)}>
-              <label>Método para proyectos nuevos
+              <label>{t('Método para proyectos nuevos')}
                 <select value={metodoPredeterminado(p.id)} onchange={(e) => fijarMetodoPredeterminado(p.id, e.currentTarget.value)}>
-                  <option value="">El recomendado</option>
-                  {#each c?.methods ?? [] as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
+                  <option value="">{t('El recomendado')}</option>
+                  {#each c?.methods ?? [] as m (m.id)}<option value={m.id}>{t(m.name)}</option>{/each}
                 </select>
               </label>
-              <label class="boton-archivo">Nuevo proyecto desde ROM…
+              <label class="boton-archivo">{t('Nuevo proyecto desde ROM…')}
                 <input type="file" hidden accept={(c?.extensions ?? []).map((x) => '.' + x).join(',')}
                   onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) nuevoDesdeRom(f); }} />
               </label>
@@ -98,7 +100,7 @@
     </div>
   {/if}
 
-  {#if pronto}<div class="toast">{pronto}: próximamente.</div>{/if}
+  {#if pronto}<div class="toast">{t('{nombre}: próximamente.', { nombre: t(pronto) })}</div>{/if}
 </div>
 
 <style>

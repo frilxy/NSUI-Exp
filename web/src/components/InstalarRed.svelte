@@ -4,6 +4,7 @@
   import { generarCia } from '../lib/generar.js';
   import { invocar } from '../lib/escritorio.js';
   import { tam } from '../lib/util.js';
+  import { t, trMensaje } from '../lib/i18n.svelte.js';
 
   let { ids, cerrar } = $props();
 
@@ -28,7 +29,7 @@
       await invocar('envio_nuevo');
       const ps = lista.proyectos.filter((p) => ids.includes(p.id));
       for (const [i, p] of ps.entries()) {
-        mensaje = `Generando ${i + 1} de ${ps.length}: ${p.nombre}…`;
+        mensaje = t('Generando {i} de {n}: {nombre}…', { i: i + 1, n: ps.length, nombre: p.nombre });
         const d = await leerDatos(p.id);
         const { cia, nombre } = await generarCia(d);
         await invocar('envio_agregar', cia, { headers: { nombre: encodeURIComponent(nombre) } });
@@ -40,7 +41,7 @@
       reloj = setInterval(async () => (avance = await invocar('envio_estado')), 700);
     } catch (e) {
       fase = 'error';
-      mensaje = String(e?.message ?? e);
+      mensaje = trMensaje(e?.message ?? e);
     }
   }
 
@@ -53,13 +54,13 @@
     }
     try {
       fase = 'enviando';
-      mensaje = 'Conectando con FBI…';
+      mensaje = t('Conectando con FBI…');
       inicio = await invocar('envio_iniciar', { ip_3ds: ip.trim() });
       await invocar('envio_fbi', { ip_3ds: ip.trim(), urls: inicio.urls });
-      mensaje = 'La 3DS está descargando e instalando…';
+      mensaje = t('La 3DS está descargando e instalando…');
     } catch (err) {
       fase = 'listo';
-      mensaje = String(err);
+      mensaje = trMensaje(err);
     }
   }
 
@@ -82,30 +83,30 @@
 </script>
 
 <div class="fondo" role="presentation">
-  <div class="dialogo" role="dialog" aria-label="Instalar en 3DS">
-    <h2>Instalar en 3DS</h2>
+  <div class="dialogo" role="dialog" aria-label={t('Instalar en 3DS')}>
+    <h2>{t('Instalar en 3DS')}</h2>
     {#if fase === 'generando'}
-      <p class="muted">{mensaje || 'Preparando…'}</p>
+      <p class="muted">{mensaje || t('Preparando…')}</p>
     {:else if fase === 'error'}
       <p class="error">{mensaje}</p>
     {:else}
       <nav class="modos">
-        <button class:activo={modo === 'ip'} onclick={() => (modo = 'ip')}>Por IP</button>
-        <button class:activo={modo === 'qr'} onclick={() => (modo = 'qr')}>Por código QR</button>
+        <button class:activo={modo === 'ip'} onclick={() => (modo = 'ip')}>{t('Por IP')}</button>
+        <button class:activo={modo === 'qr'} onclick={() => (modo = 'qr')}>{t('Por código QR')}</button>
       </nav>
       {#if modo === 'ip'}
         <ol>
-          <li>En la 3DS abre <b>FBI → Remote Install → Receive URLs over the network</b>.</li>
-          <li>Escribe aquí la IP que muestra FBI y dale <b>Enviar</b>.</li>
+          <li>{@html t('En la 3DS abre <b>FBI → Remote Install → Receive URLs over the network</b>.')}</li>
+          <li>{@html t('Escribe aquí la IP que muestra FBI y dale <b>Enviar</b>.')}</li>
         </ol>
         <form onsubmit={enviar}>
           <input bind:value={ip} placeholder="192.168.1.75" inputmode="decimal" />
-          <button class="principal" disabled={!ip.trim() || (fase === 'enviando' && !fallo && !terminado)}>{fallo ? 'Reintentar' : 'Enviar'}</button>
+          <button class="principal" disabled={!ip.trim() || (fase === 'enviando' && !fallo && !terminado)}>{fallo ? t('Reintentar') : t('Enviar')}</button>
         </form>
       {:else}
         <ol>
-          <li>En la 3DS abre <b>FBI → Remote Install → Scan QR Code</b>.</li>
-          <li>Apunta la cámara de la 3DS a este código.</li>
+          <li>{@html t('En la 3DS abre <b>FBI → Remote Install → Scan QR Code</b>.')}</li>
+          <li>{t('Apunta la cámara de la 3DS a este código.')}</li>
         </ol>
         <div class="qr">{@html inicio?.qr_svg}</div>
       {/if}
@@ -117,11 +118,11 @@
           {/each}
         </ul>
       {/if}
-      {#if terminado}<p class="ok">✓ La 3DS descargó todo. Cuando FBI termine de instalar, el juego aparece en el menú HOME.</p>{/if}
-      {#if fallo}<p class="error">✗ FBI cortó la conexión antes de terminar la descarga. Revisa el mensaje en la 3DS y vuelve a intentar.</p>{/if}
-      <p class="muted chico">Esta PC ({inicio?.ip_pc}) y la 3DS deben estar en el mismo Wi-Fi. Si Windows pregunta por el firewall, permite el acceso en redes privadas.</p>
+      {#if terminado}<p class="ok">{t('✓ La 3DS descargó todo. Cuando FBI termine de instalar, el juego aparece en el menú HOME.')}</p>{/if}
+      {#if fallo}<p class="error">{t('✗ FBI cortó la conexión antes de terminar la descarga. Revisa el mensaje en la 3DS y vuelve a intentar.')}</p>{/if}
+      <p class="muted chico">{t('Esta PC ({ip}) y la 3DS deben estar en el mismo Wi-Fi. Si Windows pregunta por el firewall, permite el acceso en redes privadas.', { ip: inicio?.ip_pc })}</p>
     {/if}
-    <div class="pie"><button onclick={salir}>{terminado ? 'Cerrar' : 'Cancelar'}</button></div>
+    <div class="pie"><button onclick={salir}>{terminado ? t('Cerrar') : t('Cancelar')}</button></div>
   </div>
 </div>
 

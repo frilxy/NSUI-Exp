@@ -1,6 +1,7 @@
 <script>
   import { obtenerMotor, inspect_cia, cia_icon_rgba } from '../lib/motor.svelte.js';
   import { tam } from '../lib/util.js';
+  import { t, trMensaje } from '../lib/i18n.svelte.js';
 
   let busy = $state(false);
   let dragging = $state(false);
@@ -22,7 +23,7 @@
           canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), 48, 48), 0, 0);
       });
     } catch (e) {
-      error = String(e?.message ?? e);
+      error = trMensaje(e?.message ?? e);
     } finally {
       busy = false;
     }
@@ -34,32 +35,32 @@
   ondragleave={() => (dragging = false)}
   ondrop={(e) => { e.preventDefault(); dragging = false; open(e.dataTransfer?.files?.[0]); }}>
   <input type="file" accept=".cia" onchange={(e) => open(e.currentTarget.files?.[0])} hidden />
-  {#if busy}Leyendo {fileName}…{:else}<strong>Arrastra un archivo .cia aquí</strong> o haz clic para elegirlo{/if}
+  {#if busy}{t('Leyendo {nombre}…', { nombre: fileName })}{:else}<strong>{t('Arrastra un archivo .cia aquí')}</strong> {t('o haz clic para elegirlo')}{/if}
 </label>
 
-{#if error}<p class="error">No se pudo leer <b>{fileName}</b>: {error}</p>{/if}
+{#if error}<p class="error">{t('No se pudo leer {nombre}: {error}', { nombre: fileName, error })}</p>{/if}
 
 {#if info}
   <section class="card">
     <div class="head">
-      <canvas bind:this={canvas} width="48" height="48" aria-label="Ícono del CIA"></canvas>
+      <canvas bind:this={canvas} width="48" height="48" aria-label={t('Ícono del CIA')}></canvas>
       <div>
-        <h2>{info.title.long || info.title.short || 'Sin título'}</h2>
+        <h2>{info.title.long || info.title.short || t('Sin título')}</h2>
         <p class="muted">{info.title.publisher}</p>
       </div>
     </div>
     <dl>
-      <dt>Archivo</dt><dd>{fileName} · {tam(info.size)}</dd>
+      <dt>{t('Archivo')}</dt><dd>{fileName} · {tam(info.size)}</dd>
       <dt>Title ID</dt><dd><code>{info.title_id}</code></dd>
-      <dt>Código de producto</dt><dd><code>{info.product_code}</code></dd>
-      <dt>Contenidos</dt><dd>{info.contents} · versión {info.title_version}</dd>
-      <dt>Verificación TMD</dt>
-      <dd class={info.tmd_hash_ok ? 'ok' : 'bad'}>{info.tmd_hash_ok ? 'Correcta (SHA-256 coincide)' : 'Hash incorrecto'}</dd>
+      <dt>{t('Código de producto')}</dt><dd><code>{info.product_code}</code></dd>
+      <dt>{t('Contenidos')}</dt><dd>{info.contents} · {t('versión')} {info.title_version}</dd>
+      <dt>{t('Verificación TMD')}</dt>
+      <dd class={info.tmd_hash_ok ? 'ok' : 'bad'}>{info.tmd_hash_ok ? t('Correcta (SHA-256 coincide)') : t('Hash incorrecto')}</dd>
       <dt>SHA-256</dt><dd><code class="small">{info.sha256}</code></dd>
     </dl>
-    <h3>Archivos ({info.files.length})</h3>
+    <h3>{t('Archivos ({n})', { n: info.files.length })}</h3>
     <table>
-      <thead><tr><th>Área</th><th>Ruta</th><th class="num">Tamaño</th></tr></thead>
+      <thead><tr><th>{t('Área')}</th><th>{t('Ruta')}</th><th class="num">{t('Tamaño')}</th></tr></thead>
       <tbody>
         {#each info.files as f}<tr><td>{f.area}</td><td><code>{f.path}</code></td><td class="num">{tam(f.size)}</td></tr>{/each}
       </tbody>

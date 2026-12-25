@@ -1,6 +1,7 @@
 // Proyectos guardados en este navegador (IndexedDB), como los .nsuiproj de la versión de escritorio.
 // «proyectos» guarda lo ligero (para listar rápido) y «proyectos_datos» la ROM, imágenes y archivos.
 import { abrir, fin } from './almacen.js';
+import { t } from './i18n.svelte.js';
 
 export const lista = $state({ proyectos: [], cargado: false, seleccion: [] });
 
@@ -113,7 +114,7 @@ export function empaquetar(items) {
 }
 
 export function desempaquetar(buf) {
-  if (buf.length < 16 || MAGIA.some((c, i) => buf[i] !== c)) throw new Error('No es un archivo de proyecto de NSUI-Exp (.nsuiproj).');
+  if (buf.length < 16 || MAGIA.some((c, i) => buf[i] !== c)) throw new Error(t('No es un archivo de proyecto de NSUI-Exp (.nsuiproj).'));
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const largo = dv.getUint32(12, true);
   const cuerpo = JSON.parse(new TextDecoder().decode(buf.subarray(16, 16 + largo)));

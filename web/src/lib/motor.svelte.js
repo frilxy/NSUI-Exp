@@ -2,6 +2,7 @@
 import init, { Engine, engine_version, inspect_cia, cia_icon_rgba } from './engine/nsui_engine.js';
 import { leerRecursos, guardarRecursos, borrarRecursos } from './almacen.js';
 import { URL_RECURSOS } from './escritorio.js';
+import { t, trMensaje } from './i18n.svelte.js';
 
 let promesa = null;
 let motor = null;
@@ -25,7 +26,7 @@ export function obtenerMotor() {
         estado.cambios++;
         return motor;
       } catch (e) {
-        estado.error = String(e?.message ?? e);
+        estado.error = trMensaje(e?.message ?? e);
         throw e;
       }
     })();
@@ -134,7 +135,7 @@ export async function asegurarRecursos(idConsola, avance = () => {}, metodo = ''
   const nuevos = [];
   for (const f of bajar) {
     const r = await fetch(URL_RECURSOS + encodeURIComponent(f.name));
-    if (!r.ok) throw new Error(`no se pudo descargar ${f.name} (${r.status})`);
+    if (!r.ok) throw new Error(t('no se pudo descargar {nombre} ({estado})', { nombre: f.name, estado: r.status }));
     const partes = [];
     const lector = r.body.getReader();
     for (;;) {

@@ -3,6 +3,7 @@
   import { tam } from '../lib/util.js';
   import { ES_ESCRITORIO } from '../lib/escritorio.js';
   import SitioEscritorio from './SitioEscritorio.svelte';
+  import { t, trMensaje } from '../lib/i18n.svelte.js';
 
   let mensaje = $state('');
   let trabajando = $state(false);
@@ -33,11 +34,11 @@
     try {
       let n = 0;
       for (const c of consolas) {
-        n += await asegurarRecursos(c.id, (hechos, total) => (bajando = { consola: c.name, hechos, total }));
+        n += await asegurarRecursos(c.id, (hechos, total) => (bajando = { consola: t(c.name), hechos, total }));
       }
-      mensaje = n ? `Se descargaron ${n} recursos.` : 'Ya tenías todos los recursos al día.';
+      mensaje = n ? t('Se descargaron {n} recursos.', { n }) : t('Ya tenías todos los recursos al día.');
     } catch (e) {
-      mensaje = 'No se pudieron descargar: ' + (e?.message ?? e);
+      mensaje = t('No se pudieron descargar: {error}', { error: trMensaje(e?.message ?? e) });
     } finally {
       bajando = null;
     }
@@ -48,18 +49,18 @@
     trabajando = true; mensaje = '';
     try {
       const n = await agregarArchivos([...files]);
-      mensaje = n ? `Se guardaron ${n} recursos en este navegador.` : 'Ninguno de esos archivos es un recurso de NSUI-Exp.';
+      mensaje = n ? t('Se guardaron {n} recursos en este navegador.', { n }) : t('Ninguno de esos archivos es un recurso de NSUI-Exp.');
     } catch (e) {
-      mensaje = 'No se pudieron guardar: ' + (e?.message ?? e);
+      mensaje = t('No se pudieron guardar: {error}', { error: trMensaje(e?.message ?? e) });
     } finally {
       trabajando = false;
     }
   }
 
   async function olvidar() {
-    if (!confirm('¿Borrar los recursos guardados en este navegador? Tendrás que volver a cargar la carpeta.')) return;
-    await olvidarRecursos();
-    mensaje = 'Recursos borrados de este navegador.';
+  if (!confirm(t('¿Borrar los recursos guardados en este navegador? Tendrás que volver a cargar la carpeta.'))) return;
+  await olvidarRecursos();
+  mensaje = t('Recursos borrados de este navegador.');
   }
 </script>
 
@@ -67,22 +68,20 @@
 
 
 <section class="card">
-  <h2>Recursos</h2>
+  <h2>{t('Recursos')}</h2>
   {#if enSitio}
     <p class="muted">
-      Los recursos vienen con el sitio: se descargan solos (solo los de la consola que usas) la primera vez y
-      se guardan en este navegador. Si se actualizan en el repo, se vuelven a descargar solos.
+      {t('Los recursos vienen con el sitio: se descargan solos (solo los de la consola que usas) la primera vez y se guardan en este navegador. Si se actualizan en el repo, se vuelven a descargar solos.')}
     </p>
-    <button onclick={bajarTodo} disabled={!!bajando}>Descargar ahora los de todas las consolas</button>
+    <button onclick={bajarTodo} disabled={!!bajando}>{t('Descargar ahora los de todas las consolas')}</button>
     {#if bajando}
-      <p>{bajando.consola}: {tam(bajando.hechos)} de {tam(bajando.total)}</p>
+      <p>{t('{consola}: {hechos} de {total}', { consola: bajando.consola, hechos: tam(bajando.hechos), total: tam(bajando.total) })}</p>
       <progress max={bajando.total} value={bajando.hechos}></progress>
     {/if}
-    <h3>O cárgalos desde una carpeta</h3>
+    <h3>{t('O cárgalos desde una carpeta')}</h3>
   {:else}
     <p class="muted">
-      Elige tu carpeta <code>C:\NSUI-exp\recursos</code>: se guarda <b>solo en este navegador</b>.
-      Si agregas archivos nuevos a la carpeta, vuelve a elegirla.
+      {@html t('Elige tu carpeta <code>C:\\NSUI-exp\\recursos</code>: se guarda <b>solo en este navegador</b>. Si agregas archivos nuevos a la carpeta, vuelve a elegirla.')}
     </p>
   {/if}
 
@@ -91,7 +90,7 @@
     ondragleave={() => (dragging = false)}
     ondrop={(e) => { e.preventDefault(); dragging = false; cargar(e.dataTransfer?.files); }}>
     <input type="file" webkitdirectory multiple hidden onchange={(e) => cargar(e.currentTarget.files)} />
-    {#if trabajando}Guardando…{:else}<strong>Haz clic para elegir la carpeta de recursos</strong> o arrastra aquí sus archivos{/if}
+    {#if trabajando}{t('Guardando…')}{:else}<strong>{t('Haz clic para elegir la carpeta de recursos')}</strong> {t('o arrastra aquí sus archivos')}{/if}
   </label>
   {#if mensaje}<p>{mensaje}</p>{/if}
 
@@ -100,9 +99,9 @@
       {#each resumen as c (c.id)}
         <tr class:ok={!c.faltan} onclick={() => (abierta = abierta === c.id ? '' : c.id)}>
           <td>{c.faltan ? (enSitio ? '↓' : '⚠') : '✓'}</td>
-          <td><b>{c.name}</b></td>
+          <td><b>{t(c.name)}</b></td>
           <td class="muted">
-            {c.faltan ? (enSitio ? 'se descarga sola al usarla' : `faltan ${c.faltan}`) : 'lista'}{c.opcionales && !enSitio ? ` · ${c.opcionales} opcionales sin cargar` : ''}
+            {c.faltan ? (enSitio ? t('se descarga sola al usarla') : t('faltan {n}', { n: c.faltan })) : t('lista')}{c.opcionales && !enSitio ? ' · ' + t('{n} opcionales sin cargar', { n: c.opcionales }) : ''}
           </td>
           <td class="muted">{abierta === c.id ? '▲' : '▼'}</td>
         </tr>
@@ -111,7 +110,7 @@
             <ul class="lista">
               {#each c.lista as r (r.name)}
                 <li class:ok={r.ok} class:falta={!r.ok && r.required}>
-                  <span>{r.ok ? '✓' : r.required ? '✗' : '–'}</span><code>{r.name}</code>{#if !r.required}<em>opcional</em>{/if}
+                  <span>{r.ok ? '✓' : r.required ? '✗' : '–'}</span><code>{r.name}</code>{#if !r.required}<em>{t('opcional')}</em>{/if}
                 </li>
               {/each}
             </ul>
@@ -122,8 +121,8 @@
   </table>
 
   {#if estado.recursos}
-    <p class="muted">{estado.recursos} archivos guardados en este navegador.</p>
-    <button class="secundario" onclick={olvidar}>Borrar los recursos de este navegador</button>
+    <p class="muted">{t('{n} archivos guardados en este navegador.', { n: estado.recursos })}</p>
+    <button class="secundario" onclick={olvidar}>{t('Borrar los recursos de este navegador')}</button>
   {/if}
 </section>
 
