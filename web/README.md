@@ -19,6 +19,12 @@ Vercel：Root Directory 设为 **`web`**；配置在 `vercel.json`。
 - `src/lib/i18n.svelte.js`：语言状态与 `t()` / `trMensaje()`
 - `src/lib/traducciones.js`：界面文案
 - `src/lib/traducciones-motor.js`：引擎返回文案与动态消息规则
+- `src/lib/fuente-banner.js`：中文横幅页脚使用的字体检测与按需加载
+
+横幅页脚的中文字体（思源黑体 Source Han Sans SC，OFL 1.1）位于
+`../assets/fonts/SourceHanSansSC-Bold.otf`，由 Vite 作为静态资源打包，只在页脚
+包含中文时加载。该目录通过 `vite.config.js` 的 `server.fs.allow` 加入开发服务器
+的访问范围。
 
 `npm run build` 会把仓库根目录的 `recursos/` 一并复制到 `dist/recursos/`，
 这是网页版能直接使用引擎资源的必要条件。

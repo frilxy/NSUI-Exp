@@ -10,6 +10,7 @@
   import { ES_ESCRITORIO } from '../lib/escritorio.js';
   import { instalar } from '../lib/acciones.svelte.js';
   import { t, trMensaje } from '../lib/i18n.svelte.js';
+  import { aplicarFuenteBanner, textoPie, usarFuenteBanner } from '../lib/fuente-banner.js';
 
   // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
   let { irARecursos, inicial = null, alGuardar = () => {}, volver = null, nombreConsola = '' } = $props();
@@ -296,6 +297,26 @@
     untrack(() => version++);
   });
 
+  // El pie del banner usa una fuente con glifos chinos cuando el texto lo necesita.
+  let solicitudFuente = 0;
+  $effect(() => {
+    const texto = textoPie(o);
+    if (!motor) return;
+    const id = ++solicitudFuente;
+    untrack(async () => {
+      try {
+        await usarFuenteBanner(motor, texto);
+        // La fuente pudo cambiarla una llamada anterior de la cola; al terminar la última
+        // hay que repintar igualmente para no dejar la vista previa con la fuente vieja.
+        if (id === solicitudFuente) version++;
+      } catch (e) {
+        if (id === solicitudFuente) {
+          aviso = t('No se pudo cargar la fuente del banner: {error}', { error: trMensaje(e?.message ?? e) });
+        }
+      }
+    });
+  });
+
   function pintar(canvas, datos, w, h, offset) {
     if (!canvas) return;
     canvas.width = w; canvas.height = h;
@@ -361,6 +382,7 @@
     creando = true; error = ''; resultado = null;
     await new Promise((r) => setTimeout(r, 30));
     try {
+      await aplicarFuenteBanner(motor, o);
       const inicio = performance.now();
       const cia = motor.export(rom, JSON.stringify(o));
       const rep = JSON.parse(motor.last_report());

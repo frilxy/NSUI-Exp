@@ -2,6 +2,7 @@
 import { obtenerMotor, consola, asegurarRecursos, faltanDe } from './motor.svelte.js';
 import { nombreArchivo } from './util.js';
 import { t, trMensaje } from './i18n.svelte.js';
+import { aplicarFuenteBanner } from './fuente-banner.js';
 
 export const TIPOS_ARCHIVO = ['border', 'bottom', 'vc_patch', 'gba_bios', 'fds_bios', 'neogeo_bios', 'icon_bin', 'banner_bin'];
 
@@ -40,6 +41,7 @@ export async function generarCia(d, avance) {
   motor.set_icon_image(imagenIcono(d) ?? new Uint8Array());
   motor.set_banner_image(imagenBanner(d) ?? new Uint8Array());
   aplicarExtras(motor, d.extras);
+  await aplicarFuenteBanner(motor, d.o);
   const cia = motor.export(d.rom, JSON.stringify(d.o));
   const rep = JSON.parse(motor.last_report());
   return { cia, nombre: nombreCia(d.o), avisos: (rep.warnings || []).map(trMensaje) };
