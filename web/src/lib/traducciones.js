@@ -44,9 +44,13 @@ export const UI = {
   "Editor del proyecto": "项目编辑器",
   "Generar CIAs ({n})": "生成 CIA（{n}）",
   "Créditos": "致谢",
+  "La fuente para el texto chino del banner es <a href=\"{url}\" target=\"_blank\" rel=\"noreferrer\">Source Han Sans SC</a> (licencia OFL 1.1).":
+    "横幅中的中文文字使用字体：<a href=\"{url}\" target=\"_blank\" rel=\"noreferrer\">Source Han Sans SC</a>（OFL 1.1 许可）。",
   "Cargando el motor…": "正在加载引擎…",
   "No se pudo cargar el motor: {error}": "无法加载引擎：{error}",
   "No se pudo guardar {nombre}: {error}": "无法保存 {nombre}：{error}",
+  "No se pudo cargar la fuente del banner: {error}": "无法加载横幅字体：{error}",
+  "no se pudo cargar la fuente para chino ({estado})": "无法加载中文字体（{estado}）",
   "Guardado en {ruta}": "已保存到 {ruta}",
   "No reconozco la extensión de «{nombre}».": "无法识别“{nombre}”的扩展名。",
   "Ese proyecto ya no existe en este navegador.": "这个项目在此浏览器中已不存在。",

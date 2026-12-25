@@ -17,11 +17,18 @@ NSUI-Exp 是 **New Super Ultimate Injector for 3DS**（NSUI beta 27，Asdolo）�
 - 网页版与桌面版共用同一套界面。
 - 界面文字、注入方式及其说明、模拟器核心选项的名称与取值、屏幕预设、虚拟按键、
   告警和常见错误提示均已中文化。
-- 引擎（Rust / WebAssembly）本身没有改动：相同输入生成的 CIA 与上游保持一致。
+- 横幅底部文字（游戏名与年份）检测到中文时，会自动使用内置的思源黑体
+  （Source Han Sans SC），避免生成的 3D 横幅底部出现缺字；不含中文时仍使用上游的
+  Liberation Sans。字体按需加载，不影响首次打开页面。
+
+  ![中文横幅页脚](docs/zh-footer.png)
+
+- 引擎代码未改动；网页版/桌面版通过引擎已有的 `set_footer_font` 接口传入中文字体。
+  不含中文横幅文字时，生成的 CIA 与上游一致。
 - 中文游戏名可以直接使用：NSUI-Exp 会把标题写入 SMDH 的全部 16 个语言字段，
   在系统语言为中文的 3DS 上可以正常显示。
-- 中文字体使用系统自带字体（PingFang SC、Microsoft YaHei、Noto Sans CJK 等），
-  不额外打包大体积字体文件。
+- 界面文字使用系统自带的中文字体（PingFang SC、Microsoft YaHei、Noto Sans CJK 等），
+  不额外打包界面字体。
 
 ## 目录结构
 
@@ -81,6 +88,8 @@ CIA 基底、数据库和 NSUI 模板位于 `recursos/`（带 `manifest.json`）
 - `web/src/lib/traducciones.js`：界面文案的中文词典。
 - `web/src/lib/traducciones-motor.js`：引擎返回文案（方式名称与说明、核心选项、
   告警等）及动态消息规则的词典。
+- `web/src/lib/fuente-banner.js`：横幅页脚的 CJK 字体检测与按需加载，字体文件位于
+  `assets/fonts/SourceHanSansSC-Bold.otf`。
 
 新增界面文案时，请用 `t('西班牙语原文')` 包起来，并在
 `web/src/lib/traducciones.js` 中补上对应的中文；跑一遍 `npm run build` 检查构建。
@@ -94,7 +103,9 @@ nsui-exp vista ARCHIVO.cia CARPETA
 ```
 
 命令行工具源码在 `crates/nsui-cli`，Windows 可执行文件由 GitHub Actions
-（`.github/workflows/windows-cli.yml`）构建。命令行自身的帮助与提示仍为上游的西班牙语。
+（`.github/workflows/windows-cli.yml`）构建。命令行自身的帮助与提示仍为上游的西班牙语；
+它目前也不会自动加载中文横幅字体，用命令行生成含中文的横幅页脚时可能出现缺字。
+需要中文横幅请使用网页版或桌面版。
 
 ## 编译 C# 参考实现
 
@@ -133,6 +144,9 @@ npm run dev       # 开发模式
 ## 许可与致谢
 
 - 上游项目没有附带独立的 LICENSE 文件；`Cargo.toml` 标注为 `MIT OR Apache-2.0`。
+- 横幅页脚的中文字体使用思源黑体（Source Han Sans SC），许可见
+  [`assets/fonts/LICENSE-SourceHanSans.txt`](assets/fonts/LICENSE-SourceHanSans.txt)
+  （SIL Open Font License 1.1）。
 - `crates/nsui-neo3ds` 来自 [zzcx88/neo3ds](https://github.com/zzcx88/neo3ds)，
   为 **GPL-2.0，仅限非商业使用**。
 - 其他第三方组件、基底和数据的致谢见界面「帮助 → 关于 NSUI-Exp」以及上游 README。

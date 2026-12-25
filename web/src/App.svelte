@@ -5,6 +5,7 @@
   import { plataforma } from './lib/plataformas.js';
   import { ES_ESCRITORIO } from './lib/escritorio.js';
   import { idioma, IDIOMAS, cambiarIdioma, t } from './lib/i18n.svelte.js';
+  import { licenciaFuenteCjk } from './lib/fuente-banner.js';
   import Biblioteca from './components/Biblioteca.svelte';
   import Consola from './components/Consola.svelte';
   import Crear from './components/Crear.svelte';
@@ -197,6 +198,7 @@
         <li>{@html t('<b>devkitPro</b> (libctru, citro3d), <b>3DSGuy / profi200</b> (makerom), <b>dnasdw</b> (3dstool) y <b>Steveice10</b> (bannertool): formatos de 3DS que NSUI-Exp reimplementa.')}</li>
         <li>{@html t('<b>Rasmus Andersson</b>: fuente Inter (licencia OFL). Interfaz hecha con Svelte, y la versión de escritorio con Tauri.')}</li>
       </ul>
+      <p class="muted">{@html t('La fuente para el texto chino del banner es <a href="{url}" target="_blank" rel="noreferrer">Source Han Sans SC</a> (licencia OFL 1.1).', { url: licenciaFuenteCjk })}</p>
       <button onclick={() => (acerca = false)}>{t('Cerrar')}</button>
     </div>
   </div>
