@@ -125,7 +125,7 @@ npm run dev       # 开发模式
 
 - 推送到 `main` 后自动构建 **Windows** 与 **Linux**（AppImage）；
 - **macOS**（Intel + Apple Silicon）在 Actions 页面手动触发；
-- 构建产物上传到本仓库 Releases 的 `escritorio` 预发布。
+- 构建产物上传到本仓库的 [`escritorio` 预发布](https://github.com/frilxy/NSUI-Exp/releases/tag/escritorio)。
 
 桌面版包内自带 `recursos/`，不需要联网即可使用；也可以在界面中连接自己的资源站点。
 
