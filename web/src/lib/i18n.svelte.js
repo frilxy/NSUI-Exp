@@ -6,7 +6,7 @@ const TEXTOS = { ...UI, ...MOTOR };
 const CLAVE = 'nsui-idioma';
 
 export const IDIOMAS = [
-  { id: 'zh', nombre: '中文' },
+  { id: 'zh', nombre: '简体中文' },
   { id: 'es', nombre: 'Español' },
 ];
 
