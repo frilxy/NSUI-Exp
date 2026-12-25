@@ -3,6 +3,7 @@
   import { lista } from '../lib/proyectos.svelte.js';
   import { aviso, instalar, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from '../lib/acciones.svelte.js';
   import { ES_ESCRITORIO } from '../lib/escritorio.js';
+  import { t } from '../lib/i18n.svelte.js';
 
   let { ids } = $props(); // los proyectos visibles para «Seleccionar todos»
   const n = $derived(lista.seleccion.length);
@@ -10,20 +11,20 @@
 
 <div class="barra-de-acciones">
   <div class="grupo">
-    <label class="boton">Abrir proyecto(s)…
+    <label class="boton">{t('Abrir proyecto(s)…')}
       <input type="file" accept=".nsuiproj" multiple hidden onchange={(e) => { importarArchivos([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
     </label>
-    <button disabled={!n} onclick={borrarSeleccionados}>Borrar proyecto(s)</button>
-    <button disabled={!n} onclick={exportarSeleccionados}>Exportar proyecto(s)…</button>
+    <button disabled={!n} onclick={borrarSeleccionados}>{t('Borrar proyecto(s)')}</button>
+    <button disabled={!n} onclick={exportarSeleccionados}>{t('Exportar proyecto(s)…')}</button>
     <button class="enlace" disabled={!ids.length} onclick={() => seleccionarTodos(ids)}>
-      {ids.length && ids.every((id) => lista.seleccion.includes(id)) ? 'Quitar selección' : 'Seleccionar todos'}
+      {ids.length && ids.every((id) => lista.seleccion.includes(id)) ? t('Quitar selección') : t('Seleccionar todos')}
     </button>
-    {#if n}<span class="cuantos">{n} seleccionado{n > 1 ? 's' : ''}</span>{/if}
+    {#if n}<span class="cuantos">{t(n > 1 ? '{n} seleccionados' : '{n} seleccionado', { n })}</span>{/if}
   </div>
   <div class="grupo">
-    <button class:principal={n} disabled={!n || aviso.ocupado} onclick={generarSeleccionados}>Generar CIA{n > 1 ? `s (${n})` : ''}</button>
-    <button disabled={!ES_ESCRITORIO || !n || aviso.ocupado} title={ES_ESCRITORIO ? 'Manda los CIAs a FBI por Wi-Fi' : 'Disponible en la versión de escritorio (instala por red con FBI)'}
-      onclick={() => (instalar.ids = [...lista.seleccion])}>Instalar en 3DS</button>
+    <button class:principal={n} disabled={!n || aviso.ocupado} onclick={generarSeleccionados}>{n > 1 ? t('Generar CIAs ({n})', { n }) : t('Generar CIA')}</button>
+    <button disabled={!ES_ESCRITORIO || !n || aviso.ocupado} title={ES_ESCRITORIO ? t('Manda los CIAs a FBI por Wi-Fi') : t('Disponible en la versión de escritorio (instala por red con FBI)')}
+      onclick={() => (instalar.ids = [...lista.seleccion])}>{t('Instalar en 3DS')}</button>
   </div>
 </div>
 

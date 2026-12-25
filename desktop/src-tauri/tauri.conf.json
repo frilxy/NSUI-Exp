@@ -33,7 +33,7 @@
       "icons/icon.ico"
     ],
     "category": "Utility",
-    "shortDescription": "Inyector de juegos para 3DS",
+    "shortDescription": "3DS 游戏注入器",
     "macOS": {
       "minimumSystemVersion": "10.15"
     }

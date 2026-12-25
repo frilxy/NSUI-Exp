@@ -1,4 +1,6 @@
 // Tarjetas de la biblioteca (diseño de Figma): consola del motor, nombre, color y logo.
+import { localeFecha, t } from './i18n.svelte.js';
+
 export const PLATAFORMAS = [
   { id: 'nes', nombre: 'NES - Famicom', color: '#EF1022' },
   { id: 'fds', nombre: 'Famicom Disk System', color: '#C1173C' },
@@ -39,7 +41,8 @@ export function fecha(ms) {
   if (!ms) return '—';
   const d = new Date(ms);
   const hoy = new Date();
-  const hora = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === hoy.toDateString()) return `Hoy, ${hora}`;
-  return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) + `, ${hora}`;
+  const hora = d.toLocaleTimeString(localeFecha(), { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === hoy.toDateString()) return t('Hoy, {hora}', { hora });
+  const dia = d.toLocaleDateString(localeFecha(), { day: 'numeric', month: 'short', year: 'numeric' });
+  return t('{fecha}, {hora}', { fecha: dia, hora });
 }

@@ -3,6 +3,7 @@
   import { lista } from '../lib/proyectos.svelte.js';
   import { alternar, seleccionarTodos } from '../lib/acciones.svelte.js';
   import { plataforma, fecha } from '../lib/plataformas.js';
+  import { t } from '../lib/i18n.svelte.js';
 
   let { proyectos, abrir, mostrarConsola = false, vacio } = $props();
 
@@ -12,24 +13,24 @@
 
 <div class="tabla">
   <div class="fila cab">
-    <input type="checkbox" checked={todos} disabled={!ids.length} onchange={() => seleccionarTodos(ids)} aria-label="Seleccionar todos" />
-    <span class="nombre">Nombre del proyecto</span>
-    {#if mostrarConsola}<span class="consola">Consola</span>{/if}
-    <span class="metodo">Método</span>
-    <span class="cia">Último CIA</span>
-    <span class="fecha">Modificado</span>
+    <input type="checkbox" checked={todos} disabled={!ids.length} onchange={() => seleccionarTodos(ids)} aria-label={t('Seleccionar todos')} />
+    <span class="nombre">{t('Nombre del proyecto')}</span>
+    {#if mostrarConsola}<span class="consola">{t('Consola')}</span>{/if}
+    <span class="metodo">{t('Método')}</span>
+    <span class="cia">{t('Último CIA')}</span>
+    <span class="fecha">{t('Modificado')}</span>
   </div>
   {#each proyectos as p (p.id)}
     <div class="fila" class:sel={lista.seleccion.includes(p.id)} role="button" tabindex="0"
       onclick={() => abrir(p)} onkeydown={(e) => e.key === 'Enter' && abrir(p)}>
       <input type="checkbox" checked={lista.seleccion.includes(p.id)} onclick={(e) => e.stopPropagation()}
-        onchange={() => alternar(p.id)} aria-label={'Seleccionar ' + p.nombre} />
+        onchange={() => alternar(p.id)} aria-label={t('Seleccionar {nombre}', { nombre: p.nombre })} />
       <span class="nombre">
         {#if p.icono}<img src={p.icono} alt="" width="32" height="32" />{:else}<span class="sin-icono"></span>{/if}
         <span><b>{p.nombre}</b><small>{p.romNombre}</small></span>
       </span>
-      {#if mostrarConsola}<span class="consola">{plataforma(p.platform)?.nombre ?? p.platform}</span>{/if}
-      <span class="metodo">{p.metodoNombre ?? p.metodo}</span>
+      {#if mostrarConsola}<span class="consola">{t(plataforma(p.platform)?.nombre ?? p.platform)}</span>{/if}
+      <span class="metodo">{t(p.metodoNombre ?? p.metodo)}</span>
       <span class="cia">{p.ciaFecha ? fecha(p.ciaFecha) : '—'}</span>
       <span class="fecha">{fecha(p.modificado)}</span>
     </div>

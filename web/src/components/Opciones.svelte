@@ -1,4 +1,6 @@
 <script>
+  import { t, trMensaje, traducirFuncion } from '../lib/i18n.svelte.js';
+
   // Opciones del método elegido: las mismas que el «Editor de opciones de contenido»
   // y el «Reasignador de botones» de NSUI, más los archivos extra (parches, BIOS...).
   // `extras` = archivos del usuario guardados en el proyecto: {files: {tipo: {name, data}}, ips: [{name, data}]}.
@@ -35,7 +37,7 @@
         }
         version++;
       } catch (err) {
-        mensaje = String(err?.message ?? err);
+        mensaje = trMensaje(err?.message ?? err);
       }
     };
   }
@@ -87,7 +89,7 @@
       ctx.fillStyle = '#9a9aa8';
       ctx.font = '12px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`Juego ${w}×${h}`, 200, 124);
+      ctx.fillText(t('Juego {w}×{h}', { w, h }), 200, 124);
     }
     if (f.border) {
       try {
@@ -119,50 +121,50 @@
   {#if ver('pantalla')}
     {#if f.screen || f.border}
       <div class="vista-pantalla">
-        <canvas bind:this={cPantalla} width="400" height="240" aria-label="Vista previa de la pantalla de arriba"></canvas>
-        <span class="muted">Así se verá la pantalla de arriba ({o.screen_w ?? 400}×{o.screen_h ?? 240}{f.border ? ', con el borde' : ''})</span>
+        <canvas bind:this={cPantalla} width="400" height="240" aria-label={t('Vista previa de la pantalla de arriba')}></canvas>
+        <span class="muted">{t('Así se verá la pantalla de arriba ({w}×{h}{borde})', { w: o.screen_w ?? 400, h: o.screen_h ?? 240, borde: f.border ? t(', con el borde') : '' })}</span>
       </div>
     {/if}
     <div class="rejilla">
       {#if f.screen}
-        <label>Pantalla
+        <label>{t('Pantalla')}
           <select value={pantalla} onchange={(e) => elegirPantalla(e.currentTarget.value)}>
-            {#each mo.screens as s}<option value={`${s.w}x${s.h}`}>{s.name} ({s.w}×{s.h})</option>{/each}
-            {#if !mo.screens.some((s) => `${s.w}x${s.h}` === pantalla)}<option value={pantalla}>Personalizada ({pantalla})</option>{/if}
+            {#each mo.screens as s}<option value={`${s.w}x${s.h}`}>{t(s.name)} ({s.w}×{s.h})</option>{/each}
+            {#if !mo.screens.some((s) => `${s.w}x${s.h}` === pantalla)}<option value={pantalla}>{t('Personalizada ({pantalla})', { pantalla })}</option>{/if}
           </select></label>
-        <label>Ancho × alto <small>personalizado</small>
+        <label>{t('Ancho × alto')} <small>{t('personalizado')}</small>
           <span class="fila"><input type="number" min="16" max="400" bind:value={o.screen_w} /> × <input type="number" min="16" max="240" bind:value={o.screen_h} /></span></label>
       {/if}
-      {#if f.bilinear}<label class="check"><input type="checkbox" bind:checked={o.bilinear} /> Filtro bilineal</label>{/if}
-      {#if f.autosave}<label class="check"><input type="checkbox" bind:checked={o.autosave} /> Guardado y carga automáticos</label>{/if}
-      {#if f.rewind}<label class="check"><input type="checkbox" bind:checked={o.rewind} /> Rebobinar (usa más memoria)</label>{/if}
-      {#if f.dark_filter}<label class="check"><input type="checkbox" bind:checked={o.dark_filter} /> Filtro oscuro de la VC</label>{/if}
-      {#if f.download_play}<label class="check"><input type="checkbox" bind:checked={o.download_play} /> Descarga Simple (jugar en otra 3DS sin el juego)</label>{/if}
-      {#if f.power_led}<label class="check"><input type="checkbox" bind:checked={o.power_led} /> Mostrar el LED de encendido</label>{/if}
+      {#if f.bilinear}<label class="check"><input type="checkbox" bind:checked={o.bilinear} /> {t('Filtro bilineal')}</label>{/if}
+      {#if f.autosave}<label class="check"><input type="checkbox" bind:checked={o.autosave} /> {t('Guardado y carga automáticos')}</label>{/if}
+      {#if f.rewind}<label class="check"><input type="checkbox" bind:checked={o.rewind} /> {t('Rebobinar (usa más memoria)')}</label>{/if}
+      {#if f.dark_filter}<label class="check"><input type="checkbox" bind:checked={o.dark_filter} /> {t('Filtro oscuro de la VC')}</label>{/if}
+      {#if f.download_play}<label class="check"><input type="checkbox" bind:checked={o.download_play} /> {t('Descarga Simple (jugar en otra 3DS sin el juego)')}</label>{/if}
+      {#if f.power_led}<label class="check"><input type="checkbox" bind:checked={o.power_led} /> {t('Mostrar el LED de encendido')}</label>{/if}
       {#if f.multisample}
-        <label>Calidad de sonido <small>0 = la más rápida, 4 = la mejor</small>
+        <label>{t('Calidad de sonido')} <small>{t('0 = la más rápida, 4 = la mejor')}</small>
           <input type="range" min="0" max="4" bind:value={o.sound_multisample} /></label>
       {/if}
       {#if f.snes_volume}
-        <label>Volumen de la VC <small>{o.snes_volume} (NSUI usa 100)</small>
+        <label>{t('Volumen de la VC')} <small>{t('{v} (NSUI usa 100)', { v: o.snes_volume })}</small>
           <input type="range" min="0" max="255" bind:value={o.snes_volume} /></label>
       {/if}
       {#if f.gba_vc}
-        <label>Efecto fantasma (ghosting) <small>{o.ghosting} (0 = como la VC)</small>
+        <label>{t('Efecto fantasma (ghosting)')} <small>{t('{v} (0 = como la VC)', { v: o.ghosting })}</small>
           <input type="range" min="0" max="254" bind:value={o.ghosting} /></label>
       {/if}
       {#if f.overscan}
-        <label class="check"><input type="checkbox" bind:checked={o.overscan} /> Recortar el overscan</label>
+        <label class="check"><input type="checkbox" bind:checked={o.overscan} /> {t('Recortar el overscan')}</label>
         {#if o.overscan}
-          <label class="check"><input type="checkbox" bind:checked={o.overscan_h} /> Horizontal</label>
-          <label class="check"><input type="checkbox" bind:checked={o.overscan_v} /> Vertical</label>
-          {#if o.method === 'virtuanes'}<label class="check"><input type="checkbox" bind:checked={o.overscan_stretch} /> Estirar para llenar</label>{/if}
+          <label class="check"><input type="checkbox" bind:checked={o.overscan_h} /> {t('Horizontal')}</label>
+          <label class="check"><input type="checkbox" bind:checked={o.overscan_v} /> {t('Vertical')}</label>
+          {#if o.method === 'virtuanes'}<label class="check"><input type="checkbox" bind:checked={o.overscan_stretch} /> {t('Estirar para llenar')}</label>{/if}
         {/if}
       {/if}
       {#if f.clips}
-        <label class="check"><input type="checkbox" bind:checked={o.overscan} /> Recorte propio de la imagen</label>
+        <label class="check"><input type="checkbox" bind:checked={o.overscan} /> {t('Recorte propio de la imagen')}</label>
         {#if o.overscan}
-          <label>Recorte (píxeles) <small>arriba · abajo · izquierda · derecha</small>
+          <label>{t('Recorte (píxeles)')} <small>{t('arriba · abajo · izquierda · derecha')}</small>
             <span class="fila">
               <input type="number" min="0" max="64" bind:value={o.clip_up} />
               <input type="number" min="0" max="64" bind:value={o.clip_down} />
@@ -174,16 +176,16 @@
     </div>
 
     {#if f.gba_sleep}
-      <h4>Suspensión y reinicio (parche de Asdolo)</h4>
+      <h4>{t('Suspensión y reinicio (parche de Asdolo)')}</h4>
       <div class="rejilla">
-        <label class="check"><input type="checkbox" bind:checked={o.gba_sleep} /> Suspender el juego con botones</label>
-        <label class="check"><input type="checkbox" bind:checked={o.gba_reset} /> Reiniciar el juego con botones</label>
+        <label class="check"><input type="checkbox" bind:checked={o.gba_sleep} /> {t('Suspender el juego con botones')}</label>
+        <label class="check"><input type="checkbox" bind:checked={o.gba_reset} /> {t('Reiniciar el juego con botones')}</label>
       </div>
       {#if o.gba_sleep || o.gba_reset}
         <div class="combos">
           {#each [[0, 'Dormir', o.gba_sleep], [1, 'Despertar', o.gba_sleep], [2, 'Reiniciar', o.gba_reset]] as [i, nombre, activo]}
             {#if activo}
-              <div><b>{nombre}:</b>
+              <div><b>{t(nombre)}:</b>
                 {#each ['l', 'r', 'select', 'start', 'a', 'b', 'up', 'down', 'left', 'right'] as bt}
                   <label><input type="checkbox" checked={o.gba_combos[i].includes(bt)}
                     onchange={(e) => (o.gba_combos[i] = e.currentTarget.checked ? [...o.gba_combos[i], bt] : o.gba_combos[i].filter((x) => x !== bt))} />
@@ -197,28 +199,28 @@
     {/if}
 
     {#if f.palettes}
-      <h4>Colores (Game Boy clásico)</h4>
+      <h4>{t('Colores (Game Boy clásico)')}</h4>
       <div class="rejilla">
-        <label>Modo de color
+        <label>{t('Modo de color')}
           <select bind:value={o.colorization}>
-            <option value="old">Paletas de la VC (gris y verde; se cambian con L+R)</option>
-            <option value="bootstrap1">Colores de Game Boy Color (3 paletas)</option>
-            <option value="bootstrap2">Colores de Game Boy Color (2 paletas)</option>
+            <option value="old">{t('Paletas de la VC (gris y verde; se cambian con L+R)')}</option>
+            <option value="bootstrap1">{t('Colores de Game Boy Color (3 paletas)')}</option>
+            <option value="bootstrap2">{t('Colores de Game Boy Color (2 paletas)')}</option>
           </select></label>
       </div>
       {#if o.colorization === 'old'}
         <div class="paletas">
           {#each [['palette_default', 'Paleta gris'], ['palette_alternative', 'Paleta verde']] as [k, nombre]}
-            <div><b>{nombre}</b>
-              {#each o[k] as _, i}<label title={etiquetasPaleta[i]}><input type="color" bind:value={o[k][i]} /> {etiquetasPaleta[i]}</label>{/each}
+            <div><b>{t(nombre)}</b>
+              {#each o[k] as _, i}<label title={t(etiquetasPaleta[i])}><input type="color" bind:value={o[k][i]} /> {t(etiquetasPaleta[i])}</label>{/each}
             </div>
           {/each}
         </div>
       {:else}
         <div class="paletas">
           {#each [['palette_bg', 'Fondo'], ['palette_obj0', 'Objetos 0'], ...(o.colorization === 'bootstrap1' ? [['palette_obj1', 'Objetos 1']] : [])] as [k, nombre]}
-            <div><b>{nombre}</b>
-              {#each o[k] as _, i}<label><input type="color" bind:value={o[k][i]} /> Color {i}</label>{/each}
+            <div><b>{t(nombre)}</b>
+              {#each o[k] as _, i}<label><input type="color" bind:value={o[k][i]} /> {t('Color {i}', { i })}</label>{/each}
             </div>
           {/each}
         </div>
@@ -226,34 +228,34 @@
     {/if}
 
     {#if f.border}
-      <h4>Borde de la pantalla superior</h4>
+      <h4>{t('Borde de la pantalla superior')}</h4>
       <div class="borde">
         <div class="rejilla">
-          <label>Borde
+          <label>{t('Borde')}
             <select bind:value={o.border}>
-              <option value="">El de NSUI para este método</option>
-              <option value="none">Sin borde</option>
-              {#each mo.borders as b}<option value={b.id}>{b.name}</option>{/each}
-              <option value="custom" disabled={!archivos.border}>Mi imagen {archivos.border ? `(${archivos.border})` : ''}</option>
+              <option value="">{t('El de NSUI para este método')}</option>
+              <option value="none">{t('Sin borde')}</option>
+              {#each mo.borders as b}<option value={b.id}>{t(b.name)}</option>{/each}
+              <option value="custom" disabled={!archivos.border}>{archivos.border ? t('Mi imagen ({archivo})', { archivo: archivos.border }) : t('Mi imagen')}</option>
             </select></label>
           {#if f.gbc_border_color && o.border === 'gbc_color'}
-            <label>Color del borde <input type="color" bind:value={o.border_color} /></label>
+            <label>{t('Color del borde')} <input type="color" bind:value={o.border_color} /></label>
           {/if}
-          <label class="archivo">Subir borde (400×240)…<input type="file" accept="image/*" hidden onchange={cargar('border')} /></label>
+          <label class="archivo">{t('Subir borde (400×240)…')}<input type="file" accept="image/*" hidden onchange={cargar('border')} /></label>
         </div>
       </div>
     {/if}
 
     {#if f.bottom && mo.bottoms.length}
-      <h4>Pantalla inferior</h4>
+      <h4>{t('Pantalla inferior')}</h4>
       <div class="rejilla">
-        <label>Imagen
+        <label>{t('Imagen')}
           <select bind:value={o.bottom}>
-            <option value="">Ninguna</option>
-            {#each mo.bottoms as b}<option value={b.id}>La de NSUI ({idiomas[b.lang] ?? b.lang})</option>{/each}
-            <option value="custom" disabled={!archivos.bottom}>Mi imagen {archivos.bottom ? `(${archivos.bottom})` : ''}</option>
+            <option value="">{t('Ninguna')}</option>
+            {#each mo.bottoms as b}<option value={b.id}>{t('La de NSUI ({idioma})', { idioma: t(idiomas[b.lang] ?? b.lang) })}</option>{/each}
+            <option value="custom" disabled={!archivos.bottom}>{archivos.bottom ? t('Mi imagen ({archivo})', { archivo: archivos.bottom }) : t('Mi imagen')}</option>
           </select></label>
-        <label class="archivo">Subir imagen (320×240)…<input type="file" accept="image/*" hidden onchange={cargar('bottom')} /></label>
+        <label class="archivo">{t('Subir imagen (320×240)…')}<input type="file" accept="image/*" hidden onchange={cargar('bottom')} /></label>
       </div>
     {/if}
 
@@ -261,27 +263,27 @@
   {#if ver('avanzado')}
     {#if f.mapping}
       <details open={!!seccion}>
-        <summary>Botones</summary>
+        <summary>{t('Botones')}</summary>
         <div class="botones">
           {#each mo.buttons as b (b.id)}
-            <label><span>{b.name}</span>
+            <label><span>{t(b.name)}</span>
               <select bind:value={o.mapping[b.id]}>
-                {#each mo.functions as fn}<option value={fn.id}>{fn.name}</option>{/each}
+                {#each mo.functions as fn}<option value={fn.id}>{traducirFuncion(fn.name)}</option>{/each}
               </select></label>
           {/each}
         </div>
-        <button onclick={() => (o.mapping = { ...mo.default_mapping })}>Volver a los de NSUI</button>
+        <button onclick={() => (o.mapping = { ...mo.default_mapping })}>{t('Volver a los de NSUI')}</button>
       </details>
     {/if}
 
     {#if mo.core_options.length}
       <details open={!!seccion}>
-        <summary>Opciones del emulador</summary>
+        <summary>{t('Opciones del emulador')}</summary>
         <div class="rejilla">
           {#each mo.core_options.filter((c) => c.values?.length) as co (co.key)}
-            <label>{co.label}
+            <label>{t(co.label)}
               <select bind:value={o.core_options[co.key]}>
-                {#each co.values as v}<option value={v}>{v}</option>{/each}
+                {#each co.values as v}<option value={v}>{t(v)}</option>{/each}
               </select></label>
           {/each}
         </div>
@@ -289,52 +291,52 @@
     {/if}
 
     <details open={!!seccion}>
-      <summary>Parches, BIOS e ícono/banner propios</summary>
+      <summary>{t('Parches, BIOS e ícono/banner propios')}</summary>
       <div class="archivos">
         {#if f.ips !== false}
         <div>
-          <b>Parches IPS</b> <span class="muted">{ips ? `${ips} cargado${ips > 1 ? 's' : ''} (se aplican en orden)` : 'ninguno'}</span>
-          <label class="archivo">Agregar .ips…<input type="file" accept=".ips" hidden onchange={cargar('ips')} /></label>
-          {#if ips}<button onclick={() => quitar('ips')}>Quitar</button>{/if}
+          <b>{t('Parches IPS')}</b> <span class="muted">{ips ? t(ips > 1 ? '{n} cargados (se aplican en orden)' : '{n} cargado (se aplican en orden)', { n: ips }) : t('ninguno')}</span>
+          <label class="archivo">{t('Agregar .ips…')}<input type="file" accept=".ips" hidden onchange={cargar('ips')} /></label>
+          {#if ips}<button onclick={() => quitar('ips')}>{t('Quitar')}</button>{/if}
         </div>
         {/if}
         {#if f.vc_patch}
           <div>
-            <b>Parche de la VC</b> <span class="muted">{archivos.vc_patch ?? 'ninguno'} (rom.bin.patch)</span>
-            <label class="archivo">Elegir…<input type="file" hidden onchange={cargar('vc_patch')} /></label>
-            {#if archivos.vc_patch}<button onclick={() => quitar('vc_patch')}>Quitar</button>{/if}
+            <b>{t('Parche de la VC')}</b> <span class="muted">{archivos.vc_patch ?? t('ninguno')} (rom.bin.patch)</span>
+            <label class="archivo">{t('Elegir…')}<input type="file" hidden onchange={cargar('vc_patch')} /></label>
+            {#if archivos.vc_patch}<button onclick={() => quitar('vc_patch')}>{t('Quitar')}</button>{/if}
           </div>
         {/if}
         {#if f.gba_bios}
           <div>
-            <b>BIOS de GBA</b> <span class="muted">{archivos.gba_bios ?? 'ninguna (opcional, 16 KB)'}</span>
-            <label class="archivo">Elegir gba_bios.bin…<input type="file" hidden onchange={cargar('gba_bios')} /></label>
-            {#if archivos.gba_bios}<button onclick={() => quitar('gba_bios')}>Quitar</button>{/if}
+            <b>{t('BIOS de GBA')}</b> <span class="muted">{archivos.gba_bios ?? t('ninguna (opcional, 16 KB)')}</span>
+            <label class="archivo">{t('Elegir gba_bios.bin…')}<input type="file" hidden onchange={cargar('gba_bios')} /></label>
+            {#if archivos.gba_bios}<button onclick={() => quitar('gba_bios')}>{t('Quitar')}</button>{/if}
           </div>
         {/if}
         {#if f.fds_bios}
           <div>
-            <b>BIOS del Famicom Disk System</b> <span class="muted">{archivos.fds_bios ?? 'falta (disksys.rom, 8 KB): sin ella el disco no arranca'}</span>
-            <label class="archivo">Elegir disksys.rom…<input type="file" hidden onchange={cargar('fds_bios')} /></label>
-            {#if archivos.fds_bios}<button onclick={() => quitar('fds_bios')}>Quitar</button>{/if}
+            <b>{t('BIOS del Famicom Disk System')}</b> <span class="muted">{archivos.fds_bios ?? t('falta (disksys.rom, 8 KB): sin ella el disco no arranca')}</span>
+            <label class="archivo">{t('Elegir disksys.rom…')}<input type="file" hidden onchange={cargar('fds_bios')} /></label>
+            {#if archivos.fds_bios}<button onclick={() => quitar('fds_bios')}>{t('Quitar')}</button>{/if}
           </div>
         {/if}
         {#if f.neogeo_bios}
           <div>
-            <b>BIOS de Neo Geo</b> <span class="muted">{archivos.neogeo_bios ?? 'ya incluida la de arcade; sube tu neogeo.zip si trae la de consola (neo-epo.bin o neo-po.bin)'}</span>
-            <label class="archivo">Elegir neogeo.zip…<input type="file" accept=".zip" hidden onchange={cargar('neogeo_bios')} /></label>
-            {#if archivos.neogeo_bios}<button onclick={() => quitar('neogeo_bios')}>Quitar</button>{/if}
+            <b>{t('BIOS de Neo Geo')}</b> <span class="muted">{archivos.neogeo_bios ?? t('ya incluida la de arcade; sube tu neogeo.zip si trae la de consola (neo-epo.bin o neo-po.bin)')}</span>
+            <label class="archivo">{t('Elegir neogeo.zip…')}<input type="file" accept=".zip" hidden onchange={cargar('neogeo_bios')} /></label>
+            {#if archivos.neogeo_bios}<button onclick={() => quitar('neogeo_bios')}>{t('Quitar')}</button>{/if}
           </div>
         {/if}
         <div>
-          <b>Ícono propio</b> <span class="muted">{archivos.icon_bin ?? 'archivo .icn / .bin (SMDH)'}</span>
-          <label class="archivo">Elegir…<input type="file" accept=".icn,.bin,.smdh" hidden onchange={cargar('icon_bin')} /></label>
-          {#if archivos.icon_bin}<button onclick={() => quitar('icon_bin')}>Quitar</button>{/if}
+          <b>{t('Ícono propio')}</b> <span class="muted">{archivos.icon_bin ?? t('archivo .icn / .bin (SMDH)')}</span>
+          <label class="archivo">{t('Elegir…')}<input type="file" accept=".icn,.bin,.smdh" hidden onchange={cargar('icon_bin')} /></label>
+          {#if archivos.icon_bin}<button onclick={() => quitar('icon_bin')}>{t('Quitar')}</button>{/if}
         </div>
         <div>
-          <b>Banner propio</b> <span class="muted">{archivos.banner_bin ?? 'archivo .bnr / .bin'}</span>
-          <label class="archivo">Elegir…<input type="file" accept=".bnr,.bin" hidden onchange={cargar('banner_bin')} /></label>
-          {#if archivos.banner_bin}<button onclick={() => quitar('banner_bin')}>Quitar</button>{/if}
+          <b>{t('Banner propio')}</b> <span class="muted">{archivos.banner_bin ?? t('archivo .bnr / .bin')}</span>
+          <label class="archivo">{t('Elegir…')}<input type="file" accept=".bnr,.bin" hidden onchange={cargar('banner_bin')} /></label>
+          {#if archivos.banner_bin}<button onclick={() => quitar('banner_bin')}>{t('Quitar')}</button>{/if}
         </div>
       </div>
     </details>

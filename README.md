@@ -1,57 +1,91 @@
-# NSUI-Exp
+# NSUI-Exp（简体中文版）
 
-Reescritura privada del **New Super Ultimate Injector for 3DS** (NSUI beta 27, de Asdolo) en Rust,
-con versión web (WebAssembly) y de escritorio (Tauri 2). Uso personal.
+> 本仓库是 [muguiwara23/NSUI-Exp](https://github.com/muguiwara23/NSUI-Exp) 的 fork，
+> 增加了简体中文界面和中文文档。上游原版说明保留在
+> [`README.es.md`](README.es.md)。
 
-Documento de diseño: ver [`docs/DESIGN.md`](docs/DESIGN.md).
+NSUI-Exp 是 **New Super Ultimate Injector for 3DS**（NSUI beta 27，Asdolo）的 Rust 重写版，
+提供网页版（WebAssembly）和桌面版（Tauri 2），用于把多款经典主机的游戏做成 3DS 可安装的 CIA。
 
-## Estructura
+![中文界面：项目库](docs/zh-home.png)
 
-| Carpeta | Contenido | Fase |
+![中文界面：项目编辑器](docs/zh-editor.png)
+
+## 中文支持
+
+- 界面默认为**简体中文**；右上角下拉框可随时切换回 **Español**，选择会保存在浏览器 / 本机。
+- 网页版与桌面版共用同一套界面。
+- 界面文字、注入方式及其说明、模拟器核心选项的名称与取值、屏幕预设、虚拟按键、
+  告警和常见错误提示均已中文化。
+- 引擎（Rust / WebAssembly）本身没有改动：相同输入生成的 CIA 与上游保持一致。
+- 中文游戏名可以直接使用：NSUI-Exp 会把标题写入 SMDH 的全部 16 个语言字段，
+  在系统语言为中文的 3DS 上可以正常显示。
+- 中文字体使用系统自带字体（PingFang SC、Microsoft YaHei、Noto Sans CJK 等），
+  不额外打包大体积字体文件。
+
+## 目录结构
+
+| 文件夹 | 内容 | 阶段 |
 | --- | --- | --- |
-| `reference/csharp/` | NSUI beta 27 descompilado + arreglos "exp" (C#, .NET 4.8). Es el **oráculo**. | R0 |
-| `oracle/` | Casos de prueba y hashes esperados generados con la referencia | R0 |
-| `crates/nsui-formats` | Formatos de 3DS: CIA, NCCH, ExeFS, RomFS, SMDH, LZ11, texturas, banner | R1 |
-| `crates/nsui-core` | Motor: bases, VC de todas las consolas, RetroArch, VirtuaNES, Snes9x, ícono, banners | R1–R5 |
-| `crates/nsui-neo3ds` | Convertidor de Neo Geo para el motor neo3ds (port de [zzcx88/neo3ds](https://github.com/zzcx88/neo3ds), **GPL-2.0, solo uso no comercial**) | R5 |
-| `crates/nsui-cli` | `nsui-exp`, línea de comandos | R2 |
-| `crates/nsui-wasm` | Puente WebAssembly para la web | R3 |
-| `web/` | Interfaz Svelte 5 + Vite+, motor en WebAssembly | R3 |
-| `desktop/` | App Tauri 2 con la misma interfaz | R4 |
-| `tools/` | Utilidades: extractor de recursos del .exe, descompilador | R0 |
-| `scripts/` | Scripts de compilación | R0 |
+| `reference/csharp/` | NSUI beta 27 反编译代码 + "exp" 修正（C#，.NET 4.8），是**对照基准** | R0 |
+| `oracle/` | 由参考实现生成的测试用例与预期哈希 | R0 |
+| `crates/nsui-formats` | 3DS 格式：CIA、NCCH、ExeFS、RomFS、SMDH、LZ11、纹理、banner | R1 |
+| `crates/nsui-core` | 引擎：基底、各主机 VC、RetroArch、VirtuaNES、Snes9x、图标、banner | R1–R5 |
+| `crates/nsui-neo3ds` | Neo Geo 转换器，面向 neo3ds 引擎（移植自 [zzcx88/neo3ds](https://github.com/zzcx88/neo3ds)，**GPL-2.0，仅限非商业使用**） | R5 |
+| `crates/nsui-cli` | 命令行工具 `nsui-exp` | R2 |
+| `crates/nsui-wasm` | 供网页使用的 WebAssembly 桥接层 | R3 |
+| `web/` | Svelte 5 + Vite+ 界面，引擎以 WebAssembly 运行 | R3 |
+| `desktop/` | 同一套界面的 Tauri 2 桌面版 | R4 |
+| `tools/` | 工具：从 .exe 提取资源、反编译 | R0 |
+| `scripts/` | 构建脚本 | R0 |
 
-## Reglas del repositorio
+## 仓库规则
 
-- **Nunca** se suben ROMs, BIOS, CIAs ni ejecutables (ver `.gitignore`).
-- Las bases de CIA, bases de datos y plantillas de NSUI beta 27 están en `recursos/` (repositorio privado).
-- Ningún dato personal (rutas, nombre de equipo, usuario) entra en binarios ni en CIAs.
+- **不要**提交 ROM、BIOS、CIA 或可执行文件（见 `.gitignore`）。
+- NSUI beta 27 的 CIA 基底、数据库和模板位于 `recursos/`。
+- 二进制文件和 CIA 中不得包含任何个人数据（路径、计算机名、用户名等）。
 
-## Estado
+## 状态
 
-- GBA (Virtual Console, mGBA, gpSP): los 7 casos del oráculo salen **idénticos** a NSUI beta 27
-  (`cargo run --release -p nsui-core --example oracle_gba`). Probado en Old 3DS.
-- GB, GBC, NES, FDS y SNES: Virtual Console (todas sus variantes), VirtuaNES, Snes9x para Old 3DS y
-  forwarders de RetroArch, con las opciones de NSUI (paletas, bordes, botones, opciones del emulador,
-  recorte, pantalla inferior, parches IPS/VC, BIOS). Mega Drive: PicoDrive y Genesis Plus GX.
-  `cargo run --release -p nsui-core --example todas` arma los 30 métodos.
-- Descarga Simple (Download Play) de la VC de NES/FDS y vista previa 3D del banner como NSUI.
-- Parches de suspensión/reinicio de GBA: port de [gba-sleephack](https://github.com/asdolo/gba-sleephack)
-  de Asdolo, idéntico byte por byte a su herramienta (15/15 casos).
-- Game Gear y TurboGrafx-16 / PC Engine con Virtual Console (bases de los inyectores de Asdolo de 2016, convertidas a CIA sin ExInjector). En prueba.
-- Biblioteca de proyectos (diseño de Figma): proyectos guardados en el navegador, generar CIAs en lote, exportar/importar `.nsuiproj`.
-- Arcade: CPS1, CPS2 y Neo Geo con FB Alpha, y Neo Geo con **neo3ds** 1.5.0 (adicional, recomendado en Old 3DS). La base `base_cia_arcade_neo3ds`
-  lleva el `engine.elf` oficial sin cambios; `db_neo3ds` es su lista de romsets. En prueba.
-- Pendiente: instalar por red (versión de escritorio), Sitio web, Video y PS1.
+> 以下状态译自上游 README，可能滞后于当前代码；以界面和源码为准。
 
-## Recursos
+- GBA（Virtual Console、mGBA、gpSP）：7 个基准用例与 NSUI beta 27 **完全一致**
+  （`cargo run --release -p nsui-core --example oracle_gba`）。已在 Old 3DS 上测试。
+- GB、GBC、NES、FDS、SNES：Virtual Console（全部变体）、VirtuaNES、Snes9x（Old 3DS）
+  以及 RetroArch 转发器，包含 NSUI 的调色板、边框、按键、模拟器选项、画面裁切、
+  下方屏幕、IPS/VC 补丁、BIOS 等选项。Mega Drive：PicoDrive 与 Genesis Plus GX。
+  `cargo run --release -p nsui-core --example todas` 可构建 30 种方式。
+- NES/FDS 的 VC 下载游玩（Download Play），以及类似 NSUI 的 3D banner 预览。
+- GBA 休眠/重启补丁：移植自 Asdolo 的 gba-sleephack，与其工具逐字节一致（15/15 用例）。
+- Game Gear 和 TurboGrafx-16 / PC Engine 的 Virtual Console（使用 Asdolo 2016 年
+  注入器的基底，不经 ExInjector 转为 CIA）。测试中。
+- 项目库：在浏览器中保存项目，批量生成 CIA，导出/导入 `.nsuiproj`。
+- 街机：CPS1、CPS2、Neo Geo 使用 FB Alpha，Neo Geo 另提供 **neo3ds** 1.5.0
+  （推荐 Old 3DS 使用）。`base_cia_arcade_neo3ds` 使用官方 `engine.elf`，未作修改；
+  `db_neo3ds` 为其 romset 列表。测试中。
+- 上游 README 列出的待办：网络安装（桌面版）、网站、视频和 PS1。
 
-Las bases de CIA, bases de datos y plantillas de NSUI están en `recursos/` (con `manifest.json`).
+## 资源
 
-- **Web:** el sitio descarga solo los recursos de la consola que se usa y los guarda en el navegador.
-- **Línea de comandos:** `--recursos recursos` (o cualquier carpeta con esos archivos).
+CIA 基底、数据库和 NSUI 模板位于 `recursos/`（带 `manifest.json`）。
 
-## Línea de comandos
+- **网页版：** 站点只下载当前所用主机的资源，并保存在浏览器中。
+- **命令行：** `--recursos recursos`（或任意包含这些文件的文件夹）。
+
+## 中文界面开发
+
+界面国际化相关的代码：
+
+- `web/src/lib/i18n.svelte.js`：语言状态（默认中文，支持 `zh` / `es`）、`t()` 与
+  `trMensaje()`，语言选择保存在 `localStorage` 的 `nsui-idioma` 键。
+- `web/src/lib/traducciones.js`：界面文案的中文词典。
+- `web/src/lib/traducciones-motor.js`：引擎返回文案（方式名称与说明、核心选项、
+  告警等）及动态消息规则的词典。
+
+新增界面文案时，请用 `t('西班牙语原文')` 包起来，并在
+`web/src/lib/traducciones.js` 中补上对应的中文；跑一遍 `npm run build` 检查构建。
+
+## 命令行
 
 ```text
 nsui-exp crear --rom JUEGO --recursos recursos [--metodo ID] [--icono img] [--banner img] ...
@@ -59,12 +93,50 @@ nsui-exp info ARCHIVO.cia
 nsui-exp vista ARCHIVO.cia CARPETA
 ```
 
-El `.exe` de Windows lo compila GitHub Actions (`.github/workflows/windows-cli.yml`).
+命令行工具源码在 `crates/nsui-cli`，Windows 可执行文件由 GitHub Actions
+（`.github/workflows/windows-cli.yml`）构建。命令行自身的帮助与提示仍为上游的西班牙语。
 
-## Compilar la referencia C#
+## 编译 C# 参考实现
 
 ```bash
-scripts/build-reference.sh "/ruta/New Super Ultimate Injector for 3DS.exe"   # el .exe original beta 27
+scripts/build-reference.sh "/路径/New Super Ultimate Injector for 3DS.exe"   # 原版 beta 27
 ```
 
-Requiere dotnet SDK 8 y mono-devel (ensamblados de referencia .NET 4.8). La compilación es reproducible.
+需要 .NET SDK 8 与 mono-devel（.NET 4.8 参考程序集）。编译结果可复现。
+
+## 构建
+
+### 网页版
+
+```bash
+cd web
+npm ci
+npm run build     # 生成 dist/，并把 ../recursos 复制到 dist/recursos
+npm run dev       # 开发模式
+```
+
+`npm run build` 会把整个 `recursos/` 复制进 `dist/recursos/`，因此产物较大。
+本 fork 未内置在线部署；可自行部署到 Vercel 等静态托管（Root Directory 设为 `web`，
+配置见 `web/vercel.json`）。
+
+### 桌面版
+
+桌面版由 GitHub Actions 的 `.github/workflows/escritorio.yml` 构建：
+
+- 推送到 `main` 后自动构建 **Windows** 与 **Linux**（AppImage）；
+- **macOS**（Intel + Apple Silicon）在 Actions 页面手动触发；
+- 构建产物上传到本仓库 Releases 的 `escritorio` 预发布。
+
+桌面版包内自带 `recursos/`，不需要联网即可使用；也可以在界面中连接自己的资源站点。
+
+## 许可与致谢
+
+- 上游项目没有附带独立的 LICENSE 文件；`Cargo.toml` 标注为 `MIT OR Apache-2.0`。
+- `crates/nsui-neo3ds` 来自 [zzcx88/neo3ds](https://github.com/zzcx88/neo3ds)，
+  为 **GPL-2.0，仅限非商业使用**。
+- 其他第三方组件、基底和数据的致谢见界面「帮助 → 关于 NSUI-Exp」以及上游 README。
+
+## 上游
+
+- 上游仓库：<https://github.com/muguiwara23/NSUI-Exp>
+- 上游设计文档：[`docs/DESIGN.md`](docs/DESIGN.md)（西班牙语）

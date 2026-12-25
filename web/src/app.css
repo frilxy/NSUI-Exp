@@ -4,7 +4,8 @@
   --line: #303033; --line2: #404045; --ink: #FAFAFA; --muted: #B6B6BA; --suave: #DAD9DE;
   --accent: #EF1022; --link: #8FB8E5; --ok: #4CC38A; --bad: #FF6B7A;
   color-scheme: dark;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: Inter, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC',
+    'Source Han Sans SC', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink); background: var(--bg);
 }
 * { box-sizing: border-box; }

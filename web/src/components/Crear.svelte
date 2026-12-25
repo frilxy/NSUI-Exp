@@ -9,6 +9,7 @@
   import { metodoPredeterminado } from '../lib/plataformas.js';
   import { ES_ESCRITORIO } from '../lib/escritorio.js';
   import { instalar } from '../lib/acciones.svelte.js';
+  import { t, trMensaje } from '../lib/i18n.svelte.js';
 
   // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
   let { irARecursos, inicial = null, alGuardar = () => {}, volver = null, nombreConsola = '' } = $props();
@@ -19,7 +20,7 @@
     const hay = (...k) => k.some((x) => f[x]);
     const pantalla = hay('screen', 'bilinear', 'autosave', 'rewind', 'dark_filter', 'download_play', 'power_led', 'multisample', 'snes_volume',
       'gba_vc', 'overscan', 'clips', 'gba_sleep', 'palettes', 'border') || (f.bottom && mo?.bottoms?.length);
-    return [['juego', 'Juego'], ...(pantalla ? [['pantalla', 'Pantalla']] : []), ['avanzado', 'Avanzado']];
+    return [['juego', t('Juego')], ...(pantalla ? [['pantalla', t('Pantalla')]] : []), ['avanzado', t('Avanzado')]];
   });
   $effect(() => {
     if (!pestanas.some(([id]) => id === pestana)) pestana = 'juego';
@@ -106,7 +107,7 @@
       try {
         await asegurarRecursos(id, (hechos, total) => (descarga = { hechos, total }), met);
       } catch (e) {
-        error = 'No se pudieron descargar los recursos: ' + (e?.message ?? e);
+        error = t('No se pudieron descargar los recursos: {error}', { error: trMensaje(e?.message ?? e) });
       } finally {
         descarga = null;
       }
@@ -128,7 +129,9 @@
     extras = { files: {}, ips: [] };
     if (motor) aplicarExtras(motor, extras);
     if (!id) {
-      error = 'No reconozco la extensión de ese archivo. Consolas: ' + consolas.map((c) => `${c.name} (${c.extensions.join(', ')})`).join(' · ');
+      error = t('No reconozco la extensión de ese archivo. Consolas: {lista}', {
+        lista: consolas.map((c) => `${t(c.name)} (${c.extensions.join(', ')})`).join(' · '),
+      });
       return;
     }
     plat = consola(id);
@@ -136,7 +139,7 @@
       // Bases de datos y lo común primero (el método se baja al elegirlo).
       await asegurarRecursos(id, (hechos, total) => (descarga = { hechos, total }), plat.methods[0].id);
     } catch (e) {
-      error = 'No se pudieron descargar los recursos: ' + (e?.message ?? e);
+      error = t('No se pudieron descargar los recursos: {error}', { error: trMensaje(e?.message ?? e) });
     } finally {
       descarga = null;
     }
@@ -181,7 +184,7 @@
       frame_color: plat.frame_color,
       cart_color: plat.cart_color,
       footer1: dosLineas(nombre),
-      footer2: info.db_year ? `Año: ${info.db_year}` : '',
+      footer2: info.db_year ? t('Año: {anio}', { anio: info.db_year }) : '',
       pixel_perfect: id !== 'gba',
     });
     portada = titulo = null;
@@ -260,7 +263,7 @@
       alGuardar(meta);
     } catch (e) {
       guardado = 'error';
-      error = 'No se pudo guardar el proyecto: ' + (e?.message ?? e);
+      error = t('No se pudo guardar el proyecto: {error}', { error: trMensaje(e?.message ?? e) });
     }
   }
 
@@ -288,7 +291,7 @@
       motor.set_banner_image(bn ?? new Uint8Array());
       aviso = '';
     } catch (e) {
-      aviso = 'No se pudo leer la imagen: ' + (e?.message ?? e);
+      aviso = t('No se pudo leer la imagen: {error}', { error: trMensaje(e?.message ?? e) });
     }
     untrack(() => version++);
   });
@@ -321,18 +324,18 @@
         const w = dv.getUint32(0, true), h = dv.getUint32(4, true);
         pintar(cPie, b, 256, 64, 8 + w * h * 4);
         // Cartucho en 3D como NSUI; si faltan sus imágenes, la textura plana.
-        const t = motor.preview_banner_3d(json);
-        if (t.length > 8) {
-          const dt = new DataView(t.buffer, t.byteOffset, 8);
+        const tex = motor.preview_banner_3d(json);
+        if (tex.length > 8) {
+          const dt = new DataView(tex.buffer, tex.byteOffset, 8);
           const tw = dt.getUint32(0, true), th = dt.getUint32(4, true);
           anchoCara = tw; altoCara = th; vista3d = true;
-          pintar(cCara, t, tw, th, 8);
+          pintar(cCara, tex, tw, th, 8);
         } else {
           anchoCara = w; altoCara = h; vista3d = false;
           pintar(cCara, b, w, h, 8);
         }
       } catch (e) {
-        aviso = String(e?.message ?? e);
+        aviso = trMensaje(e?.message ?? e);
       }
     }, 120);
   });
@@ -358,49 +361,49 @@
     creando = true; error = ''; resultado = null;
     await new Promise((r) => setTimeout(r, 30));
     try {
-      const t = performance.now();
+      const inicio = performance.now();
       const cia = motor.export(rom, JSON.stringify(o));
       const rep = JSON.parse(motor.last_report());
       const nombre = nombreCia(o);
       descargar(cia, nombre);
       if (meta) marcar(meta.id, { ciaFecha: Date.now() });
-      resultado = { nombre, tam: cia.length, ms: Math.round(performance.now() - t), avisos: rep.warnings || [] };
+      resultado = { nombre, tam: cia.length, ms: Math.round(performance.now() - inicio), avisos: (rep.warnings || []).map(trMensaje) };
     } catch (e) {
-      error = 'No se pudo crear el CIA: ' + (e?.message ?? e);
+      error = t('No se pudo crear el CIA: {error}', { error: trMensaje(e?.message ?? e) });
     } finally {
       creando = false;
     }
   }
 </script>
 
-<div class="ed" role="region" aria-label="Editor del proyecto"
+<div class="ed" role="region" aria-label={t('Editor del proyecto')}
   ondragover={(e) => { e.preventDefault(); dragging = true; }}
   ondragleave={(e) => { if (e.currentTarget === e.target) dragging = false; }}
   ondrop={(e) => { e.preventDefault(); dragging = false; abrirRom(e.dataTransfer?.files?.[0]); }}
   class:dragging>
   <header class="ed-barra">
-    {#if volver}<button class="regresar" onclick={volver} title="Volver a la lista de proyectos">← {nombreConsola}</button>{/if}
+    {#if volver}<button class="regresar" onclick={volver} title={t('Volver a la lista de proyectos')}>← {nombreConsola}</button>{/if}
     <div class="titulo">
-      <b>{o.short_name || romNombre || 'Proyecto nuevo'}</b>
+      <b>{o.short_name || romNombre || t('Proyecto nuevo')}</b>
       <small>
         {#if rom}{romNombre} · {tam(rom.length)}{#if info} · CRC32 {info.crc32}{info.found_in_db ? ` · ${info.db_name}` : ''}{/if}{/if}
-        {#if meta} · <span class:error={guardado === 'error'}>{guardado === 'guardando' ? 'Guardando…' : guardado === 'error' ? 'No se guardó' : 'Guardado ✓'}</span>{/if}
+        {#if meta} · <span class:error={guardado === 'error'}>{guardado === 'guardando' ? t('Guardando…') : guardado === 'error' ? t('No se guardó') : t('Guardado ✓')}</span>{/if}
       </small>
     </div>
     {#if plat && info}
-      <label class="metodo">Método
+      <label class="metodo">{t('Método')}
         <select bind:value={o.method}>
           {#each plat.methods as m (m.id)}
-            <option value={m.id} disabled={!m.ready || (plat.id === 'gba' && m.id === 'vc' && mb > 32)}>{m.name}</option>
+            <option value={m.id} disabled={!m.ready || (plat.id === 'gba' && m.id === 'vc' && mb > 32)}>{t(m.name)}</option>
           {/each}
         </select>
       </label>
       <button class="principal" onclick={crear} disabled={creando || !titleIdValido || !codigoValido || !metodo?.ready || faltan.length > 0}>
-        {creando ? 'Creando…' : 'Generar CIA'}
+        {creando ? t('Creando…') : t('Generar CIA')}
       </button>
       {#if ES_ESCRITORIO && meta}
         <button onclick={() => (instalar.ids = [meta.id])} disabled={creando || !titleIdValido || !codigoValido || faltan.length > 0}
-          title="Manda este juego a FBI por Wi-Fi">Instalar en 3DS</button>
+          title={t('Manda este juego a FBI por Wi-Fi')}>{t('Instalar en 3DS')}</button>
       {/if}
     {/if}
   </header>
@@ -408,17 +411,17 @@
   {#if error}<p class="aviso-barra error">{error}</p>{/if}
   {#if descarga}
     <div class="aviso-barra">
-      Descargando los recursos de {plat?.name}: {tam(descarga.hechos)} de {tam(descarga.total)}
+      {t('Descargando los recursos de {nombre}: {hechos} de {total}', { nombre: t(plat?.name), hechos: tam(descarga.hechos), total: tam(descarga.total) })}
       <progress max={descarga.total} value={descarga.hechos}></progress>
     </div>
   {:else if plat && faltan.length}
     <div class="aviso-barra error">
-      Faltan {faltan.length} recursos de {plat.name}. <button onclick={irARecursos}>Ir a Recursos</button>
+      {t('Faltan {n} recursos de {nombre}.', { n: faltan.length, nombre: t(plat.name) })} <button onclick={irARecursos}>{t('Ir a Recursos')}</button>
     </div>
   {/if}
   {#if resultado}
     <div class="aviso-barra ok">
-      <b>Listo:</b> {resultado.nombre} · {tam(resultado.tam)} · {resultado.ms} ms.
+      <b>{t('Listo:')}</b> {resultado.nombre} · {tam(resultado.tam)} · {resultado.ms} ms.
       {#each resultado.avisos as a}<span class="aviso">⚠ {a}</span>{/each}
     </div>
   {/if}
@@ -426,16 +429,16 @@
   {#if info && plat}
     <div class="ed-cuerpo">
       <aside class="ed-vista">
-        <div class="titulo-seccion">Vista previa</div>
+        <div class="titulo-seccion">{t('Vista previa')}</div>
         <div class="previas">
-          <canvas bind:this={cIcono} width="48" height="48" class="icono" aria-label="Vista previa del ícono"></canvas>
-          <canvas bind:this={cCara} class="cara" class:plana={!vista3d && anchoCara > altoCara} class:v3d={vista3d} aria-label="Vista previa del banner"></canvas>
+          <canvas bind:this={cIcono} width="48" height="48" class="icono" aria-label={t('Vista previa del ícono')}></canvas>
+          <canvas bind:this={cCara} class="cara" class:plana={!vista3d && anchoCara > altoCara} class:v3d={vista3d} aria-label={t('Vista previa del banner')}></canvas>
         </div>
-        <canvas bind:this={cPie} class="pie" aria-label="Vista previa del pie del banner"></canvas>
-        {#if buscando}<p class="muted chico">Buscando portada y pantalla de título…</p>{/if}
+        <canvas bind:this={cPie} class="pie" aria-label={t('Vista previa del pie del banner')}></canvas>
+        {#if buscando}<p class="muted chico">{t('Buscando portada y pantalla de título…')}</p>{/if}
         {#if aviso}<p class="error chico">{aviso}</p>{/if}
-        {#if metodo?.note}<p class="nota"><b>{metodo.name}:</b> {metodo.note}</p>{/if}
-        <p class="muted chico">{plat.name} · {info.found_in_db ? `en la base de datos${info.db_year ? ', ' + info.db_year : ''}` : 'no está en la base de datos'}</p>
+        {#if metodo?.note}<p class="nota"><b>{t(metodo.name)}:</b> {t(metodo.note)}</p>{/if}
+        <p class="muted chico">{t(plat.name)} · {info.found_in_db ? (info.db_year ? t('en la base de datos, {anio}', { anio: info.db_year }) : t('en la base de datos')) : t('no está en la base de datos')}</p>
       </aside>
 
       <section class="ed-opciones">
@@ -447,83 +450,83 @@
         <div class="contenido">
           {#if pestana === 'juego'}
             <div class="rejilla">
-              <label>Nombre corto<input bind:value={o.short_name} maxlength="64" /></label>
-              <label>Nombre largo <small>(opcional)</small><input bind:value={o.long_name} maxlength="128" placeholder={o.short_name} /></label>
-              <label>Editor<input bind:value={o.publisher} maxlength="64" /></label>
+              <label>{t('Nombre corto')}<input bind:value={o.short_name} maxlength="64" /></label>
+              <label>{t('Nombre largo')} <small>{t('(opcional)')}</small><input bind:value={o.long_name} maxlength="128" placeholder={o.short_name} /></label>
+              <label>{t('Editor')}<input bind:value={o.publisher} maxlength="64" /></label>
               <label>Title ID <small>0004000 0<b>{o.title_id || '·····'}</b> 00</small>
                 <input bind:value={o.title_id} maxlength="5" class:mal={!titleIdValido} /></label>
-              <label>Código de producto <small>{plat.product_prefix}</small>
+              <label>{t('Código de producto')} <small>{plat.product_prefix}</small>
                 <input bind:value={o.product_code} maxlength="10" class:mal={!codigoValido} /></label>
               {#if plat.id === 'gba' && esVC}
-                <label>Tipo de guardado <small>{info.found_in_db ? 'según la base de datos' : 'detectado en la ROM'}</small>
+                <label>{t('Tipo de guardado')} <small>{info.found_in_db ? t('según la base de datos') : t('detectado en la ROM')}</small>
                   <select bind:value={o.save_index}>
-                    {#each info.save_options as op, i}<option value={i}>{op}</option>{/each}
+                    {#each info.save_options as op, i}<option value={i}>{t(op)}</option>{/each}
                   </select></label>
-                <label>Colores de pantalla
+                <label>{t('Colores de pantalla')}
                   <select bind:value={o.color}>
-                    <option value="original">Originales</option>
-                    <option value="dark1">Más oscuros 1</option>
-                    <option value="dark2">Más oscuros 2</option>
+                    <option value="original">{t('Originales')}</option>
+                    <option value="dark1">{t('Más oscuros 1')}</option>
+                    <option value="dark2">{t('Más oscuros 2')}</option>
                   </select></label>
               {/if}
             </div>
-            {#if !titleIdValido}<p class="error chico">El Title ID son 5 dígitos hexadecimales.</p>{/if}
-            {#if !codigoValido}<p class="error chico">El código de producto: de 1 a 10 letras o números.</p>{/if}
-            <h4 class="sub">Ícono y banner</h4>
+            {#if !titleIdValido}<p class="error chico">{t('El Title ID son 5 dígitos hexadecimales.')}</p>{/if}
+            {#if !codigoValido}<p class="error chico">{t('El código de producto: de 1 a 10 letras o números.')}</p>{/if}
+            <h4 class="sub">{t('Ícono y banner')}</h4>
             <div class="rejilla">
-              <label>Imagen del ícono
+              <label>{t('Imagen del ícono')}
                 <select bind:value={iconoFuente}>
-                  <option value="portada" disabled={!portada}>Portada {portada ? '' : '(no encontrada)'}</option>
-                  <option value="archivo" disabled={!iconoArchivo}>Mi imagen</option>
-                  <option value="ninguna">Ninguna</option>
+                  <option value="portada" disabled={!portada}>{portada ? t('Portada') : t('Portada (no encontrada)')}</option>
+                  <option value="archivo" disabled={!iconoArchivo}>{t('Mi imagen')}</option>
+                  <option value="ninguna">{t('Ninguna')}</option>
                 </select></label>
-              <label>Marco del ícono
+              <label>{t('Marco del ícono')}
                 <select bind:value={o.icon_frame}>
                   <option value="nintendo">Nintendo</option>
                   <option value="sega" disabled={!motor?.has_asset('icon_48_frame_sega')}>Sega</option>
-                  <option value="none">Sin marco</option>
+                  <option value="none">{t('Sin marco')}</option>
                 </select></label>
-              <label class="archivo">Subir imagen del ícono…<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'icono')} /></label>
-              <label class="check"><input type="checkbox" bind:checked={o.icon_fit_height} /> Ícono: ajustar por alto</label>
-              <label>Estilo del banner
+              <label class="archivo">{t('Subir imagen del ícono…')}<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'icono')} /></label>
+              <label class="check"><input type="checkbox" bind:checked={o.icon_fit_height} /> {t('Ícono: ajustar por alto')}</label>
+              <label>{t('Estilo del banner')}
                 <select bind:value={o.banner_style}>
-                  {#each plat.banner_styles as st (st.id)}<option value={st.id}>{st.name}</option>{/each}
+                  {#each plat.banner_styles as st (st.id)}<option value={st.id}>{t(st.name)}</option>{/each}
                 </select></label>
-              <label>Imagen del banner
+              <label>{t('Imagen del banner')}
                 <select bind:value={bannerFuente}>
-                  <option value="titulo" disabled={!titulo}>Pantalla de título {titulo ? '' : '(no encontrada)'}</option>
-                  <option value="archivo" disabled={!bannerArchivo}>Mi imagen</option>
-                  <option value="ninguna">Ninguna</option>
+                  <option value="titulo" disabled={!titulo}>{titulo ? t('Pantalla de título') : t('Pantalla de título (no encontrada)')}</option>
+                  <option value="archivo" disabled={!bannerArchivo}>{t('Mi imagen')}</option>
+                  <option value="ninguna">{t('Ninguna')}</option>
                 </select></label>
-              <label class="archivo">Subir imagen del banner…<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'banner')} /></label>
-              <label class="check"><input type="checkbox" bind:checked={o.banner_fit_height} /> Banner: ajustar por alto</label>
-              {#if estilo?.frame_color}<label>Color del marco <input type="color" bind:value={o.frame_color} /></label>{/if}
-              {#if estilo?.cart_color}<label>Color del cartucho <input type="color" bind:value={o.cart_color} /></label>{/if}
+              <label class="archivo">{t('Subir imagen del banner…')}<input type="file" accept="image/*" hidden onchange={(e) => leerImagen(e, 'banner')} /></label>
+              <label class="check"><input type="checkbox" bind:checked={o.banner_fit_height} /> {t('Banner: ajustar por alto')}</label>
+              {#if estilo?.frame_color}<label>{t('Color del marco')} <input type="color" bind:value={o.frame_color} /></label>{/if}
+              {#if estilo?.cart_color}<label>{t('Color del cartucho')} <input type="color" bind:value={o.cart_color} /></label>{/if}
               {#if o.banner_fit_height}
-                <label>Mover horizontal <input type="range" min="-100" max="100" bind:value={o.banner_offset_x} /></label>
+                <label>{t('Mover horizontal')} <input type="range" min="-100" max="100" bind:value={o.banner_offset_x} /></label>
               {:else}
-                <label>Mover vertical <input type="range" min="-100" max="100" bind:value={o.banner_offset_y} /></label>
+                <label>{t('Mover vertical')} <input type="range" min="-100" max="100" bind:value={o.banner_offset_y} /></label>
               {/if}
-              <label>Pie, línea 1 <small>(Enter = salto)</small><textarea rows="2" bind:value={o.footer1} placeholder={o.short_name}></textarea></label>
-              <label>Pie, línea 2<input bind:value={o.footer2} /></label>
-              <label>Tono del texto del pie <input type="range" min="0" max="128" bind:value={o.footer_brightness} /></label>
+              <label>{t('Pie, línea 1')} <small>{t('(Enter = salto)')}</small><textarea rows="2" bind:value={o.footer1} placeholder={o.short_name}></textarea></label>
+              <label>{t('Pie, línea 2')}<input bind:value={o.footer2} /></label>
+              <label>{t('Tono del texto del pie')} <input type="range" min="0" max="128" bind:value={o.footer_brightness} /></label>
             </div>
           {:else if pestana === 'pantalla'}
             <Opciones bind:o bind:extras {plat} {motor} {mo} seccion="pantalla" imagenJuego={bannerFuente === 'archivo' ? bannerArchivo : titulo} />
           {:else}
             <Opciones bind:o bind:extras {plat} {motor} {mo} seccion="avanzado" />
-            <h4 class="sub">Título en la 3DS</h4>
+            <h4 class="sub">{t('Título en la 3DS')}</h4>
             <div class="rejilla">
-              <label>Versión <small>menor.micro</small>
+              <label>{t('Versión')} <small>{t('menor.micro')}</small>
                 <span class="fila"><input type="number" min="0" max="63" bind:value={o.version_minor} /> . <input type="number" min="0" max="15" bind:value={o.version_micro} /></span></label>
-              <label class="check"><input type="checkbox" bind:checked={o.hide_activity} /> Ocultar del registro de actividad</label>
+              <label class="check"><input type="checkbox" bind:checked={o.hide_activity} /> {t('Ocultar del registro de actividad')}</label>
             </div>
           {/if}
         </div>
       </section>
     </div>
   {:else if !error}
-    <p class="muted centro">Abriendo la ROM…</p>
+    <p class="muted centro">{t('Abriendo la ROM…')}</p>
   {/if}
 </div>
 

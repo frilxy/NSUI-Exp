@@ -2,6 +2,7 @@
   // Escritorio: de dónde bajar los recursos (tu sitio de Vercel, que pide contraseña).
   import { invocar } from '../lib/escritorio.js';
   import { reiniciarManifiesto, sitioTraeRecursos } from '../lib/motor.svelte.js';
+  import { t, trMensaje } from '../lib/i18n.svelte.js';
 
   let { alListo = () => {} } = $props();
 
@@ -34,10 +35,10 @@
       configurado = true;
       editando = false;
       reiniciarManifiesto();
-      mensaje = (await sitioTraeRecursos()) ? 'Conectado. Los recursos se bajan solos al crear cada CIA.' : 'Conectado, pero el sitio no tiene recursos.';
+      mensaje = (await sitioTraeRecursos()) ? t('Conectado. Los recursos se bajan solos al crear cada CIA.') : t('Conectado, pero el sitio no tiene recursos.');
       alListo();
     } catch (err) {
-      mensaje = String(err);
+      mensaje = trMensaje(err);
     } finally {
       probando = false;
     }
@@ -45,26 +46,25 @@
 </script>
 
 <div class="card">
-  <h3>Recursos de la versión de escritorio</h3>
+  <h3>{t('Recursos de la versión de escritorio')}</h3>
   <p class={locales ? 'ok' : 'error'}>
-    {locales ? '✓ Este programa trae sus recursos (carpeta «recursos» junto a NSUI-Exp.exe). No necesita internet.'
-      : '⚠ No encontré la carpeta «recursos» junto a NSUI-Exp.exe. Descomprime el .zip completo, o conecta tu sitio abajo.'}
+    {locales ? t('✓ Este programa trae sus recursos (carpeta «recursos» junto a NSUI-Exp.exe). No necesita internet.')
+      : t('⚠ No encontré la carpeta «recursos» junto a NSUI-Exp.exe. Descomprime el .zip completo, o conecta tu sitio abajo.')}
   </p>
   {#if !editando}
-    <p class="muted">Opcional: tu sitio privado se usa solo si a la carpeta le falta algún recurso.
-      {#if configurado}Conectado a <b>{url}</b> como <b>{usuario}</b>.{/if}
-      <button class="enlace" onclick={() => (editando = true)}>{configurado ? 'Cambiar' : 'Conectar sitio'}</button></p>
+    <p class="muted">{t('Opcional: tu sitio privado se usa solo si a la carpeta le falta algún recurso.')}
+      {#if configurado}{t('Conectado a {url} como {usuario}.', { url, usuario })}{/if}
+      <button class="enlace" onclick={() => (editando = true)}>{configurado ? t('Cambiar') : t('Conectar sitio')}</button></p>
   {/if}
   {#if editando}
-    <p class="muted">La app de escritorio baja los recursos (bases, bancos de datos, plantillas) de tu sitio privado. Escribe la misma dirección,
-      usuario y contraseña que usas en el navegador. Se guardan solo en esta computadora.</p>
+    <p class="muted">{t('La app de escritorio baja los recursos (bases, bancos de datos, plantillas) de tu sitio privado. Escribe la misma dirección, usuario y contraseña que usas en el navegador. Se guardan solo en esta computadora.')}</p>
     <form onsubmit={guardar}>
-      <label>Dirección <input bind:value={url} required placeholder="https://nsui-exp-web.vercel.app" /></label>
-      <label>Usuario <input bind:value={usuario} required autocomplete="username" /></label>
-      <label>Contraseña <input type="password" bind:value={clave} required autocomplete="current-password" /></label>
+      <label>{t('Dirección')} <input bind:value={url} required placeholder="https://nsui-exp-web.vercel.app" /></label>
+      <label>{t('Usuario')} <input bind:value={usuario} required autocomplete="username" /></label>
+      <label>{t('Contraseña')} <input type="password" bind:value={clave} required autocomplete="current-password" /></label>
       <div class="botones">
-        <button class="principal" disabled={probando}>{probando ? 'Probando…' : 'Conectar'}</button>
-        <button type="button" onclick={() => (editando = false)}>Cancelar</button>
+        <button class="principal" disabled={probando}>{probando ? t('Probando…') : t('Conectar')}</button>
+        <button type="button" onclick={() => (editando = false)}>{t('Cancelar')}</button>
       </div>
     </form>
   {/if}
