@@ -9,7 +9,7 @@
   import { metodoPredeterminado } from '../lib/plataformas.js';
   import { ES_ESCRITORIO } from '../lib/escritorio.js';
   import { instalar } from '../lib/acciones.svelte.js';
-  import { idioma, t, trMensaje } from '../lib/i18n.svelte.js';
+  import { t, trMensaje } from '../lib/i18n.svelte.js';
   import { aplicarFuenteBanner, textoPie, usarFuenteBanner } from '../lib/fuente-banner.js';
 
   // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
@@ -177,7 +177,7 @@
     const listo = sugerido ?? pref ?? plat.methods.find(valido);
     Object.assign(o, {
       platform: id,
-      menu_zh: idioma.actual === 'zh',
+      menu_zh: false,
       method: listo?.id ?? plat.methods[0].id,
       rom_ext: (file.name.match(/\.([^.]+)$/)?.[1] || plat.extensions[0]).toLowerCase(),
       rom_name: file.name,

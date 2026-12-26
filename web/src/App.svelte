@@ -4,7 +4,7 @@
   import { aviso, instalar, generarSeleccionados, exportarSeleccionados, borrarSeleccionados, importarArchivos, seleccionarTodos } from './lib/acciones.svelte.js';
   import { plataforma } from './lib/plataformas.js';
   import { ES_ESCRITORIO } from './lib/escritorio.js';
-  import { idioma, IDIOMAS, cambiarIdioma, t } from './lib/i18n.svelte.js';
+  import { t } from './lib/i18n.svelte.js';
   import { licenciaFuenteCjk } from './lib/fuente-banner.js';
   import Biblioteca from './components/Biblioteca.svelte';
   import Consola from './components/Consola.svelte';
@@ -138,9 +138,7 @@
       {/if}
     </div>
   {/each}
-  <select class="idioma" value={idioma.actual} onchange={(e) => cambiarIdioma(e.currentTarget.value)} aria-label={t('Idioma')}>
-    {#each IDIOMAS as i (i.id)}<option value={i.id}>{i.nombre}</option>{/each}
-  </select>
+  <!-- 语言选择暂时隐藏：界面固定使用简体中文。 -->
   <span class="marca">NSUI-Exp</span>
   <input type="file" hidden bind:this={entradaRom} onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) nuevoDesdeRom(f); }} />
   <input type="file" hidden multiple accept=".nsuiproj" bind:this={entradaProyecto} onchange={(e) => { importarArchivos([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
@@ -216,7 +214,7 @@
   .desplegable hr { border: none; border-top: 1px solid var(--line); margin: 4px 2px; width: auto; }
   .idioma { margin-left: auto; font: inherit; font-size: 11.5px; color: #F2F2F4; background: #2E2E31; border: 1px solid var(--line2);
             border-radius: 4px; padding: 2px 5px; }
-  .marca { margin-left: 10px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; }
+  .marca { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; }
   /* Ventana fija: menú arriba, barra de estado abajo y el contenido en medio (con su propio desplazamiento). */
   .raiz { height: 100vh; display: flex; flex-direction: column; }
   main { flex: 1; min-height: 0; overflow: auto; }

@@ -11,13 +11,8 @@ export const IDIOMAS = [
 ];
 
 function leerIdioma() {
-  try {
-    const g = localStorage.getItem(CLAVE);
-    if (g === 'zh' || g === 'es') return g;
-  } catch {
-    // sin localStorage
-  }
-  // Esta versión está pensada para usuarios chinos: chino por defecto.
+  // Por ahora la opción de idioma está oculta: la interfaz usa siempre chino.
+  // El código de español se conserva para poder recuperar el selector más adelante.
   return 'zh';
 }
 

@@ -13,7 +13,7 @@ NSUI-Exp 是 **New Super Ultimate Injector for 3DS**（NSUI beta 27，Asdolo）�
 
 ## 中文支持
 
-- 界面默认为**简体中文**；右上角下拉框可随时切换回 **Español**，选择会保存在浏览器 / 本机。
+- 界面固定为**简体中文**；应用语言选项暂时隐藏（**Español** 翻译仍保留在代码中，后续可以恢复）。
 - 网页版与桌面版共用同一套界面。
 - 界面文字、注入方式及其说明、模拟器核心选项的名称与取值、屏幕预设、虚拟按键、
   告警和常见错误提示均已中文化。
@@ -24,12 +24,14 @@ NSUI-Exp 是 **New Super Ultimate Injector for 3DS**（NSUI beta 27，Asdolo）�
 
   ![中文横幅页脚](docs/zh-footer.png)
 
-- GB、GBC、NES、FDS、SNES 的 **Virtual Console** 项目在「游戏」页可勾选「下屏菜单使用简体中文（需主机中文字库）」。简体中文界面下的新项目默认勾选。旧项目请手动勾选并重新生成 CIA。关闭时保留原始菜单。
+- GB、GBC、NES、FDS、SNES 的 **Virtual Console** 项目在「游戏」页可勾选「下屏菜单使用简体中文（需主机中文字库）」。默认不勾选，避免没有中文字库的主机出现缺字；需要时手动勾选。旧项目也要手动勾选并重新生成 CIA。关闭时保留原始菜单。
+- VC 菜单的英文→简体中文对照见 [`docs/zh-vc-menu.tsv`](docs/zh-vc-menu.tsv)。
 - 下屏沿用主机系统字体。打包器的中文字体只用于界面和横幅，不会进入 VC 菜单；主机需要简体中文字库（例如 SChinese 系统补丁的 Noto Sans CN）。只有英文/日文字库的主机可能缺字。开启时会替换包内各语言的菜单文本，主机语言不会改变菜单语言。游戏正文不变。GBA、Game Gear、PC Engine 和模拟器转发器不适用。
 - 中文游戏名可以直接使用：NSUI-Exp 会把标题写入 SMDH 的全部 16 个语言字段，
   在系统语言为中文的 3DS 上可以正常显示。
 - 界面文字使用系统自带的中文字体（PingFang SC、Microsoft YaHei、Noto Sans CJK 等），
   不额外打包界面字体。
+- 横幅底部两行文字按整体自动居中；第二行年份的默认格式为“19xx年发售”。
 
 ## 目录结构
 
@@ -84,8 +86,8 @@ CIA 基底、数据库和 NSUI 模板位于 `recursos/`（带 `manifest.json`）
 
 界面国际化相关的代码：
 
-- `web/src/lib/i18n.svelte.js`：语言状态（默认中文，支持 `zh` / `es`）、`t()` 与
-  `trMensaje()`，语言选择保存在 `localStorage` 的 `nsui-idioma` 键。
+- `web/src/lib/i18n.svelte.js`：语言状态（目前固定简体中文，`Español` 文本保留）、`t()` 与
+  `trMensaje()`。应用语言选项暂时隐藏；恢复时可再启用 `localStorage` 的语言选择。
 - `web/src/lib/traducciones.js`：界面文案的中文词典。
 - `web/src/lib/traducciones-motor.js`：引擎返回文案（方式名称与说明、核心选项、
   告警等）及动态消息规则的词典。

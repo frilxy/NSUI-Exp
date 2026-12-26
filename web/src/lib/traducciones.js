@@ -246,7 +246,7 @@ export const UI = {
   "No se pudo guardar el proyecto: {error}": "无法保存项目：{error}",
   "No se pudo leer la imagen: {error}": "无法读取图片：{error}",
   "No se pudo crear el CIA: {error}": "无法生成 CIA：{error}",
-  "Año: {anio}": "年份：{anio}",
+  "Año: {anio}": "{anio}年发售",
   "No se guardó": "未保存",
   "Guardado ✓": "已保存 ✓",
   "Creando…": "正在生成…",
