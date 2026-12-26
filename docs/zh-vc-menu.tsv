@@ -1,39 +1,39 @@
 ﻿分组	索引	英文原文	简体中文	备注
 VC 主菜单（GB/GBC/NES/FDS）	0	Resume Game	继续游戏	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	1	Load\nRestore Point	读取\n还原点	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	3	Create\nRestore Point	创建\n还原点	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	1	Load\nRestore Point	读取\n快照	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	3	Create\nRestore Point	创建\n快照	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	4	Reset	重置	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	5	Reset this game?	要重置游戏吗？	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	6	Unsaved data will be lost.	未保存的进度会消失。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	7	Create a restore point\nfor your game progress and\nin-game save data now?	要创建还原点吗？\n将保存当前进度和游戏内存档。\n一个游戏只能创建一个还原点。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	8	The restore point created at \nHH:MN on MM/DD/YYYY \nwill be replaced.	在 YYYY/MM/DD HH:MN\n创建的还原点将被覆盖。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	9	MM/DD/YYYY (HH:MN)\nLoad this restore point? 	YYYY/MM/DD (HH:MN)\n要读取此还原点吗？	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	7	Create a restore point\nfor your game progress and\nin-game save data now?	要创建快照吗？\n将保存当前进度和游戏内存档。\n一个游戏只能创建一个快照。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	8	The restore point created at \nHH:MN on MM/DD/YYYY \nwill be replaced.	在 YYYY/MM/DD HH:MN\n创建的快照将被覆盖。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	9	MM/DD/YYYY (HH:MN)\nLoad this restore point? 	YYYY/MM/DD (HH:MN)\n要读取此快照吗？	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	10	Current game progress (including\nin-game save data) will be replaced.	当前进度和游戏内存档\n都会被覆盖。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	11	Restore point created.	已创建还原点。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	12	Restore point loaded.	已读取还原点。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	11	Restore point created.	已创建快照。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	12	Restore point loaded.	已读取快照。	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	13	Tap the Touch Screen to go\nto the Virtual Console menu.	触摸下屏进入\nVirtual Console 菜单	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	14	[HOME]: Return to HOME Menu	[HOME] 返回 HOME 菜单	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	15	[A] Yes	[A] 是	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	16	[B] No	[B] 否	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	17	[A] Virtual Console Menu	[A] Virtual Console 菜单	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	18	MM/DD/YYYY		GB 原文/未翻译（保留原文）
+VC 主菜单（GB/GBC/NES/FDS）	18	MM/DD/YYYY		GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	19	[B] Previous	[B] 上一页	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	20	[A] Next	[A] 下一页	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	21	Load Restore Point	读取还原点	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	22	Create Restore Point	创建还原点	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	23	Restore Points	还原点	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	24	Restore points are complete save\nfiles that include your up-to-the-\nmoment progress as well as your\nin-game save data.	还原点可保存当前的游戏进度\n和游戏内存档，随时可以读取。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	25	Activate restore points?	要启用还原点吗？	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	26	Each time you create a restore point, the current\ngame state (including in-game save data) is saved.\nLoading a restore point replaces current game\nprogress and in-game save data.\nSee the instruction manual for details.	每次创建还原点时，当前的游戏状态（包括游戏内存档）都会被保存。\n读取还原点会覆盖当前进度和游戏内存档。\n详情请参阅说明书。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	27	Create a restore point now?	现在创建还原点吗？	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	21	Load Restore Point	读取快照	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	22	Create Restore Point	创建快照	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	23	Restore Points	快照	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	24	Restore points are complete save\nfiles that include your up-to-the-\nmoment progress as well as your\nin-game save data.	快照可保存当前的游戏进度\n和游戏内存档，随时可以读取。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	25	Activate restore points?	要启用快照吗？	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	26	Each time you create a restore point, the current\ngame state (including in-game save data) is saved.\nLoading a restore point replaces current game\nprogress and in-game save data.\nSee the instruction manual for details.	每次创建快照时，当前的游戏状态（包括游戏内存档）都会被保存。\n读取快照会覆盖当前进度和游戏内存档。\n详情请参阅说明书。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	27	Create a restore point now?	现在创建快照吗？	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	28	Current game-play progress\nwill be lost.	当前的游戏进度会消失。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	29	Restore points are complete save\nfiles that include your up-to-the-\nmoment progress as well as your\nin-game save data.	还原点可保存当前的游戏进度\n和游戏内存档，随时可以读取。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	30	Restore Points	还原点	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	31	Do you know how\nrestore points work?	了解还原点的用法吗？	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	32	Activate restore points?	要启用还原点吗？	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	29	Restore points are complete save\nfiles that include your up-to-the-\nmoment progress as well as your\nin-game save data.	快照可保存当前的游戏进度\n和游戏内存档，随时可以读取。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	30	Restore Points	快照	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	31	Do you know how\nrestore points work?	了解快照的用法吗？	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	32	Activate restore points?	要启用快照吗？	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	33	You can activate/deactivate\nthis feature at any time by\npressing START + [按键] + [按键]\non the Virtual Console menu.	在 Virtual Console 菜单中按\nSTART + [按键] + [按键]\n可随时开启/关闭此功能。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	34	Restore points are complete save\nfiles that include your up-to-the-\nmoment progress as well as your\nin-game save data.	还原点可保存当前的游戏进度\n和游戏内存档，随时可以读取。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	35	Each time you create a restore point, the current\ngame state (including in-game save data) is saved.\nLoading a restore point replaces current game\nprogress and in-game save data.\nSee the instruction manual for details.	每次创建还原点时，当前的游戏状态（包括游戏内存档）都会被保存。\n读取还原点会覆盖当前进度和游戏内存档。\n详情请参阅说明书。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	34	Restore points are complete save\nfiles that include your up-to-the-\nmoment progress as well as your\nin-game save data.	快照可保存当前的游戏进度\n和游戏内存档，随时可以读取。	GB 原文
+VC 主菜单（GB/GBC/NES/FDS）	35	Each time you create a restore point, the current\ngame state (including in-game save data) is saved.\nLoading a restore point replaces current game\nprogress and in-game save data.\nSee the instruction manual for details.	每次创建快照时，当前的游戏状态（包括游戏内存档）都会被保存。\n读取快照会覆盖当前进度和游戏内存档。\n详情请参阅说明书。	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	36	[A] Start	[A] 开始	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	37	[B] Cancel	[B] 取消	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	38	Preparing for Download Play...	正在准备下载游玩…	GB 原文
@@ -42,7 +42,7 @@ VC 主菜单（GB/GBC/NES/FDS）	40	Stop Download Play	停止下载游玩	GB 原
 VC 主菜单（GB/GBC/NES/FDS）	41	Waiting for the other player...	正在等待其他玩家…	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	42	Open the Download Play application on\nthe other player's Nintendo 3DS system,\nand select the Nintendo 3DS option.	请在其他主机上打开\n下载游玩，选择 Nintendo 3DS\n并按提示操作。	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	43	Before participating in Download Play,\nthe other player must perform a system\nupdate by selecting Cancel and then\nupdating through System Settings.\n\n(Selecting OK will not update the system.)\n\nFor more information about system updates,\nplease consult the System Update section\nof the System Settings electronic manual.	其他玩家如需更新主机，\n请先完成更新再加入。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	44	P1: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP2: ABCD0123456789ABCDEFABCD0123456789ABCDEF		GB 原文/未翻译（保留原文）
+VC 主菜单（GB/GBC/NES/FDS）	44	P1: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP2: ABCD0123456789ABCDEFABCD0123456789ABCDEF		GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	45	Not Connected	未连接	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	46	Start Download Play	开始下载游玩	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	47	Stop Download Play	停止下载游玩	GB 原文
@@ -52,7 +52,7 @@ VC 主菜单（GB/GBC/NES/FDS）	50	Stop Download Play	停止下载游玩	GB 原
 VC 主菜单（GB/GBC/NES/FDS）	51	Waiting for the other players...	正在等待其他玩家…	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	52	Open the Download Play application on\nthe other players' Nintendo 3DS systems,\nand select the Nintendo 3DS option.	请在其他主机上打开\n下载游玩，选择 Nintendo 3DS\n并按提示操作。	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	53	Before participating in Download Play,\nplayers whose systems require a system\nupdate must select Cancel and then\nupdate through System Settings.\n\n(Selecting OK will not update a system.)\n\nFor more information about system updates,\nplease consult the System Update section\nof the System Settings electronic manual.	其他玩家如需更新主机，\n请先完成更新再加入。	GB 原文
-VC 主菜单（GB/GBC/NES/FDS）	54	P1: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP2: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP3: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP4: ABCD0123456789ABCDEFABCD0123456789ABCDEF		GB 原文/未翻译（保留原文）
+VC 主菜单（GB/GBC/NES/FDS）	54	P1: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP2: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP3: ABCD0123456789ABCDEFABCD0123456789ABCDEF\nP4: ABCD0123456789ABCDEFABCD0123456789ABCDEF		GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	55	Not Connected	未连接	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	56	Start Download Play	开始下载游玩	GB 原文
 VC 主菜单（GB/GBC/NES/FDS）	57	Stop Download Play	停止下载游玩	GB 原文
@@ -69,8 +69,8 @@ VC 主菜单（SNES 额外设置）	67	OFF	关	SNES 原文
 VC 主菜单（SNES 额外设置）	68	ON	开	SNES 原文
 VC 主菜单（SNES 额外设置）	69	OFF	关	SNES 原文
 VC 主菜单（SNES 额外设置）	70	[B] Back	[B] 返回	SNES 原文
-VC 主菜单（SNES 变体）	8	Data created on DD/MM/YYYY (HH:MN)\nwill be overwritten and cannot be restored.	在 YYYY/MM/DD HH:MN\n创建的还原点将被覆盖，无法恢复。	SNES 变体
-VC 主菜单（SNES 变体）	31	Have you used the\nRestore Point feature before?	以前用过还原点功能吗？	SNES 变体
+VC 主菜单（SNES 变体）	8	Data created on DD/MM/YYYY (HH:MN)\nwill be overwritten and cannot be restored.	在 YYYY/MM/DD HH:MN\n创建的快照将被覆盖，无法恢复。	SNES 变体
+VC 主菜单（SNES 变体）	31	Have you used the\nRestore Point feature before?	以前用过快照功能吗？	SNES 变体
 VC 主菜单（SNES 变体）	35	Depending on usage,\nsave data may be erased.\nFor details, refer to\nthe electronic manual.	根据使用情况，存档数据可能会被删除。\n详情请参阅电子说明书。	SNES 变体
 错误/状态提示	0	[A] OK	[A] 确定	GB 原文
 错误/状态提示	1	[A] Yes	[A] 是	GB 原文
@@ -92,7 +92,7 @@ VC 主菜单（SNES 变体）	35	Depending on usage,\nsave data may be erased.\n
 联机提示	3	Waiting for a partner to join...\nPlease wait.	等待其他玩家加入…	GBC 原文
 联机提示	4	Looking for a partner to join...\nPlease wait.	正在寻找玩家…	GBC 原文
 联机提示	5	Unable to find a partner.	找不到玩家。	GBC 原文
-联机提示	6	P1: [communication:Name ]\nP2: [communication:Name Player="1" ]		GBC 原文/未翻译（保留原文）
+联机提示	6	P1: [communication:Name ]\nP2: [communication:Name Player="1" ]		GBC 原文
 联机提示	7	Communication has been lost.	通信中断。	GBC 原文
 联机提示	8	Communication has been lost.\nResetting the software.	通信中断，正在重置游戏。	GBC 原文
 联机提示	9	Communication has ended.	通信已结束。	GBC 原文
@@ -101,14 +101,14 @@ VC 主菜单（SNES 变体）	35	Depending on usage,\nsave data may be erased.\n
 联机提示	12	[按键] Retry	[按键] 重试	GBC 原文
 联机提示	13	Wireless communication is\ncurrently disabled. \n\nPlease enable wireless\ncommunication.	请打开无线通信。	GBC 原文
 联机提示	14	An error has occured.\n\nPlease try again later.\n\nFor help, visit support.nintendo.com.	发生错误。请稍后再试。\nsupport.nintendo.com	GBC 原文
-联机提示	15	The following functions are\nnot supported in this title:\n・Restore points\n・Suspension points	本游戏不支持还原点\n和中断存档功能。	GBC 原文
+联机提示	15	The following functions are\nnot supported in this title:\n・Restore points\n・Suspension points	本游戏不支持快照\n和中断存档功能。	GBC 原文
 联机提示	16	Touch for Virtual Console Menu	触摸下屏进入\nVirtual Console 菜单	GBC 原文
 联机提示	17	[HOME]: Return to HOME Menu	[HOME] 返回 HOME 菜单	GBC 原文
 联机提示	18	[A] OK	[A] 确定	GBC 原文
 联机提示	19	Your Pokémon is holding Mail.\n\nPlease do not send information\nthat could violate the privacy or\nother rights of anyone, including\npersonal information or anything\nthat may make them uncomfortable.	有附带信件。\n请勿传送个人信息或侵犯\n他人权利的内容。	GBC 原文
 联机提示	20	Your Pokémon is holding Mail.\n\nYou cannot start a trade because\nsharing long text data is currently\nrestricted by Parental Controls\non this system.	有附带信件。\n家长限制禁止分享长文，\n无法交换。	GBC 原文
 联机提示	21	One of your Pokémon or one of your\nfriend's Pokémon is holding Mail.\n\nYou cannot start a trade because\nsharing long text data is currently\nrestricted by Parental Controls on\none Nintendo 3DS system.	有附带信件。\n其中一方的主机限制分享长文，\n无法交换。	GBC 原文
-下载游玩提示	0	Do you want to start Download Play?\n\nYour current game will be reset, and\nany unsaved progress will be lost.\n\nRestore-point functionality will be\ndisabled during Download Play.	要开始下载游玩吗？\n游戏将重置，未保存的进度会消失。\n下载游玩期间无法使用还原点。	NES 原文
+下载游玩提示	0	Do you want to start Download Play?\n\nYour current game will be reset, and\nany unsaved progress will be lost.\n\nRestore-point functionality will be\ndisabled during Download Play.	要开始下载游玩吗？\n游戏将重置，未保存的进度会消失。\n下载游玩期间无法使用快照。	NES 原文
 下载游玩提示	1	Cancel Download Play\nsetup process?	要取消准备吗？	NES 原文
 下载游玩提示	2	Preparing for Download Play...	正在准备下载游玩…	NES 原文
 下载游玩提示	3	Ready to start Download Play.	准备完成。	NES 原文
