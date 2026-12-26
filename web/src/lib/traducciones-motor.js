@@ -10,9 +10,9 @@ export const MOTOR = {
   "Arcade": "街机",
 
   // ===== Métodos =====
-  "Virtual Console": "虚拟主机",
-  "Virtual Console (alternativa)": "虚拟主机（备用）",
-  "Virtual Console (cable link)": "虚拟主机（联机线）",
+  "Virtual Console": "Virtual Console",
+  "Virtual Console (alternativa)": "Virtual Console（备用）",
+  "Virtual Console (cable link)": "Virtual Console（联机线）",
   "CPS1 (FB Alpha)": "CPS1（FB Alpha）",
   "CPS2 (FB Alpha)": "CPS2（FB Alpha）",
   "Navegador de la 3DS": "3DS 浏览器",
@@ -370,19 +370,19 @@ export const MOTOR = {
   "Los parches IPS no se aplican con neo3ds: el romset es un .zip con varios chips.":
     "neo3ds 不会应用 IPS 补丁：romset 是包含多个芯片的 .zip 文件。",
   "Se quitó la cabecera de copiadora (512 bytes) de la ROM: la Virtual Console no la acepta.":
-    "已移除 ROM 的 512 字节 copier 文件头：虚拟主机不接受它。",
+    "已移除 ROM 的 512 字节 copier 文件头：Virtual Console 不接受它。",
   "Se quitó la cabecera de copiadora (512 bytes) de la ROM.":
     "已移除 ROM 的 512 字节 copier 文件头。",
   "La ROM no trae la firma «TMR SEGA» (algunos juegos japoneses o de Codemasters no la tienen); el inyector de Asdolo la rechazaba. Puede funcionar o no.":
     "ROM 中没有“TMR SEGA”签名（部分日本游戏或 Codemasters 游戏没有）；Asdolo 的注入器会拒绝它。可能可以运行，也可能不行。",
   "Sin BIOS del Famicom Disk System (disksys.rom): el emulador no podrá arrancar el disco. Agrégala en las opciones.":
     "缺少 Famicom Disk System BIOS（disksys.rom）：模拟器无法启动该磁盘。请在选项中添加。",
-  "la VC de GBA no admite ROMs de más de 32 MB": "GBA 虚拟主机不支持超过 32 MB 的 ROM。",
+  "la VC de GBA no admite ROMs de más de 32 MB": "GBA Virtual Console 不支持超过 32 MB 的 ROM。",
   "No hay espacio en la ROM para el parche de suspensión/reinicio.": "ROM 中没有空间容纳休眠/重启补丁。",
   "Esta ROM no es compatible con la Virtual Console de NES (mapper no soportado). Usa VirtuaNES o un forwarder de RetroArch.":
-    "此 ROM 不兼容 NES 虚拟主机（不支持的 mapper）。请使用 VirtuaNES 或 RetroArch 转发器。",
+    "此 ROM 不兼容 NES Virtual Console（不支持的 mapper）。请使用 VirtuaNES 或 RetroArch 转发器。",
   "Esta ROM usa un chip que la Virtual Console de SNES no soporta (SA-1, Super FX, DSP-2/3/4, etc.). Usa Snes9x o un forwarder de RetroArch.":
-    "此 ROM 使用了 SNES 虚拟主机不支持的芯片（SA-1、Super FX、DSP-2/3/4 等）。请使用 Snes9x 或 RetroArch 转发器。",
+    "此 ROM 使用了 SNES Virtual Console 不支持的芯片（SA-1、Super FX、DSP-2/3/4 等）。请使用 Snes9x 或 RetroArch 转发器。",
   "BLZ: cabecera inválida": "BLZ：文件头无效",
   "BLZ: datos corruptos": "BLZ：数据损坏",
   "BLZ: datos demasiado cortos": "BLZ：数据过短",
@@ -410,7 +410,7 @@ export const MOTOR = {
   "fuente no válida": "字体无效",
   "icon_bin_template no es un SMDH válido": "icon_bin_template 不是有效的 SMDH",
   "la CFA de la base no tiene RomFS": "基底的 CFA 没有 RomFS",
-  "la ROM es demasiado chica o mide algo raro para la VC": "ROM 太小或大小异常，无法用于虚拟主机",
+  "la ROM es demasiado chica o mide algo raro para la VC": "ROM 太小或大小异常，无法用于 Virtual Console",
   "la base de Descarga Simple no tiene el contenido 2": "下载游玩基底没有内容 2",
   "la base está cifrada; NSUI-Exp solo usa bases descifradas": "基底已加密；NSUI-Exp 仅使用未加密基底",
   "la base hija no tiene code.bin": "子基底没有 code.bin",
@@ -459,7 +459,7 @@ export const REGLAS = [
   [/^ROM de (\d+) MB: en una Old 3DS puede no caber en memoria\.$/, "ROM 为 $1 MB：在 Old 3DS 上可能无法载入内存。"],
   [
     /^ROM de (\d+) MB: en una Old 3DS los forwarders de RetroArch con ROMs grandes pueden no arrancar por memoria; usa la Virtual Console si se puede\.?$/,
-    "ROM 为 $1 MB：在 Old 3DS 上，使用大 ROM 的 RetroArch 转发器可能因内存不足而无法启动；如果可以，请使用虚拟主机。",
+    "ROM 为 $1 MB：在 Old 3DS 上，使用大 ROM 的 RetroArch 转发器可能因内存不足而无法启动；如果可以，请使用 Virtual Console。",
   ],
   [
     /^El romset se llama «(.+)»: FB Alpha reconoce el juego por el nombre corto de MAME en minúsculas \(p\. ej\. mslug3\.zip\)\. Si no arranca, renómbralo\.$/,

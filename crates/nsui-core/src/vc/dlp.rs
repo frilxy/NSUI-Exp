@@ -34,9 +34,11 @@ pub fn child_cia(
     product_code: &str,
     legacy: bool,
     famicom_banner: bool,
+    menu_zh: bool,
     assets: &Assets,
 ) -> Result<Vec<u8>> {
     let mut b = BaseCia::open(assets.get("base_cia_nes_vc_dlp_child")?)?;
+    if menu_zh { super::menu_zh::apply(&mut b); }
     b.set_romfs_file("rom/rom.bin", rom_bin.to_vec());
     b.set_romfs_file("config.ini", config_ini.as_bytes().to_vec());
     patch_ctrl_layout(&mut b, width)?;

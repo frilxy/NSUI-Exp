@@ -265,6 +265,9 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
         m.base
     };
     let mut base = BaseCia::open(assets.get(base_name)?)?;
+    if p.vc.menu_zh && m.kind == MethodKind::VirtualConsole && matches!(p.platform, Platform::Gb | Platform::Gbc | Platform::Nes | Platform::Fds | Platform::Snes) {
+        vc::menu_zh::apply(&mut base);
+    }
     if rom.len() > 16 * 1024 * 1024 && m.kind != MethodKind::VirtualConsole && !neo3ds {
         warnings.push(format!("ROM de {} MB: en una Old 3DS puede no caber en memoria.", rom.len() / (1024 * 1024)));
     }
@@ -422,7 +425,7 @@ fn export_generic(p: &Project, m: &MethodInfo, assets: &Assets) -> Result<Export
         let cfg = String::from_utf8_lossy(&base.need_romfs_file("config.ini")?).into_owned();
         let famicom = p.platform == Platform::Fds
             || (matches!(p.banner.style, crate::banner::styles::BannerStyle::Famicom3d | crate::banner::styles::BannerStyle::FamicomDisk3d) && p.imported_banner.is_none());
-        let child = vc::dlp::child_cia(&rom_bin, &cfg, screen.0, &icon, &p.title_id, &child_product, p.legacy_product_code, famicom, assets)?;
+        let child = vc::dlp::child_cia(&rom_bin, &cfg, screen.0, &icon, &p.title_id, &child_product, p.legacy_product_code, famicom, p.vc.menu_zh, assets)?;
         let cfa = vc::dlp::parent_cfa(assets.get(base_name)?, &child, &p.title_id, &child_product, p.legacy_product_code)?;
         return Ok(Export { cia: base.build_with(p.minor, p.micro, &[(2, &cfa)])?, warnings, save_type: None });
     }

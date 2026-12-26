@@ -9,7 +9,7 @@
   import { metodoPredeterminado } from '../lib/plataformas.js';
   import { ES_ESCRITORIO } from '../lib/escritorio.js';
   import { instalar } from '../lib/acciones.svelte.js';
-  import { t, trMensaje } from '../lib/i18n.svelte.js';
+  import { idioma, t, trMensaje } from '../lib/i18n.svelte.js';
   import { aplicarFuenteBanner, textoPie, usarFuenteBanner } from '../lib/fuente-banner.js';
 
   // `inicial`: {archivo: File, platform?} para un proyecto nuevo, o {meta, datos} para abrir uno guardado.
@@ -177,6 +177,7 @@
     const listo = sugerido ?? pref ?? plat.methods.find(valido);
     Object.assign(o, {
       platform: id,
+      menu_zh: idioma.actual === 'zh',
       method: listo?.id ?? plat.methods[0].id,
       rom_ext: (file.name.match(/\.([^.]+)$/)?.[1] || plat.extensions[0]).toLowerCase(),
       rom_name: file.name,
@@ -484,6 +485,9 @@
                 <input bind:value={o.title_id} maxlength="5" class:mal={!titleIdValido} /></label>
               <label>{t('Código de producto')} <small>{plat.product_prefix}</small>
                 <input bind:value={o.product_code} maxlength="10" class:mal={!codigoValido} /></label>
+              {#if esVC && ['gb', 'gbc', 'nes', 'fds', 'snes'].includes(plat.id)}
+                <label class="check"><input type="checkbox" bind:checked={o.menu_zh} /> {t('Menú inferior en chino simplificado')}</label>
+              {/if}
               {#if plat.id === 'gba' && esVC}
                 <label>{t('Tipo de guardado')} <small>{info.found_in_db ? t('según la base de datos') : t('detectado en la ROM')}</small>
                   <select bind:value={o.save_index}>

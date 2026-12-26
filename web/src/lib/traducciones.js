@@ -3,6 +3,7 @@
 // En español (`idioma.actual === 'es'`) se usa siempre el texto original.
 // Los textos con {llaves} reciben los valores desde t(texto, parametros).
 export const UI = {
+  "Menú inferior en chino simplificado": "下屏菜单使用简体中文（需主机中文字库）",
   // ===== General / menú =====
   "Archivo": "文件",
   "Proyecto": "项目",

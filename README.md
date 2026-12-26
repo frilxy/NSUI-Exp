@@ -17,14 +17,15 @@ NSUI-Exp 是 **New Super Ultimate Injector for 3DS**（NSUI beta 27，Asdolo）�
 - 网页版与桌面版共用同一套界面。
 - 界面文字、注入方式及其说明、模拟器核心选项的名称与取值、屏幕预设、虚拟按键、
   告警和常见错误提示均已中文化。
+- 产品名 **Virtual Console** 在界面、方法和提示中保留英文，不翻译为“虚拟主机”。
 - 横幅底部文字（游戏名与年份）检测到中文时，会自动使用内置的思源黑体
   （Source Han Sans SC），避免生成的 3D 横幅底部出现缺字；不含中文时仍使用上游的
   Liberation Sans。字体按需加载，不影响首次打开页面。
 
   ![中文横幅页脚](docs/zh-footer.png)
 
-- 引擎代码未改动；网页版/桌面版通过引擎已有的 `set_footer_font` 接口传入中文字体。
-  不含中文横幅文字时，生成的 CIA 与上游一致。
+- GB、GBC、NES、FDS、SNES 的 **Virtual Console** 项目在「游戏」页可勾选「下屏菜单使用简体中文（需主机中文字库）」。简体中文界面下的新项目默认勾选。旧项目请手动勾选并重新生成 CIA。关闭时保留原始菜单。
+- 下屏沿用主机系统字体。打包器的中文字体只用于界面和横幅，不会进入 VC 菜单；主机需要简体中文字库（例如 SChinese 系统补丁的 Noto Sans CN）。只有英文/日文字库的主机可能缺字。开启时会替换包内各语言的菜单文本，主机语言不会改变菜单语言。游戏正文不变。GBA、Game Gear、PC Engine 和模拟器转发器不适用。
 - 中文游戏名可以直接使用：NSUI-Exp 会把标题写入 SMDH 的全部 16 个语言字段，
   在系统语言为中文的 3DS 上可以正常显示。
 - 界面文字使用系统自带的中文字体（PingFang SC、Microsoft YaHei、Noto Sans CJK 等），
