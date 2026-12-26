@@ -82,7 +82,7 @@
         screen_w: pantalla.w, screen_h: pantalla.h,
         mapping: { ...mo.default_mapping },
         core_options: Object.fromEntries(mo.core_options.map((c) => [c.key, c.default ?? c.values[0]])),
-        border: '', bottom: '', overscan: false, overscan_h: false, overscan_v: true, overscan_stretch: false,
+        border: mo.default_border, bottom: '', overscan: false, overscan_h: false, overscan_v: true, overscan_stretch: false,
         palette_default: [...mo.palettes.default], palette_alternative: [...mo.palettes.alternative],
         palette_bg: [...mo.palettes.bg], palette_obj0: [...mo.palettes.obj0], palette_obj1: [...mo.palettes.obj1],
         border_color: mo.gbc_border_color,
