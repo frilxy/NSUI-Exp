@@ -142,12 +142,29 @@ pub fn render_footer(assets: &Assets, t: &FooterText, font: Option<&[u8]>) -> Re
         let px = fit(&font, t.size1_pt, &t.line1, &r);
         draw(&mut img, &font, px, &t.line1, &r, t.brightness);
     } else {
+        // Las dos líneas forman un bloque: cada una se ajusta a su tamaño inicial
+        // y, si no caben juntas en el alto útil, se reducen las dos por igual.
         let r1 = Rect { x: 93.0, y: 4.0, w: 159.0, h: 40.0 };
         let r2 = Rect { x: 93.0, y: 44.0, w: 159.0, h: 18.0 };
-        let px1 = fit(&font, t.size1_pt, &t.line1, &r1);
-        let px2 = fit(&font, t.size2_pt, &t.line2, &r2);
-        draw(&mut img, &font, px1, &t.line1, &r1, t.brightness);
-        draw(&mut img, &font, px2, &t.line2, &r2, t.brightness);
+        let mut px1 = fit(&font, t.size1_pt, &t.line1, &r1);
+        let mut px2 = fit(&font, t.size2_pt, &t.line2, &r2);
+        let (_, mut h1) = measure(&font, px1, &t.line1);
+        let (_, mut h2) = measure(&font, px2, &t.line2);
+        let area_h = 56.0;
+        if h1 + h2 > area_h {
+            let k = area_h / (h1 + h2);
+            px1 *= k;
+            px2 *= k;
+            let (_, a) = measure(&font, px1, &t.line1);
+            let (_, b) = measure(&font, px2, &t.line2);
+            h1 = a;
+            h2 = b;
+        }
+        let top = 4.0 + (area_h - (h1 + h2)) / 2.0;
+        let b1 = Rect { x: 93.0, y: top, w: 159.0, h: h1 };
+        let b2 = Rect { x: 93.0, y: top + h1, w: 159.0, h: h2 };
+        draw(&mut img, &font, px1, &t.line1, &b1, t.brightness);
+        draw(&mut img, &font, px2, &t.line2, &b2, t.brightness);
     }
     Ok(img)
 }

@@ -176,6 +176,7 @@ struct Options {
     use_icon_bin: bool,
     use_banner_bin: bool,
     download_play: bool,
+    menu_zh: bool,
     gba_sleep: bool,
     gba_reset: bool,
     /// Botones de cada combinación: dormir, despertar, reiniciar (`a`, `b`, `select`, ...).
@@ -640,6 +641,7 @@ impl Engine {
         vco.obj0_palette = four(&o.palette_obj0, vco.obj0_palette);
         vco.obj1_palette = four(&o.palette_obj1, vco.obj1_palette);
         vco.download_play = o.download_play;
+        vco.menu_zh = o.menu_zh;
         if let Some(v) = o.snes_volume {
             vco.snes_volume = v;
         }
