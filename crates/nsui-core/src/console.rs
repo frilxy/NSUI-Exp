@@ -64,7 +64,11 @@ pub struct Project {
 
 impl Project {
     pub fn new(platform: Platform, rom: Vec<u8>) -> Self {
-        let (w, h) = if platform == Platform::Gba { platform.recommended() } else { platform.pixel_perfect() };
+        let (w, h) = if matches!(platform, Platform::Gba | Platform::Gb | Platform::Gbc) {
+            platform.recommended()
+        } else {
+            platform.pixel_perfect()
+        };
         Self {
             platform,
             method: platform.methods()[0].id.to_string(),
@@ -757,5 +761,26 @@ pub fn screen_presets(p: Platform, m: &MethodInfo) -> Vec<(u32, u32, &'static st
         (Platform::Snes, "snes9x_3ds") => vec![(pw, ph, "Píxel perfecto"), (292, 224, "Recomendada"), (400, 240, "Pantalla completa")],
         (_, "virtuanes") => vec![(pw, ph, "Píxel perfecto"), (rw, rh, "Recomendada"), (400, 240, "Pantalla completa")],
         _ => vec![(pw, ph, "Píxel perfecto"), (rw, rh, "Recomendada")],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gb_family_defaults_to_recommended_screen() {
+        for platform in [Platform::Gb, Platform::Gbc, Platform::Gba] {
+            let project = Project::new(platform, vec![0; 16]);
+            assert_eq!(
+                (project.retroarch.screen_width, project.retroarch.screen_height),
+                platform.recommended()
+            );
+        }
+        let project = Project::new(Platform::Nes, vec![0; 16]);
+        assert_eq!(
+            (project.retroarch.screen_width, project.retroarch.screen_height),
+            Platform::Nes.pixel_perfect()
+        );
     }
 }
